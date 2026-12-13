@@ -86,7 +86,7 @@ The script needs a clean, pushed tree. So a notes commit goes in before or after
 
 ### First publish
 
-What the first publish showed, in December 2026:
+The site was first published on December 13, 2026. What that showed:
 
 - **Quarto asks a question on a first publish.** When GitHub has no `gh-pages` branch, Quarto 1.7.32 asks "Publish site to ... using gh-pages? (Y/n)" even with `--no-prompt`. With no terminal attached it repeats the question without end. `publish.sh` creates the branch itself in that case, so the question is never asked.
 - **A Free GitHub account serves Pages only from a public repository.** Pages is turned on once for a repository: `gh api -X POST repos/smourtgos/crju816/pages -f 'source[branch]=gh-pages' -f 'source[path]=/'`.
