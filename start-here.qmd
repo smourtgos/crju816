@@ -1,0 +1,136 @@
+---
+title: "Start Here"
+subtitle: "What to do before the first class"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+areas <- read_csv("data/chicago-areas.csv", show_col_types = FALSE)
+fit <- lm(violent_rate ~ unemployment_rate, data = areas)
+slope <- coef(fit)[["unemployment_rate"]]
+ci <- confint(fit)["unemployment_rate", ]
+```
+
+This course starts with multiple linear regression on {{< var s.regression.date >}}. There is no review week. Use this page to check that you are ready, and to catch up if you are not.
+
+## Step 1: Install R and RStudio
+
+Follow the [installation guide](resources.qmd#installing-r-and-rstudio), including the course packages.
+
+## Step 2: Check yourself
+
+Open a new R script and work through the five tasks below. Try each one before you open its answer. The whole thing should take about 30 minutes.
+
+Start your script with:
+
+```r
+library(tidyverse)
+areas <- read_csv("https://smourtgos.github.io/crju816/data/chicago-areas.csv")
+```
+
+The file has one row for each of Chicago's 77 community areas, with 2025 crime rates and census measures. The [Resources](resources.qmd#data) page describes every variable.
+
+### Task 1: Look at the data
+
+How many rows and columns does `areas` have? What does one row represent?
+
+::: {.callout-tip collapse="true"}
+## Answer
+
+```{r}
+#| label: task-look
+dim(areas)
+```
+
+`r nrow(areas)` rows and `r ncol(areas)` columns. One row is one community area, not a person and not a crime.
+:::
+
+### Task 2: Filter and summarize
+
+How many areas have a violent crime rate above 50 per 1,000 residents? What is the average unemployment rate in those areas, and in the rest?
+
+::: {.callout-tip collapse="true"}
+## Answer
+
+```{r}
+#| label: task-summarize
+areas |>
+  mutate(above_50 = violent_rate > 50) |>
+  summarize(
+    areas = n(),
+    mean_unemployment = mean(unemployment_rate),
+    .by = above_50
+  )
+```
+:::
+
+### Task 3: Make a plot
+
+Make a scatterplot with the violent crime rate on the y-axis and median household income on the x-axis. Describe the pattern in one sentence.
+
+::: {.callout-tip collapse="true"}
+## Answer
+
+```{r}
+#| label: task-plot
+#| fig-height: 4
+ggplot(areas, aes(x = median_income, y = violent_rate)) +
+  geom_point() +
+  labs(x = "Median household income (dollars)", y = "Violent crimes per 1,000 residents")
+```
+
+Areas with higher median household income tend to have lower violent crime rates.
+:::
+
+### Task 4: Fit a regression
+
+Regress the violent crime rate on the unemployment rate. Report the slope, its standard error, its 95 percent confidence interval, and R-squared.
+
+::: {.callout-tip collapse="true"}
+## Answer
+
+```{r}
+#| label: task-fit
+fit <- lm(violent_rate ~ unemployment_rate, data = areas)
+summary(fit)
+confint(fit)
+```
+
+The slope is `r round(slope, 2)`, with a standard error of `r round(summary(fit)$coefficients["unemployment_rate", "Std. Error"], 2)` and a 95 percent confidence interval from `r round(ci[1], 2)` to `r round(ci[2], 2)`. R-squared is `r round(summary(fit)$r.squared, 2)`.
+:::
+
+### Task 5: Say what the numbers mean
+
+Write one sentence for each: what the slope means, what the confidence interval means, and what the p-value on the slope means.
+
+::: {.callout-tip collapse="true"}
+## Answer
+
+- **Slope.** Compare two areas that differ by one percentage point in unemployment. On average, the area with higher unemployment has about `r round(slope, 1)` more violent crimes per 1,000 residents. This describes a difference between areas. It does not say that raising unemployment in one area would raise its violent crime rate by that amount.
+- **Confidence interval.** The method that produced this interval captures the true slope in 95 percent of repeated samples. It is not a 95 percent probability that the true slope is between `r round(ci[1], 2)` and `r round(ci[2], 2)`.
+- **p-value.** If the true slope were zero, a slope this far from zero would almost never appear in a sample of this size. The p-value is not the probability that the slope is zero.
+:::
+
+## Step 3: If you could not do all five
+
+Use the list below. The R4DS chapters are from [*R for Data Science*](https://r4ds.hadley.nz/). The walkthroughs are from CRJU 705, my master's course. Each one is a complete page with code you can run.
+
+| If this was hard | Work through |
+|:-----------------|:-------------|
+| Loading data, `filter()`, `summarize()`, plots | R4DS Ch. 1, 2, and 3, then the 705 walkthrough on [descriptive statistics](https://smourtgos.github.io/crju705/demos/demo-02-descriptives.html) |
+| Standard errors | The 705 walkthrough on [sampling distributions](https://smourtgos.github.io/crju705/demos/demo-04-sampling-distributions.html) |
+| Confidence intervals | The 705 walkthrough on [confidence intervals](https://smourtgos.github.io/crju705/demos/demo-05-confidence-intervals.html) |
+| p-values and hypothesis tests | The 705 walkthrough on [hypothesis testing](https://smourtgos.github.io/crju705/demos/demo-06-hypothesis-testing.html) |
+| Correlation | The 705 walkthrough on [correlation](https://smourtgos.github.io/crju705/demos/demo-10-correlation.html) |
+| Fitting and reading a regression | The 705 walkthrough on [regression](https://smourtgos.github.io/crju705/demos/demo-11-regression.html) and its [practice problems](https://smourtgos.github.io/crju705/practice/practice-11.html) |
+
+The 705 regression walkthrough has a section on Bayesian regression with the `brms` package. You can skip that section. This course does not require `brms`.
+
+If you work through the list and the self-check is still hard, email me before the first class.
+
+## Step 4: Get ready for the first class
+
+1. Read the [Syllabus](syllabus.qmd).
+2. Open the session page for [Multiple Linear Regression](sessions/regression.qmd) and do what it lists under **Before class**.

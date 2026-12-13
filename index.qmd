@@ -1,0 +1,37 @@
+---
+title: "CRJU 816: Applied Quantitative Data Analysis"
+subtitle: "Spring 2027 · University of South Carolina"
+toc: false
+---
+
+::: {.callout-note appearance="simple"}
+**{{< var course.meets >}} · {{< var course.room >}}** · Dr. Scott M. Mourtgos · [mourtgos@mailbox.sc.edu](mailto:mourtgos@mailbox.sc.edu)
+:::
+
+This course covers the statistical models criminologists use most often and the applied skills of a working crime analyst: crime mapping, forecasting, and predictive models. All analysis is done in **R**.
+
+The course follows three questions:
+
+1. **What is happening, and where?** Linear regression, logistic regression, count models, missing data, crime mapping.
+2. **What happens next?** Forecasting and predictive models.
+3. **Why, and did it work?** Grouped data and policy evaluation.
+
+Everything for the course is on this site:
+
+- [Start Here](start-here.qmd): what to do before the first class
+- [Schedule](schedule.qmd): topics, readings, slides, labs, and homework for each session
+- [Syllabus](syllabus.qmd): policies, grading, expectations
+- [Final Project](project.qmd): what you turn in, the checkpoints, and how it is graded
+- [Resources](resources.qmd): installing R and RStudio, packages, books, data
+
+## Books
+
+- [*R for Data Science*, 2nd edition](https://r4ds.hadley.nz/), by Wickham, Çetinkaya-Rundel, and Grolemund. Free online. Its exercises are part of the homework through the first half of the course.
+- All other readings are free online and linked from each session page.
+
+## Before the first class
+
+1. Install R and RStudio. [Instructions are here](resources.qmd#installing-r-and-rstudio).
+2. Work through [Start Here](start-here.qmd). It has a self-check and review material.
+3. Read the [Syllabus](syllabus.qmd).
+4. Bring your laptop to **every** class meeting.

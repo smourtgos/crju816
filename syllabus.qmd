@@ -1,0 +1,320 @@
+---
+title: "Syllabus"
+subtitle: "CRJU 816: Applied Quantitative Data Analysis · Spring 2027"
+execute:
+  freeze: false
+format:
+  html:
+    toc: true
+    toc-depth: 2
+  pdf:
+    # xelatex is required: the default pdflatex fails on Unicode characters.
+    pdf-engine: xelatex
+    toc: true
+    toc-depth: 2
+    geometry: margin=1in
+    fontsize: 11pt
+    colorlinks: true
+    linkcolor: "black"
+    urlcolor: "burgundy"
+    include-in-header:
+      text: |
+        \usepackage{xcolor}
+        \definecolor{burgundy}{HTML}{73000A}
+        \usepackage{float}
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(kableExtra)
+set.seed(816)
+
+# Dates come from _course/ through R/build-course.R. Do not type dates here.
+cal <- yaml::read_yaml("_course/calendar.yml")
+sessions <- read_csv("_generated/dates.csv", show_col_types = FALSE)
+n_sessions <- nrow(sessions)
+session_dates <- sessions$date
+exam_dates <- sessions$date[sessions$kind %in% c("exam", "presentations")]
+no_class <- as_date(map_chr(cal$blackouts, \(b) as.character(b$date)))
+```
+
+```{r}
+#| label: build-calendar
+#| include: false
+# Semester calendar figure (adapted from Steven Miller's ggplot calendar)
+wom <- function(date) {
+  first <- wday(floor_date(date, "month"))
+  (mday(date) + (first - 2)) %/% 7 + 1
+}
+
+class_cal <- tibble(
+  date = seq(floor_date(min(session_dates), "month"), ceiling_date(max(session_dates), "month") - 1, by = 1)
+) |>
+  mutate(
+    mon = month(date, label = TRUE, abbr = FALSE),
+    wkdy = fct_relevel(
+      weekdays(date, abbreviate = TRUE),
+      "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"
+    ),
+    day = mday(date),
+    week = wom(date),
+    category = case_when(
+      date %in% exam_dates ~ "Midterm and presentations",
+      date %in% session_dates ~ "Class day",
+      date %in% no_class ~ "No class",
+      .default = "Other"
+    )
+  ) |>
+  ggplot(aes(wkdy, week)) +
+  theme_bw() +
+  theme(panel.grid.major.x = element_blank(), legend.position = "bottom") +
+  geom_tile(alpha = 0.8, aes(fill = category), color = "black", linewidth = 0.45) +
+  facet_wrap(~mon, scales = "free", ncol = 2) +
+  geom_text(aes(label = day)) +
+  scale_y_reverse(breaks = NULL) +
+  scale_fill_manual(
+    values = c(
+      "Class day" = "steelblue", "Midterm and presentations" = "indianred4",
+      "No class" = "gray70", "Other" = "white"
+    ),
+    breaks = c("Class day", "Midterm and presentations", "No class")
+  ) +
+  labs(fill = "", x = "", y = "")
+```
+
+::: {.content-visible when-format="html"}
+**[Download this syllabus as a PDF](syllabus.pdf)** for printing. The web version on this page is always the current one.
+:::
+
+**Instructor:** Dr. Scott M. Mourtgos · [mourtgos@mailbox.sc.edu](mailto:mourtgos@mailbox.sc.edu) · Office: Currell 111 · Office hours: on request
+
+**Class meetings:** {{< var course.meets >}} · {{< var course.room >}}
+
+# Course Description
+
+This course covers the statistical models criminologists use most often and the applied skills of a working crime analyst. You will fit, check, and interpret regression models for continuous, binary, and count outcomes. You will handle missing data, map crime, build forecasts and predictive models, and evaluate whether a policy changed an outcome. All of the work is done in R.
+
+The course is organized around three questions. What is happening, and where? What happens next? Why, and did it work? Each method is taught as a tool for answering one of them.
+
+The approach is top down. Each session starts from a finished product, such as a regression table from a journal article, a hot spot map, or a forecast, and works backward to the model that produced it. The goal is that you can read a method in a published article, run it yourself in R on real data, and explain the result to someone who is not a statistician. We will spend little time on derivations.
+
+Two skills run through the whole semester. The first is reverse engineering: reading a published article and working out what model was run, on what data, and what the main coefficient means. The second is data handling in R. The first half of the course includes weekly exercises from *R for Data Science*, so that by the time you start your project, cleaning and reshaping real data is routine.
+
+## What You Should Already Know
+
+This course starts with multiple linear regression. It assumes you have had a graduate statistics course and can run a simple regression in R. The [Start Here](start-here.qmd) page has a self-check and review material. Complete it before the first class.
+
+## Course Objectives
+
+By the end of this course, you will be able to:
+
+- Fit, check, and interpret linear, logistic, and count regression models in R.
+- Explain what a published regression table shows, and write the R code that would produce it.
+- Show how missing data can change a result, and apply and compare methods for handling it.
+- Map crime data and measure how concentrated crime is in space.
+- Build a forecast and a predictive model, and measure how accurate each one is.
+- Fit and interpret multilevel and fixed effects models for grouped data.
+- Evaluate a policy with difference-in-differences and interrupted time series designs, and state what each design assumes.
+- Report results for two audiences: a methods and results section for researchers, and a short brief for practitioners.
+
+# General Assignment Information
+
+This course requires consistent work. You are expected to attend and participate in class, complete the in-class lab in R each week, and submit weekly homework as an R script. Through the first half of the semester, the homework includes a short set of exercises from *R for Data Science*, submitted in the same script. Most weeks you will also read one published article and complete a one-page [article worksheet](worksheet.qmd) before class. Beginning mid-semester, the homework includes project checkpoints, where you apply that week's method to the data for your final project. There is an in-class midterm exam and a final project.
+
+#### Use of Artificial Intelligence Tools {#use-of-artificial-intelligence-tools}
+
+A major component of this course is learning **R**, an open-source statistical programming language that is widely used in criminal justice research, data science, and countless other fields. The ability to write, troubleshoot, and understand R code is a highly valuable skill that will serve you well in academic research, professional analysis, and evidence-based decision making. Just like learning a spoken language, the more you actively practice writing and using R, the more fluent and confident you will become.
+
+Artificial intelligence tools can be powerful partners in this learning process. They can help explain concepts in plain language, suggest approaches for solving problems, and help debug your code when you're stuck. When used well, AI can speed up your understanding and serve as a second set of eyes on your work.
+
+However, relying on AI to simply produce code for you, without understanding it yourself, is a dangerous shortcut. AI tools can and do make mistakes. If you have not learned R yourself, you will not know when the AI is wrong, and you will struggle to adapt or improve the code to fit your own analysis. Treat AI as a **collaborator**, not a crutch. You should be able to explain every line of code you submit, whether it came from your own work or was inspired by AI assistance.
+
+This is not just a philosophical point. It will directly impact your grade. The **midterm exam** is conducted in class and monitored, requiring you to write and troubleshoot R code without outside help. Students who have relied too heavily on AI almost always perform poorly on this assessment. Similarly, for the **final project**, you will present your code to the class and explain how and why it works. If you cannot confidently do so, your grade will be affected.
+
+In short: AI tools are welcome for support and verification, but *they are not a replacement for learning the skills yourself. Use them to supplement your learning, not to bypass it.*
+
+## Assignment Due Dates
+
+Homework is due {{< var course.due_rule >}} before the next session. Dates for all assignments and exams are on the [Schedule](schedule.qmd) page and on Canvas. Course materials (slides, labs, homework) are on this website. Submissions go through Canvas.
+
+## Final Project Information
+
+The final project applies the methods from this course to a dataset you choose. You will write it up twice: a methods and results section as it would appear in a journal article, and a one-page brief for an agency reader with one figure or map. Project checkpoints attached to the homework in the second half of the semester keep the analysis moving. Full instructions are on the [Final Project](project.qmd) page.
+
+Your completed project (R script, data, and both write-ups) is due **through Canvas by {{< var course.project_due >}}**. You will then present your work in class on {{< var s.presentations.date >}}.
+
+There will be *absolutely* no assignments, exams, or final projects accepted after that date and time. None. Add it to your calendar now. Failure to submit any part of the project by that deadline will result in a zero toward your final grade. No appeals will be accepted, so please plan ahead.
+
+You are responsible for ensuring that your final project is submitted successfully and on time, with all required components included.
+
+# Required Materials
+
+- **Free online textbook:** [*R for Data Science*, 2nd ed.](https://r4ds.hadley.nz/), by Wickham, Çetinkaya-Rundel, and Grolemund. Its exercises are part of the homework through the first half of the course.
+- **Other readings** are free online and linked from each session page. There is no book to buy.
+- **Laptop computer required in class**, with R and RStudio installed before the first class session. See the [installation guide](resources.qmd#installing-r-and-rstudio). Bring it to every class meeting.
+- Reliable internet access (Wi-Fi capability during class).
+
+# Contacting the Instructor
+
+The fastest way to contact me is email: [mourtgos@mailbox.sc.edu](mailto:mourtgos@mailbox.sc.edu). I actively check and respond to emails throughout the day and will always try to respond within 72 hours, not including weekends and holidays. If you have a more urgent request, note that in the subject line.
+
+All communications between students and instructors are to be respectful in content and professional in tone. This means: using salutations and closings, stating the purpose of the email with enough background to respond, using complete sentences, and refraining from profanity.
+
+# Class Schedule
+
+*Students must read all assigned material prior to each class session.* You will perform significantly better in this course if you complete the assigned readings before class. Assigned readings are subject to change based on the pace of the class. Any changes will be announced promptly.
+
+The calendar below shows the semester at a glance: class meetings in blue, the midterm and final presentations in red, and Mondays without class in gray.
+
+```{r}
+#| label: calendar
+#| echo: false
+#| fig-width: 9
+#| fig-height: 7
+class_cal
+```
+
+The [Schedule page](schedule.qmd) has links to the slides, lab, and homework for each session. In outline:
+
+{{< include _generated/syllabus-outline.md >}}
+
+# Course Policies
+
+## Academic Honesty
+
+Academic honesty is expected, and dishonesty will not be tolerated. The University policy on academic dishonesty can be found on the university website. An act of academic dishonesty will result in a failing course grade and a recommendation of additional disciplinary action. Any of the following violations will be considered academic dishonesty:
+
+1. **Cheating**: the giving or receiving of any unauthorized assistance on any academic work;
+2. **Plagiarism**: presenting the language, structures or ideas of another person or persons as one's own academic work;
+3. **Falsification**: any untrue statement, either oral or written, concerning one's own academic work or the academic work of another student, or the unauthorized alteration of any academic record; and
+4. **Original work & "self-plagiarism"**: unless specifically allowed by the instructor, all academic work undertaken in a course must be original.
+
+## Respectful & Appropriate Class Conduct
+
+Public policy processes, including the criminal justice system, inherently center on topics for which individuals hold strong opinions. This course will challenge students to acknowledge and respect perspectives that differ from their own. **Respectful behavior is the expectation, norm, and requirement in this class.** Arguments and ideas may (and are expected to) be challenged, but personal attacks, disrespectful behavior, and/or hateful attitudes will not be tolerated.
+
+## Late Policy
+
+I do not accept late assignments of any kind. Missing submissions will be awarded zero points automatically. Most important: contact me **beforehand** if you are experiencing difficulties that will impact your ability to turn in work. Reaching out after the due date has passed is not helpful to you or me.
+
+## Grading Scheme
+
+Your final grade has three components:
+
+| Component | Weight | What it covers |
+|:---|:---:|:---|
+| Homework, labs & in-class exercises | **45%** | Weekly problem sets (including the R4DS exercises and, later, the project checkpoints), the graded in-class labs, and the article worksheets |
+| Midterm exam | **25%** | In class on {{< var s.midterm.date >}}. Covers {{< var s.regression.label >}} through {{< var s.forecasting.label >}}. |
+| Final project | **30%** | Written report, brief, and script (22%) + in-class presentation (8%) |
+
+Graded in-class labs are scored on active participation that day and cannot be made up (see the [Attendance Policy](#attendance-policy)). Final letter grades follow the standard scale:
+
+```{r}
+#| label: grading-table
+#| echo: false
+grading_tbl <- read_csv("data/grading-scheme.csv", show_col_types = FALSE)
+
+if (knitr::is_latex_output()) {
+  # HOLD_position pins the float where it is written, next to its intro sentence
+  grading_tbl |>
+    kbl(booktabs = TRUE) |>
+    kable_styling(full_width = FALSE, latex_options = "HOLD_position")
+} else {
+  grading_tbl |>
+    kbl() |>
+    kable_styling(full_width = FALSE)
+}
+```
+
+### Extra Credit
+
+I do not offer extra credit for this course.
+
+### Contested Grades
+
+If you would like an assignment regraded, email me in advance stating clearly what the issue is and the reasons justifying an adjustment. We will then schedule an in-person meeting. If I agree to regrade, the **entire** assignment will be evaluated again. Your grade can be lowered as well as raised, and the new grade is final. For concerns about a single item, just email me or bring it up in class. No regrading is done for the final project, as the semester will have ended.
+
+### Grade Grubbing
+
+["Grade grubbing"](https://www.science.org/content/article/confessions-former-grade-grubber), meaning pestering for a higher grade or repeatedly asking for extra credit, [will not help you in this course](https://marktomforde.com/academic/undergraduates/GradeGrubbing.html). Instead of grade grubbing, focus on understanding the material and doing your best on each assignment: that improves both your grade and your actual skills.
+
+## Attendance Policy
+
+```{r}
+#| label: attend-sim
+#| include: false
+# Simulated illustration of the attendance and grade relationship (fake data)
+n <- 800
+attend_data <- tibble(
+  perattend = pmin(pmax(rnorm(n, 81.84, 22.74), 0), 100),
+  grade     = 10.19 + 0.78 * perattend + rnorm(n, 0, 20),
+  rgrade    = pmin(pmax(grade, 0), 100)
+)
+M1   <- lm(rgrade ~ perattend, attend_data)
+M1df <- broom::tidy(M1)
+one_class <- 100 / n_sessions
+```
+
+**Attendance is mandatory for our weekly class meetings.** We all have busy lives, so while being on time is expected, I'd rather you miss ten minutes than a whole class. Students are expected to fully engage in class discussion and participate in the in-class labs. *The purpose of the class is for everyone to discuss the readings, not to have them explained.*
+
+I generally do not take formal attendance. However, during most weeks there is a graded in-class lab. Points for these are awarded based on active participation in class that day, count toward the homework, labs, and in-class component of your grade (45%), and **cannot be made up**. Missing class means missing the opportunity to earn them.
+
+Consider the following (simulated data, courtesy of an approach by [Steven Miller](https://github.com/svmiller)): a simple linear regression of a student's final grade on percentage of classes attended suggests an increase of one percent in attendance leads to an estimated increase of `r round(M1$coefficients[2], 3)` in the final grade. We meet `r n_sessions` times, so one missed class is roughly a `r round(one_class, 1)` percent decrease in semester attendance, an estimated decrease of `r round(M1$coefficients[2] * one_class, 1)` in the overall grade. The effect is precise (*t* = `r round(M1df$statistic[2], 3)`) and the likelihood of no actual relationship is almost zero (R² = `r round(summary(M1)$r.squared, 3)`).
+
+```{r}
+#| label: attendplot
+#| echo: false
+#| fig-height: 4
+#| fig-cap: "The relationship between class attendance and final grade (simulated data)."
+ggplot(attend_data, aes(x = perattend, y = rgrade)) +
+  geom_point() +
+  geom_smooth(method = lm) +
+  labs(x = "Percent Attendance in Class", y = "Final Grade in Class (0 to 100)")
+```
+
+## Instructor Expectations
+
+I commit to being your mentor and facilitator of the educational experience:
+
+- I will design the course to include reading materials and assignments that challenge students and provide opportunities to learn and practice course content.
+- I will respond to emails within 72 hours, not including weekends and holidays (*normally* much faster). If you do not hear from me within 72 hours, please email again.
+- I will be available for individual consultation via virtual office hours, email, or phone, not restricted to campus or banker's hours.
+- I will provide feedback on assignments in a timely manner.
+- I will ensure and enforce a respectful atmosphere, open to questions, discussion, and ethical disagreement.
+- I will follow all [official University of South Carolina policies](https://academicbulletins.sc.edu/undergraduate/policies-regulations/undergraduate-academic-regulations/#text) regarding classroom conduct, incompletes, and accommodations.
+
+## Student Expectations
+
+- Attend class every week (half the battle in life is just showing up).
+- Complete all assignments on time.
+- Be self-motivated, organized, and willing to stay on top of your schedule.
+- Regularly check course announcements on Canvas and update notification settings accordingly.
+- If you have questions or are struggling, take the initiative to contact me. If you do not hear back within 72 hours, contact me again.
+- Engage with the course, classmates, and professor respectfully and professionally at all times.
+
+## Copyright/Fair Use
+
+I will cite and/or reference any materials that I use in this course that I do not create. You, as students, are expected not to distribute any of these materials, resources, quizzes, tests, or homework assignments (whether graded or ungraded).
+
+# University Policies
+
+It is my intent that students from all backgrounds and perspectives be well served by this course. Please let me know ways to improve the effectiveness of the course for you personally or for other students or student groups. If any of our class meetings conflict with your religious events, please let me know so that we can make arrangements for you.
+
+- **Accommodation of Sincerely Held Beliefs:** I will work with students who require schedule changes due to religious or other significant obligations. I will not consider requests based on course content. Policy researchers must engage with difficult subjects, and all assignments and lectures are related to our subject matter.
+- **Veterans and Military Services:** The University's [Veterans and Military Services Center](https://sc.edu/about/offices_and_divisions/veterans_and_military_services/index.php) (901 Sumter Street, Suite 105) offers support and resources. Please also let me know if you need additional support in this class for any reason.
+- **Inclusivity:** All course activities will be conducted in an atmosphere of friendly participation and interaction, recognizing and appreciating the unique experiences, background, and point of view each student brings.
+- **Accessibility and Disability:** If you have a documented disability and expect reasonable accommodation, please notify me at least one week before accommodation is needed and provide [SDRC](https://sc.edu/about/offices_and_divisions/student_disability_resource_center/) documentation first.
+- **Ethics and the Carolinian Creed:** This course fosters a climate free of harassment and discrimination consistent with the [Carolinian Creed](https://www.sa.sc.edu/creed) and the [Student Code of Conduct](http://www.sc.edu/policies/ppm/staf626.pdf).
+- **Title IX:** As a responsible employee, I am obligated to report information you provide to me about situations involving sexual harassment or assault.
+- **Values** (credit to Dr. David Moscowitz): Two core values, inquiry and civility, govern our class. Inquiry demands an open forum for exchange and substantiation of ideas; civility demands ultimate respect for the voice, rights, and safety of others. Good discussions can be energetic and passionate but not abusive.
+
+# Academic Success Resources
+
+1. **[Student Disability Resource Center](http://www.sa.sc.edu/sds/):** Students with disabilities should contact the SDRC (1705 College Street, Close-Hipp Suite 102, 803-777-6142) to arrange appropriate accommodations, and contact me within the first week of the semester.
+2. **[Student Success Center](https://www.sc.edu/success):** Peer tutoring, supplemental instruction, peer writing support, and success consultations, offered to all UofSC students at no additional cost. Call 803-777-1000 or visit the Thomas Cooper Library (Mezzanine Level).
+3. **[Writing Center](http://artsandsciences.sc.edu/write/university-writing-center):** Open to any student needing assistance with a writing project at any stage of development (Byrnes 703).
+4. **[University Libraries](https://sc.edu/libraries):** Books, articles, subject-specific resources, and citation help. Not sure where to start? [Ask a Librarian](https://sc.edu/libraries/ask).
+5. **[Counseling Services](https://sc.edu/about/offices_and_divisions/student_health_services/medical-services/counseling-and-psychiatry/index.php) and Mental Health:** If stress is impacting your ability to do schoolwork, maintain relationships, eat, sleep, or enjoy yourself, please reach out. Counseling & Psychiatry: (803) 777-5223 or MyHealthSpace, with after-hours crisis counseling available. See [University Health Services Mental Health](https://sc.edu/about/offices_and_divisions/health_services/mental-health/index.php) for all resources.
+6. **Interpersonal Violence:** Interpersonal violence, including sexual harassment, relationship violence, sexual assault, and stalking, is prohibited at UofSC. Resources are at the [Stop Interpersonal Violence](http://www.sc.edu/stopsexualassault) website. As faculty, I must report all incidents of interpersonal violence and sexual misconduct, and thus cannot guarantee confidentiality. You can [seek confidential resources here](https://sc.edu/about/initiatives/safety/stop_sexual_assault/contacts/index.php), [make a formal report here](https://cm.maxient.com/reportingform.php?UnivofSouthCarolinaEOP&layout_id=6), or contact USC Police at 803-777-4215.

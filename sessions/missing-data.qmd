@@ -1,0 +1,44 @@
+---
+title: "Missing Data and Imputation"
+subtitle: "{{< var s.missing-data.label >}} · {{< var s.missing-data.date >}}"
+---
+
+::: {.callout-tip appearance="simple"}
+**[Slides](../slides/missing-data.qmd)** · **[Lab](../labs/missing-data.qmd)** · **[Homework](../homework/missing-data.qmd)**
+:::
+
+`lm()` and `glm()` drop every row that has a missing value, and they do not tell you. This session is about what that does to the estimates. It starts from one regression table estimated five ways: with the full data, with the incomplete cases dropped, and with the missing values filled in by three methods. It works backward to why the columns differ. Most of the session uses arrest records from Toronto that have no missing values. We delete values from them, so the right answer is known. The last part uses the 2024 General Social Survey, where the values are missing for real and the right answer is not known.
+
+This session carries forward. From now on the sample-size question on the [article worksheet](../worksheet.qmd) is where you apply it: N in the sample against N in the model, and what the authors did about the difference. In the project workshop you will audit the missing values in your own data. Your final report must state how much was missing and how you handled it.
+
+## Learning objectives
+
+By the end of this session you can:
+
+- say what a complete-case analysis is, and find N in the sample and N in the model
+- state the condition under which dropping incomplete cases biases regression coefficients, and check the part of it that the data allow
+- explain what mean imputation and regression imputation do to the estimates and the standard errors
+- run multiple imputation with `mice`, pool the results, and put them in a table next to the complete-case estimates
+- tell values that are missing by design from nonresponse in a survey file
+- write the paragraph that reports how much was missing and how it was handled
+
+## Before class
+
+- Read van Buuren, *Flexible Imputation of Missing Data*, Ch. 1 (Introduction). The book is [free online](https://stefvanbuuren.name/fimd/). The chapter covers the three kinds of missingness, the simple fixes and what goes wrong with them, and multiple imputation in outline.
+- Read R4DS Ch. 18 (Missing values).
+- Optional: *Regression and Other Stories*, Ch. 17, the part on missing-data imputation.
+- Install two packages: `install.packages(c("mice", "naniar"))`
+- Read the article posted on Canvas for this session and complete the [article worksheet](../worksheet.qmd).
+
+## In class
+
+- Discussion of the article
+- **Lecture:** what a regression does with a missing value; when dropping incomplete cases biases the estimates; mean, regression, and multiple imputation; real nonresponse in a survey
+- **Lab:** delete values from complete arrest records and compare five analyses, then compare complete cases with multiple imputation in the General Social Survey
+
+Missed class? The [lab page](../labs/missing-data.qmd) has every step, with output.
+
+## Homework
+
+- **[Homework](../homework/missing-data.qmd):** real missing values in two files, Minneapolis police stops in 2017 and the General Social Survey, plus five exercises from R4DS Ch. 10 and 19. Submit one `.R` script through Canvas. Due {{< var s.missing-data.due >}}.
+- Read R4DS Ch. 10 and 19 before you start the R4DS exercises. Ch. 19, on joins, is also preparation for {{< var s.mapping.label >}}.

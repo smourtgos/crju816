@@ -1,0 +1,43 @@
+---
+title: "Logistic Regression"
+subtitle: "{{< var s.logistic.label >}} · {{< var s.logistic.date >}}"
+---
+
+::: {.callout-tip appearance="simple"}
+**[Slides](../slides/logistic.qmd)** · **[Lab](../labs/logistic.qmd)** · **[Homework](../homework/logistic.qmd)**
+:::
+
+This session covers the model for an outcome that is yes or no. It starts from a table of odds ratios and a figure of predicted probabilities and works backward: what was run to produce them, what each number means, and what can and cannot be said from them. The data are violent incidents reported to Chicago police in 2025, and the outcome is whether an arrest was made.
+
+The session builds on [multiple linear regression](regression.qmd). The comparison language, `modelsummary()`, and `plot_predictions()` carry over.
+
+## Learning objectives
+
+By the end of this session you can:
+
+- say what a linear probability model gets right and where it goes wrong
+- fit a logistic regression with `glm()` and move between log odds, odds, and probability
+- state an odds ratio as a comparison, and explain why it is not a ratio of probabilities
+- compute predicted probabilities at chosen values, and average marginal effects, and state each in percentage points
+- choose the reference category of a categorical predictor and say what each row of the table compares
+- check a model with a plot of predicted against observed proportions, and recognize separation
+- present a model as a table of odds ratios and a figure of predicted probabilities, for a research reader and for a practitioner
+
+## Before class
+
+- Read *Regression and Other Stories*, Ch. 13 (Logistic regression). Ch. 14 (Working with logistic regression) is optional. The authors post a [free PDF](https://avehtari.github.io/ROS-Examples/). The book fits its models with `stan_glm()` and we use `glm()`. Read it for what the coefficients mean, not for the code.
+- Read the article posted on Canvas for this session and complete the [article worksheet](../worksheet.qmd).
+- No new packages. The lab and homework use the [course packages](../resources.qmd#installing-r-and-rstudio) you have already installed.
+
+## In class
+
+- Article discussion
+- **Lecture:** binary outcomes and the linear probability model; log odds, odds, and probability; odds ratios; predicted probabilities and average marginal effects; checking and presenting a model
+- **Lab:** the full sequence in R on violent incidents in Chicago, then the same sequence on property incidents on your own
+
+Missed class? The [lab page](../labs/logistic.qmd) has every step, with output.
+
+## Homework
+
+- **[Homework](../homework/logistic.qmd):** the same sequence on a different dataset, arrests for marijuana possession in Toronto from 1997 through 2002, plus six exercises from R4DS Ch. 12 and 16. Submit one `.R` script through Canvas. Due {{< var s.logistic.due >}}.
+- Read R4DS Ch. 12 and 16 before you start the R4DS exercises. Read Ch. 4 (Workflow: code style) and apply it to your script.

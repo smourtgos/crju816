@@ -1,0 +1,317 @@
+---
+title: "Homework: Grouped Data"
+subtitle: "CRJU 816 · due {{< var s.grouped-data.due >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+# Only the numbers in the data description below come from this chunk.
+# The code blocks on this page are for the student to run and are not executed here.
+library(tidyverse)
+stops <- read_csv(here::here("data/mpls-stops.csv"), show_col_types = FALSE)
+nbhd <- read_csv(here::here("data/mpls-neighborhoods.csv"), show_col_types = FALSE)
+deaths <- read_csv(here::here("data/traffic-deaths.csv"), show_col_types = FALSE)
+big <- function(x) format(x, big.mark = ",")
+pct <- function(x, digits = 1) formatC(100 * x, format = "f", digits = digits)
+
+traffic <- stops |>
+  filter(problem == "traffic", MDC == "MDC") |>
+  mutate(searched = vehicleSearch == "YES") |>
+  left_join(select(nbhd, neighborhood, median_income), by = "neighborhood") |>
+  mutate(income_10k = median_income / 10000)
+
+n_no_income <- n_distinct(traffic$neighborhood[is.na(traffic$income_10k)])
+
+# Statements about the files that are typed in the text below.
+stopifnot(
+  # a vehicle search is recorded for every stop entered on an in-vehicle computer, and for no other stop
+  !anyNA(traffic$vehicleSearch),
+  all(is.na(stops$vehicleSearch[stops$MDC == "other"])),
+  setequal(traffic$vehicleSearch, c("YES", "NO")),
+  # the file has no column for the reason for a search or for what a search found
+  identical(
+    names(stops),
+    c(
+      "idNum", "date", "problem", "MDC", "citationIssued", "personSearch", "vehicleSearch",
+      "preRace", "race", "gender", "lat", "long", "policePrecinct", "neighborhood"
+    )
+  ),
+  # the incomes that question 6 asks about are inside the range of the data
+  min(nbhd$median_income) < 30000, max(nbhd$median_income) > 90000,
+  n_no_income == 3,
+  # the panel
+  nrow(deaths) == 336, n_distinct(deaths$state) == 48,
+  identical(range(deaths$year), c(1982, 1988)),
+  setequal(deaths$jaild, c("yes", "no")), setequal(deaths$comserd, c("yes", "no"))
+)
+```
+
+**Instructions:** complete everything below in a single `.R` script. Your script must run from top to bottom when I run it. Write your answers to the questions as comments. Submit the `.R` file through **Canvas**.
+
+Most of the code is given. The work is in reading the output and writing clear sentences about it. Every step is one you ran in the [lab](../labs/grouped-data.qmd), on new data.
+
+## The data
+
+**Minneapolis traffic stops, 2017.** The stop file from the [missing data homework](missing-data.qmd). One row is one stop. This homework uses the traffic stops that were entered on an in-vehicle computer: `r big(nrow(traffic))` stops in `r n_distinct(traffic$neighborhood)` neighborhoods. A vehicle search is recorded only for stops entered that way. The outcome is whether the vehicle was searched, which happened in `r pct(mean(traffic$searched))` percent of these stops. The groups are the neighborhoods where the stops happened. The median household income of each neighborhood comes from the neighborhood file of the [counts homework](counts.qmd).
+
+**Traffic deaths in 48 states, 1982 to 1988.** The panel from the lab. One row is one state in one year. The lab used the beer tax. Here the predictor is `jaild`: did the state have a mandatory jail sentence for drunk driving in that year?
+
+**The questions:**
+
+1. How much did the probability of a vehicle search differ across neighborhoods, and was a search more likely in stops made in lower-income neighborhoods?
+2. Were traffic death rates lower in the years a state had a mandatory jail sentence for drunk driving?
+
+Start your script with:
+
+```r
+library(tidyverse)
+library(broom)
+library(fixest)
+library(lme4)
+library(lmtest)
+library(modelsummary)
+library(sandwich)
+
+stops <- read_csv("https://smourtgos.github.io/crju816/data/mpls-stops.csv")
+nbhd <- read_csv("https://smourtgos.github.io/crju816/data/mpls-neighborhoods.csv")
+deaths <- read_csv("https://smourtgos.github.io/crju816/data/traffic-deaths.csv")
+
+traffic <- stops |>
+  filter(problem == "traffic", MDC == "MDC") |>
+  mutate(searched = vehicleSearch == "YES") |>
+  left_join(select(nbhd, neighborhood, median_income), by = "neighborhood") |>
+  mutate(income_10k = median_income / 10000)
+```
+
+The `filter()` step keeps the traffic stops entered on an in-vehicle computer. The `mutate()` steps make the outcome, `searched`, and put income in units of $10,000. The variables you will use:
+
+| Variable | File | Description |
+|:---------|:-----|:------------|
+| `searched` | `traffic` | Was the vehicle searched? `TRUE` or `FALSE` |
+| `neighborhood` | `traffic` | Neighborhood where the stop happened |
+| `median_income`, `income_10k` | `traffic` | Median household income of the neighborhood, in dollars and in units of $10,000. A 2015 survey estimate. |
+| `state`, `year` | `deaths` | State code, and year from 1982 to 1988 |
+| `mrall` | `deaths` | Traffic deaths per 10,000 residents |
+| `jaild` | `deaths` | Is there a mandatory jail sentence for drunk driving? `yes` or `no` |
+| `comserd` | `deaths` | Is there mandatory community service for drunk driving? `yes` or `no` |
+
+Step 7 of the [lab](../labs/grouped-data.qmd) describes the panel and the notes on its documentation. Three things to know about the stops before you start:
+
+- A stop is counted in the neighborhood where it happened. The person stopped may live somewhere else.
+- The file says whether a search was recorded. It does not say why the vehicle was searched or what the search found.
+- Three neighborhoods in the stop file have no row in the neighborhood file, so their stops have no income. Question 4 is about them.
+
+## Part 1: The neighborhoods
+
+**1.** Count the stops and the searches in each neighborhood:
+
+```r
+by_nbhd <- traffic |>
+  summarize(stops = n(), searches = sum(searched), raw = mean(searched), .by = neighborhood) |>
+  arrange(stops)
+
+head(by_nbhd, 5)
+tail(by_nbhd, 5)
+summary(by_nbhd$raw)
+count(by_nbhd, no_searches = searches == 0)
+```
+
+**In comments:** how many stops does the neighborhood with the fewest have, and how many does the neighborhood with the most have? In how many neighborhoods was no vehicle searched? Pick one of those neighborhoods and say why its raw proportion of 0 is a poor estimate of the probability of a search there.
+
+## Part 2: A random intercept model
+
+**2.** Fit a random intercept model with no predictors, and turn the intercept and the standard deviation into probabilities:
+
+```r
+s0 <- glmer(searched ~ 1 + (1 | neighborhood), family = binomial, data = traffic)
+summary(s0)
+
+b0 <- fixef(s0)[["(Intercept)"]]
+sd_nbhd <- as.data.frame(VarCorr(s0))$sdcor[1]
+plogis(b0 + c(-1, 0, 1) * sd_nbhd)
+mean(traffic$searched)
+```
+
+**In comments:**
+
+- What is the standard deviation of the neighborhood intercepts, and what scale is it on?
+- State the three probabilities from `plogis()`, and say in one sentence what each one is the probability for.
+- Compare the probability for a typical neighborhood with the proportion of all stops with a search, the last line of output. Give one reason the two numbers can differ.
+
+**3.** Compare the model's estimate for each neighborhood with its raw proportion:
+
+```r
+nbhd_est <- coef(s0)$neighborhood |>
+  rownames_to_column("neighborhood") |>
+  transmute(neighborhood, estimate = plogis(`(Intercept)`))
+
+pooled <- by_nbhd |>
+  left_join(nbhd_est, by = "neighborhood") |>
+  mutate(
+    typical = plogis(b0),
+    share_moved = (raw - estimate) / (raw - typical)
+  )
+
+head(pooled, 5)
+tail(pooled, 5)
+arrange(pooled, estimate) |> head(3)
+
+ggplot(pooled, aes(x = stops)) +
+  geom_hline(yintercept = plogis(b0), linetype = 2) +
+  geom_segment(aes(xend = stops, y = raw, yend = estimate), color = "gray60") +
+  geom_point(aes(y = raw), shape = 1) +
+  geom_point(aes(y = estimate)) +
+  scale_x_log10() +
+  labs(x = "Traffic stops in the neighborhood (log scale)", y = "Proportion with a vehicle search")
+```
+
+**In comments:**
+
+- For the neighborhood with the fewest stops and the neighborhood with the most: give the raw proportion, the model's estimate, and `share_moved`. Why are the two values of `share_moved` so different?
+- Which neighborhood has the lowest estimate, and how many stops and searches does it have? Why is its estimate lower than the estimates for the neighborhoods where no vehicle was searched?
+- Describe the plot in one or two sentences.
+
+## Part 3: A predictor measured on the neighborhood
+
+**4.** Find the stops with no neighborhood income, and make the data for the models with income:
+
+```r
+traffic |>
+  filter(is.na(income_10k)) |>
+  count(neighborhood)
+
+traffic |>
+  group_by(no_income = is.na(income_10k)) |>
+  summarize(stops = n(), searched = mean(searched))
+
+model_data <- filter(traffic, !is.na(income_10k))
+n_distinct(model_data$neighborhood)
+```
+
+**In comments:** how many stops are left out, and in which neighborhoods? Compare the proportion searched in the stops that are left out with the proportion in the stops that are kept. What does that mean for what the models below can say about Minneapolis?
+
+**5.** Fit the model with income in dollars, then in units of $10,000:
+
+```r
+s_raw <- glmer(searched ~ median_income + (1 | neighborhood), family = binomial, data = model_data)
+
+s1 <- glmer(searched ~ income_10k + (1 | neighborhood), family = binomial, data = model_data)
+summary(s1)$coefficients
+
+fixef(s_raw)[["median_income"]] * 10000
+fixef(s1)[["income_10k"]]
+```
+
+**In comments:** if R printed a warning when it fitted `s_raw`, copy its first line. What did rescaling income change about the fitting, and what did it change about the answer? Which model do you report?
+
+**6.** Get the odds ratio, the standard deviation of the neighborhood intercepts with and without income in the model, and the probability of a search at three incomes:
+
+```r
+exp(cbind(odds_ratio = fixef(s1), confint(s1, parm = "beta_", method = "Wald")))
+
+s0_model <- glmer(searched ~ 1 + (1 | neighborhood), family = binomial, data = model_data)
+VarCorr(s0_model)
+VarCorr(s1)
+
+plogis(fixef(s1)[["(Intercept)"]] + fixef(s1)[["income_10k"]] * c(3, 6, 9))
+```
+
+**In comments:**
+
+- Write one sentence for the odds ratio on `income_10k`, with its confidence interval. Do not use the word "significant" and do not use causal language.
+- Why is `s0_model` fitted here, when `s0` already exists?
+- How did the standard deviation of the neighborhood intercepts change when income went into the model? Say in plain words what that means.
+- State the three probabilities and say what kind of neighborhood each one is for. Why do these say more to a reader than the odds ratio does?
+
+**7.** Compare three standard errors for the income coefficient:
+
+```r
+g1 <- glm(searched ~ income_10k, family = binomial, data = model_data)
+
+coeftest(g1)["income_10k", ]
+coeftest(g1, vcov = vcovCL(g1, cluster = ~neighborhood))["income_10k", ]
+summary(s1)$coefficients["income_10k", ]
+```
+
+**In comments:** which standard error is smallest, and by about how much? Why is that one wrong for this predictor? Use the number of stops and the number of neighborhoods in your answer.
+
+## Part 4: Fixed effects
+
+The second question uses the panel of states.
+
+**8.** Count the years each state had a mandatory jail sentence:
+
+```r
+count(deaths, jaild)
+
+jail_years <- deaths |>
+  summarize(years_with_jail = sum(jaild == "yes"), .by = state)
+
+count(jail_years, years_with_jail)
+```
+
+**In comments:** how many states never had the law in these years, how many had it in all seven, and how many changed? Which of those three groups of states can a model with state fixed effects use to estimate the coefficient on `jaild`, and why?
+
+**9.** Fit three models, all with standard errors clustered by state:
+
+```r
+j_pooled <- feols(mrall ~ jaild, data = deaths, cluster = ~state)
+j_state <- feols(mrall ~ jaild | state, data = deaths, cluster = ~state)
+j_both <- feols(mrall ~ jaild | state + year, data = deaths, cluster = ~state)
+
+j_pooled
+j_state
+j_both
+confint(j_both)
+```
+
+**In comments:**
+
+- Write one sentence for the coefficient in each model that says which comparison it makes.
+- In the pooled model, is the death rate higher or lower in the state-years with the law? Give one reason for that difference that is not about the law.
+- What do the year fixed effects account for? Did adding them change the coefficient much?
+- State the confidence interval from `j_both`. What does it rule out, and what does it not rule out?
+
+**10.** Look at what else changed in the states that changed the jail law. In the table, each cell is the jail law and then the community service law for that state and year:
+
+```r
+changed <- jail_years |>
+  filter(years_with_jail > 0, years_with_jail < 7) |>
+  pull(state)
+
+deaths |>
+  filter(state %in% changed) |>
+  mutate(laws = paste(jaild, comserd, sep = " / ")) |>
+  select(state, year, laws) |>
+  pivot_wider(names_from = year, values_from = laws)
+```
+
+**In comments:** in how many of these states did the community service law change in the same year as the jail law? What does that mean for reading the coefficient in question 9 as a statement about jail sentences? What else can change within a state over seven years that these models do not hold constant?
+
+**11.** Fit a random intercept model for the same question and compare:
+
+```r
+j_ri <- lmer(mrall ~ jaild + (1 | state), data = deaths)
+fixef(j_ri)
+
+coef(j_pooled)[["jaildyes"]]
+coef(j_state)[["jaildyes"]]
+```
+
+**In comments:** is the random intercept coefficient closer to the pooled coefficient or to the one with state fixed effects? Use what the lab found about how much of the variance in the death rate is between states to say why. What does the random intercept model assume that the fixed effects model does not?
+
+## Part 5: Present it
+
+**12.** Make one table with `modelsummary()` that has `j_pooled`, `j_state`, and `j_both` in three columns. Give the coefficient a label a reader could understand, show the number of state-years, show rows that say which fixed effects each model has, and write a note that names the outcome and says how the standard errors were computed. Then make one figure: a plot of the three coefficients with their 95% confidence intervals, with labels a reader could understand.
+
+**13. In comments,** write two versions of your answer to the second question at the top of this page:
+
+- two or three sentences for the results section of a journal article
+- two or three sentences for a member of a state legislator's staff who has never taken a statistics course
+
+Each version has to say what the data show and what they cannot show. If a confidence interval includes zero, that is not evidence of no difference. Write what the data do and do not rule out.
+
+## Project checkpoint 1
+
+This homework includes the first checkpoint of your final project: your question and your data. The instructions are on the [Final Project page](../project.qmd#checkpoint-1). Submit the checkpoint as its own `.R` script, separate from your homework script. It is due with this homework, {{< var s.grouped-data.due >}}.

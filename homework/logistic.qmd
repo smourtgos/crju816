@@ -1,0 +1,225 @@
+---
+title: "Homework: Logistic Regression"
+subtitle: "CRJU 816 · due {{< var s.logistic.due >}}"
+---
+
+**Instructions:** complete everything below in a single `.R` script. Your script must run from top to bottom when I run it. Write your answers to the questions as comments. Submit the `.R` file through **Canvas**.
+
+Most of the code is given. The work is in reading the output and writing clear sentences about it. Every step is one you ran in the [lab](../labs/logistic.qmd), on new data.
+
+## The data
+
+5,226 arrests in Toronto for simple possession of small quantities of marijuana, 1997 through 2002. One row is one arrest. The data frame is `Arrests` in the `carData` package. Its documentation says the data are part of a larger data set featured in a series of articles in the *Toronto Star* newspaper.
+
+The outcome is `released`: whether the arrestee was released with a summons. The documentation does not say what happened to arrestees who were not.
+
+**The question:** were Black arrestees less likely than White arrestees to be released with a summons? How much of the difference remains when you compare arrestees with the same number of police database checks, the same employment and citizenship status, and the same age and sex?
+
+Start your script with:
+
+```r
+library(tidyverse)
+library(broom)
+library(marginaleffects)
+library(modelsummary)
+
+arrests <- read_csv("https://smourtgos.github.io/crju816/data/toronto-arrests.csv") |>
+  mutate(released = released == "Yes")
+```
+
+The `mutate()` step turns `released` from the words "Yes" and "No" into `TRUE` and `FALSE`. The variables:
+
+| Variable | Description |
+|:---------|:------------|
+| `released` | Was the arrestee released with a summons? |
+| `colour` | The arrestee's race: Black or White |
+| `year` | Year, 1997 through 2002 |
+| `age` | Age in years |
+| `sex` | Female or Male |
+| `employed` | Yes or No |
+| `citizen` | Yes or No |
+| `checks` | Number of police databases (previous arrests, previous convictions, parole status, and others, 6 in all) in which the arrestee's name appeared |
+
+Every description above comes from the documentation. Run `?carData::Arrests` to read it. (`carData` is installed along with `car`.) The page is short. It does not say how race was recorded, what the other databases are, or whether one person can appear in more than one row.
+
+**How to write about this comparison.** State the comparison (Black arrestees compared with White arrestees), state the adjustment (which variables are held constant), and state the limits. These are observational records with the eight variables listed above. Nothing else about the arrestee, the officer, or the circumstances of the arrest is in the file. A difference that remains after adjustment is a difference between arrestees who are alike on the variables in the model. The data cannot show why it exists.
+
+## Part 1: Look first
+
+**1.** Compute the proportion released, overall and by `colour`:
+
+```r
+arrests |>
+  summarize(arrests = n(), n_released = sum(released), proportion = mean(released))
+
+arrests |>
+  summarize(arrests = n(), n_released = sum(released), proportion = mean(released), .by = colour)
+```
+
+**In comments:**
+
+- What proportion of each group was released? State the difference in percentage points.
+- Compute the odds of release for each group by hand, and then the odds ratio for Black arrestees compared with White arrestees. Show the arithmetic.
+
+## Part 2: One predictor and the reference category
+
+**2.** Fit the model and get the odds ratio:
+
+```r
+t1 <- glm(released ~ colour, family = binomial, data = arrests)
+tidy(t1, exponentiate = TRUE, conf.int = TRUE) |>
+  select(term, estimate, conf.low, conf.high)
+```
+
+`colour` is a character variable, so R chose the reference category. Now choose it yourself and fit the model again:
+
+```r
+arrests <- arrests |>
+  mutate(colour = fct_relevel(colour, "White"))
+
+t1 <- glm(released ~ colour, family = binomial, data = arrests)
+tidy(t1, exponentiate = TRUE, conf.int = TRUE) |>
+  select(term, estimate, conf.low, conf.high)
+```
+
+**In comments:**
+
+- Which group was the reference category in the first fit, and how did R choose it? How can you tell from the name of the row?
+- How are the two odds ratios related? Did the model change?
+- Write one sentence that states the second odds ratio, with its confidence interval. It should match the one you computed by hand in question 1.
+- Divide the proportion released among Black arrestees by the proportion among White arrestees. Is that ratio the same as the odds ratio? Which of the two would a reader mean by "times as likely"?
+
+Keep White as the reference category for the rest of the homework.
+
+## Part 3: Add predictors
+
+**3.** Fit two more models and compare the `colour` odds ratio across all three:
+
+```r
+t2 <- glm(released ~ colour + checks, family = binomial, data = arrests)
+t3 <- glm(released ~ colour + checks + employed + citizen + age + sex,
+  family = binomial, data = arrests
+)
+
+bind_rows(
+  tidy(t1, exponentiate = TRUE, conf.int = TRUE) |> mutate(model = "t1"),
+  tidy(t2, exponentiate = TRUE, conf.int = TRUE) |> mutate(model = "t2"),
+  tidy(t3, exponentiate = TRUE, conf.int = TRUE) |> mutate(model = "t3")
+) |>
+  filter(term == "colourBlack") |>
+  select(model, estimate, conf.low, conf.high)
+```
+
+**In comments:** what happened to the `colour` odds ratio from `t1` to `t3`? Run the lines below and use them to explain why.
+
+```r
+arrests |>
+  summarize(
+    mean_checks = mean(checks),
+    employed = mean(employed == "Yes"),
+    citizen = mean(citizen == "Yes"),
+    .by = colour
+  )
+
+arrests |>
+  summarize(arrests = n(), proportion_released = mean(released), .by = checks) |>
+  arrange(checks)
+```
+
+**4.** Look at the full model:
+
+```r
+tidy(t3, exponentiate = TRUE, conf.int = TRUE) |>
+  select(term, estimate, conf.low, conf.high, p.value)
+```
+
+**In comments:**
+
+- Write one sentence each for `colour`, `checks`, `employed`, and `citizen`, in the form "Holding the other predictors constant, the odds of release ...".
+- Write one sentence each for `age` and `sex`. Do not use the word "significant", and do not write that there is no relationship. Use the confidence interval to say what the data do and do not rule out.
+
+## Part 4: Probabilities
+
+**5.** Get predicted probabilities for Black and White arrestees with no database checks and with four:
+
+```r
+predictions(t3, newdata = datagrid(colour = c("White", "Black"), checks = c(0, 4)))
+
+datagrid(model = t3, colour = c("White", "Black"), checks = c(0, 4))
+```
+
+The second line prints the four rows that `predictions()` used. Ignore the `released` column in that output. It is not used.
+
+**In comments:**
+
+- `datagrid()` filled in `employed`, `citizen`, `age`, and `sex` for you. What values did it use, and how did it choose them?
+- What is the difference between Black and White arrestees in the predicted probability of release, in percentage points, at 0 checks? At 4 checks?
+- The `colour` odds ratio is the same at 0 checks and at 4 checks. Why are the two differences not the same?
+
+**6.** Get the average marginal effects:
+
+```r
+avg_comparisons(t3)
+```
+
+**In comments:**
+
+- Write the `colour` result as a sentence that begins "On average", with its confidence interval, in percentage points.
+- Compare it with the difference you found in question 1. About what share of that difference remains after adjustment?
+- Write the `checks` result as a sentence.
+- In two or three sentences of your own, describe what R averaged to get the `colour` number.
+
+**7.** Fit the linear probability model with the same predictors:
+
+```r
+lpm <- lm(released ~ colour + checks + employed + citizen + age + sex, data = arrests)
+tidy(lpm)
+summary(fitted(lpm))
+```
+
+**In comments:** compare the `colourBlack` coefficient with the average marginal effect from question 6. Are any fitted values outside 0 to 1? Which of the two models would you report for these data? Give one reason.
+
+## Part 5: Check the model
+
+**8.** Make the plot of predicted against observed proportions, and count the outcome within categories:
+
+```r
+augment(t3, data = arrests, type.predict = "response") |>
+  mutate(bin = ntile(.fitted, 10)) |>
+  summarize(predicted = mean(.fitted), observed = mean(released), .by = bin) |>
+  ggplot(aes(x = predicted, y = observed)) +
+  geom_abline(linetype = 2) +
+  geom_point()
+
+count(arrests, checks, released)
+```
+
+**In comments:** what does the plot show? Where is the model furthest from the observed proportions, and by about how much? Then look at the counts. Is any value of `checks` at risk of the separation problem from the lab? Which value has the fewest arrests?
+
+## Part 6: Present it
+
+**9.** Make one table of `t1`, `t2`, and `t3` with `modelsummary()`. Show odds ratios with confidence intervals, give the predictors labels a reader could understand, show the number of arrests, and add a note that says the entries are odds ratios and names the reference category for `colour`. Then make one figure with `plot_predictions()`: the predicted probability of release across `checks`, with separate lines for Black and White arrestees, and axis labels a reader could understand.
+
+**10. In comments,** write two versions of your answer to the question at the top of this page:
+
+- two or three sentences for the results section of a journal article
+- two or three sentences for a member of a civilian police oversight board who has never taken a statistics course
+
+Each version has to state the comparison, say what was held constant, and say what the data cannot show.
+
+## R4DS Exercises (required)
+
+From [*R for Data Science*](https://r4ds.hadley.nz/) Ch. 12 (Logical vectors) and Ch. 16 (Factors). Read both chapters first. Work these in the **same `.R` script**, under a `# ---- R4DS ----` header. They are graded on effort. You need one more package loaded: `nycflights13`. The `gss_cat` data come with the tidyverse.
+
+Also read Ch. 4 (Workflow: code style). It has no assigned exercise. Apply it to the script you submit.
+
+The full text of each exercise is in the book. The numbers below are the section and the exercise within it.
+
+- **12.3.4**, exercise **3**: treat a missing `dep_time` as a cancelled flight. Look at cancelled flights per day. Is there a pattern, and is the proportion cancelled related to the average delay of the flights that were not cancelled?
+- **12.4.4**, exercise **1**: what do `sum(is.na(x))` and `mean(is.na(x))` tell you? After you answer the book's question, add one more comment: which line of your homework script above uses the same fact about the mean of a logical vector?
+- **12.5.4**, exercise **2**: given a vector of day names, use `if_else()` to label each one a weekend or a weekday.
+- **12.5.4**, exercise **4**: write a `case_when()` that uses `month` and `day` from `flights` to label a selection of important US holidays.
+- **16.4.1**, exercise **3**: why did moving "Not applicable" to the front of the levels move it to the bottom of the plot? After you answer, add one more comment: what does `glm()` do with the first level of a factor?
+- **16.5.1**, exercise **1**: how have the proportions of people identifying as Democrat, Republican, and Independent changed over time?
+
+Chapters 12 and 16 have more exercises than these. You do not have to do the others.

@@ -1,0 +1,504 @@
+---
+title: "Counts and Rates"
+subtitle: "CRJU 816 · {{< var s.counts.label >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(broom)
+library(lmtest)
+library(marginaleffects)
+library(modelsummary)
+library(performance)
+library(sandwich)
+source(here::here("R/setup.R"))
+theme_set(theme_minimal(base_size = 18))
+set.seed(816)
+
+areas <- read_csv(here::here("data/chicago-areas.csv"), show_col_types = FALSE) |>
+  mutate(income_10k = median_income / 10000)
+
+# The linear models from the regression session
+m3 <- lm(violent_rate ~ income_10k + pct_vacant + pct_renter, data = areas)
+m5 <- lm(log(violent_rate) ~ income_10k + pct_vacant + pct_renter, data = areas)
+
+# Count models. MASS is not attached, so dplyr::select() is not replaced.
+p0 <- glm(crimes_violent ~ income_10k + pct_vacant + pct_renter,
+  family = poisson, data = areas
+)
+p1 <- glm(crimes_violent ~ income_10k + pct_vacant + pct_renter + offset(log(population)),
+  family = poisson, data = areas
+)
+q1 <- update(p1, family = quasipoisson)
+nb_a <- MASS::glm.nb(crimes_violent ~ income_10k + offset(log(population)), data = areas)
+nb_b <- MASS::glm.nb(crimes_violent ~ income_10k + pct_vacant + offset(log(population)), data = areas)
+nb1 <- MASS::glm.nb(crimes_violent ~ income_10k + pct_vacant + pct_renter + offset(log(population)),
+  data = areas
+)
+
+# Numbers used in the text
+num <- function(x, digits = 2) formatC(x, format = "f", digits = digits)
+big <- function(x) format(round(x), big.mark = ",")
+b <- function(model, term, digits = 3) num(coef(model)[[term]], digits)
+rr <- function(model, term, digits = 2) num(exp(coef(model)[[term]]), digits)
+pct <- function(model, term) abs(round((exp(coef(model)[[term]]) - 1) * 100))
+dispersion <- function(model) sum(residuals(model, type = "pearson")^2) / df.residual(model)
+
+disp_p <- dispersion(p1)
+disp_nb <- dispersion(nb1)
+se <- function(model, term = "income_10k") sqrt(diag(vcov(model)))[[term]]
+se_ratio <- (sqrt(diag(vcov(nb1))) / sqrt(diag(vcov(p1))))[c("income_10k", "pct_vacant", "pct_renter")]
+rr_nb <- tidy(nb1, exponentiate = TRUE, conf.int = TRUE)
+rr_ci <- function(term, which) num(rr_nb[[which]][rr_nb$term == term], 2)
+
+rate_grid <- function(...) predictions(nb1, newdata = datagrid(model = nb1, ..., population = 1000))
+pr <- rate_grid(income_10k = c(4, 7, 10))
+ac <- avg_comparisons(nb1,
+  variables = "income_10k",
+  newdata = datagrid(population = 1000, grid_type = "counterfactual")
+)
+bp3 <- bptest(m3)
+top_cook <- augment(m3, data = areas) |> slice_max(.cooksd, n = 1)
+
+term_labels <- c(
+  "(Intercept)" = "Intercept",
+  "income_10k" = "Median household income ($10,000s)",
+  "pct_vacant" = "Vacant housing units (%)",
+  "pct_renter" = "Renter households (%)"
+)
+
+# One table style for the whole deck: modelsummary() with readable labels
+show_models <- function(models, gof = "nobs", ...) {
+  gof_rows <- list(
+    nobs = list(raw = "nobs", clean = "Areas", fmt = 0),
+    aic = list(raw = "aic", clean = "AIC", fmt = 0)
+  )
+  modelsummary(
+    models,
+    coef_rename = term_labels,
+    gof_map = unname(gof_rows[gof]),
+    fmt = 3,
+    ...
+  )
+}
+```
+
+## Today
+
+**Topic:** models for counts and rates
+
+- Counts, exposures, and rates
+- The Poisson model and the offset
+- Overdispersion and the negative binomial model
+- Predicted counts and predicted rates
+- Presenting rate ratios
+
+**Goal:** read a table of rate ratios, write the code that produces it, and say what it shows.
+
+## Where We End Up: a Table {.smaller}
+
+```{r}
+#| label: finished-table
+#| echo: false
+show_models(
+  list("(1)" = nb_a, "(2)" = nb_b, "(3)" = nb1),
+  exponentiate = TRUE,
+  statistic = "conf.int",
+  coef_omit = "Intercept"
+)
+```
+
+Outcome: count of violent crimes in 2025, with population as the exposure. Entries are rate ratios from negative binomial models, with 95% confidence intervals in brackets.
+
+By the end of today you can produce this table and read every number in it.
+
+## Where We End Up: a Figure
+
+```{r}
+#| label: finished-figure
+#| echo: false
+#| fig-height: 5
+#| fig-width: 10
+rate_grid(pct_vacant = seq(min(areas$pct_vacant), max(areas$pct_vacant), length.out = 60)) |>
+  ggplot(aes(pct_vacant, estimate)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high), fill = crju_colors[["garnet"]], alpha = 0.2) +
+  geom_line(color = crju_colors[["garnet"]], linewidth = 1.2) +
+  labs(x = "Vacant housing units (%)", y = "Predicted violent crimes per 1,000")
+```
+
+# Counts and Rates {background-color="#73000A"}
+
+## Counts and Rates
+
+- A **count** is the number of events in a unit: crimes in an area, arrests of a person, calls from an address
+- An **exposure** is the size of what the count is taken over: residents, households, years
+- A **rate** is a count divided by an exposure
+
+$$\text{rate}_i = \frac{y_i}{n_i}$$
+
+**Today:** $y_i$ is the number of violent crimes in community area $i$ in 2025. $n_i$ is its population.
+
+## Rates from Small Populations
+
+The regression session fit `lm()` to the violent crime rate. `lm()` treats every area's rate as equally precise.
+
+```{r}
+#| label: precision
+#| echo: false
+areas |>
+  filter(community %in% c("Fuller Park", "Austin")) |>
+  arrange(population) |>
+  transmute(
+    Area = community,
+    Residents = big(population),
+    `Violent crimes` = big(crimes_violent),
+    `Rate per 1,000` = num(violent_rate, 1),
+    `One more crime adds` = num(1000 / population, 2)
+  ) |>
+  knitr::kable(align = "lrrrr")
+```
+
+`r top_cook$community` was the most influential case in that model.
+
+## Negative Predicted Rates
+
+```{r}
+#| label: negative-fitted
+#| echo: false
+augment(m3, data = areas) |>
+  filter(.fitted < 0) |>
+  transmute(
+    Area = community,
+    `Median income` = paste0("$", big(median_income)),
+    `Vacant (%)` = num(pct_vacant, 1),
+    `Rate per 1,000` = num(violent_rate, 1),
+    `Fitted rate` = num(.fitted, 1)
+  ) |>
+  knitr::kable(align = "lrrrr")
+```
+
+The linear model predicts a rate below zero for `r sum(fitted(m3) < 0)` of the 77 areas.
+
+A rate cannot be below zero. A straight line has no lower limit.
+
+## Unequal Spread in the Linear Model
+
+```{r}
+#| label: resid-plot
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+augment(m3, data = areas) |>
+  ggplot(aes(.fitted, .resid)) +
+  geom_hline(yintercept = 0, linetype = 2) +
+  geom_point(size = 2.5) +
+  labs(x = "Fitted violent crime rate (linear model)", y = "Residual")
+```
+
+The residuals are more spread out at higher fitted values (Breusch-Pagan test, $p$ = `r num(bp3$p.value, 3)`).
+
+# The Poisson Model {background-color="#1B2A4A"}
+
+## The Poisson Distribution
+
+```{r}
+#| label: poisson-pmf
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+tibble(mu = c(2, 10, 30)) |>
+  reframe(y = 0:55, p = dpois(0:55, mu), .by = mu) |>
+  mutate(panel = fct_inorder(paste("Mean =", mu))) |>
+  ggplot(aes(y, p)) +
+  geom_col(fill = crju_colors[["navy"]]) +
+  facet_wrap(~panel) +
+  labs(x = "Count", y = "Probability")
+```
+
+One parameter, $\mu$. The mean is $\mu$ and the variance is also $\mu$.
+
+## The Poisson Model
+
+$$y_i \sim \text{Poisson}(\mu_i)$$
+
+$$\log(\mu_i) = \beta_0 + \beta_1 x_{1i} + \dots + \beta_k x_{ki}$$
+
+- $\mu_i$ is the expected count for case $i$
+- The model is for $\log(\mu_i)$, so the expected count $\mu_i$ is above zero for any values of the predictors
+- A one-unit difference in $x_1$ multiplies the expected count by $e^{\beta_1}$
+
+## Exposure: the Offset
+
+The expected count is the exposure times the rate: $\mu_i = n_i \lambda_i$
+
+$$\log(\mu_i) = \log(n_i) + \beta_0 + \beta_1 x_{1i} + \dots + \beta_k x_{ki}$$
+
+- $\log(n_i)$ is in the model with its coefficient fixed at 1. That term is the **offset**.
+- The other coefficients now describe the rate $\lambda_i$, not the count
+
+## The Poisson Model in R
+
+```{r}
+#| label: poisson-fit
+p1 <- glm(
+  crimes_violent ~ income_10k + pct_vacant + pct_renter +
+    offset(log(population)),
+  family = poisson, data = areas
+)
+tidy(p1)
+```
+
+## Reading a Coefficient
+
+$$\frac{\lambda \text{ at } x_1 + 1}{\lambda \text{ at } x_1} = e^{\beta_1}$$
+
+$e^{\beta_1}$ is a **rate ratio**. For income: $e^{`r b(p1, "income_10k")`}$ = `r rr(p1, "income_10k", 3)`
+
+> Holding vacancy and renter share constant, an area with \$10,000 more in median household income has a violent crime rate about `r pct(p1, "income_10k")` percent lower.
+
+A rate ratio of 1 means no difference. The logged outcome in the regression session was read the same way.
+
+## Without the Offset
+
+```{r}
+#| label: no-offset
+#| echo: false
+show_models(
+  list("No offset" = p0, "With offset" = p1),
+  statistic = NULL
+)
+```
+
+Without the offset the model compares counts. Areas with more residents have more violent crimes ($r$ = `r num(cor(areas$population, areas$crimes_violent))`), and higher-income areas tend to have more residents ($r$ = `r num(cor(areas$population, areas$income_10k))`).
+
+## The Choice of Exposure
+
+```{r}
+#| label: exposure-loop
+#| echo: false
+#| fig-height: 3.9
+#| fig-width: 10
+areas |>
+  slice_max(property_rate, n = 8) |>
+  mutate(community = fct_reorder(community, property_rate)) |>
+  ggplot(aes(property_rate, community, fill = community == "Loop")) +
+  geom_col(show.legend = FALSE) +
+  scale_fill_manual(values = c(crju_colors[["gray"]], crju_colors[["garnet"]])) +
+  labs(x = "Property crimes per 1,000 residents, 2025", y = NULL)
+```
+
+The Loop is downtown. Many of the people there on a given day are not residents, and a theft from any of them is in the count.
+
+The exposure should count the people or things the event could happen to.
+
+# Overdispersion {background-color="#73000A"}
+
+## Overdispersion
+
+A Poisson model assumes $\text{Var}(y_i) = \mu_i$. **Overdispersion** is more variation than that.
+
+$$\hat{\phi} = \frac{1}{n - k} \sum_i \frac{(y_i - \hat{\mu}_i)^2}{\hat{\mu}_i}$$
+
+```{r}
+#| label: dispersion
+check_overdispersion(p1)
+```
+
+$\hat{\phi}$ is near 1 when the assumption holds.
+
+## What Overdispersion Does
+
+- It does not bias the coefficients
+- It makes the Poisson standard errors too small, by a factor of about $\sqrt{\hat{\phi}}$. Here $\sqrt{`r round(disp_p)`}$ = `r num(sqrt(disp_p), 1)`.
+- Confidence intervals are too narrow and $p$-values are too small
+
+It arises when cases with the same values of the predictors differ from each other more than a Poisson model expects.
+
+## The Negative Binomial Model
+
+$$y_i \sim \text{Negative binomial}(\mu_i, \theta)$$
+
+$$\text{Var}(y_i) = \mu_i + \frac{\mu_i^2}{\theta}$$
+
+- The same log link, the same offset, the same reading of the coefficients
+- One more parameter, $\theta$, estimated from the data
+- Smaller $\theta$ means more variation. As $\theta$ gets large, the model becomes the Poisson model.
+
+## The Negative Binomial Model in R
+
+```{r}
+#| label: nb-fit
+nb1 <- MASS::glm.nb(
+  crimes_violent ~ income_10k + pct_vacant + pct_renter +
+    offset(log(population)),
+  data = areas
+)
+tidy(nb1)
+```
+
+$\hat{\theta}$ = `r num(nb1$theta, 1)`. The dispersion statistic for this model is `r num(disp_nb, 1)`.
+
+## Poisson and Negative Binomial Compared {.smaller}
+
+```{r}
+#| label: compare-models
+#| echo: false
+show_models(
+  list("Poisson" = p1, "Negative binomial" = nb1),
+  gof = c("nobs", "aic"),
+  coef_omit = "Intercept"
+)
+```
+
+Coefficients on the log scale. Standard errors in parentheses.
+
+The coefficients are nearly the same. The negative binomial standard errors are `r round(min(se_ratio))` to `r round(max(se_ratio))` times as large, and its AIC is far lower.
+
+## Other Corrections for Overdispersion
+
+```{r}
+#| label: other-corrections
+#| echo: false
+tibble(
+  Approach = c(
+    "Poisson", "Quasi-Poisson", "Poisson, robust (HC3)", "Negative binomial"
+  ),
+  `Income coefficient` = c(b(p1, "income_10k"), b(q1, "income_10k"), b(p1, "income_10k"), b(nb1, "income_10k")),
+  `Standard error` = num(
+    c(se(p1), se(q1), sqrt(diag(vcovHC(p1, type = "HC3")))[["income_10k"]], se(nb1)), 4
+  )
+) |>
+  knitr::kable(align = "lcc")
+```
+
+- Quasi-Poisson and robust standard errors keep the Poisson coefficient and change only the standard error
+- The three corrections do not agree exactly. All are far from the Poisson value.
+
+## Excess Zeros
+
+- **Excess zeros:** more counts of zero in the data than the fitted model expects
+- It matters when some units could not have had the event, so their zeros come from a different process than the other counts
+- Check before you conclude it. Compare the number of zeros in the data with the number the model expects. A negative binomial model with a low mean expects many zeros.
+- Models for that case are called zero-inflated and hurdle models. We do not fit them in this course.
+
+Today's data have no zeros. The smallest count is `r min(areas$crimes_violent)`.
+
+# Predictions {background-color="#1B2A4A"}
+
+## Predicted Counts
+
+```{r}
+#| label: predicted-counts
+#| echo: false
+predictions(nb1, newdata = areas) |>
+  as_tibble() |>
+  filter(community %in% c("Forest Glen", "Mount Greenwood", "Fuller Park", "Austin")) |>
+  arrange(population) |>
+  transmute(
+    Area = community,
+    Residents = big(population),
+    `Violent crimes` = big(crimes_violent),
+    `Expected count` = big(estimate)
+  ) |>
+  knitr::kable(align = "lrrr")
+```
+
+`predictions()` gives the expected count for each area at its own population.
+
+No expected count is below zero. Counts depend on population, so they cannot be compared across areas.
+
+## Predicted Rates
+
+```{r}
+#| label: predicted-rates
+predictions(nb1,
+  newdata = datagrid(income_10k = c(4, 7, 10), population = 1000)
+)
+```
+
+With `population = 1000`, the estimate is a rate per 1,000 residents.
+
+If you leave population out, `datagrid()` sets it to its mean and the estimate is a count.
+
+## Ratios and Differences
+
+```{r}
+#| label: ratios-differences
+#| echo: false
+as_tibble(pr) |>
+  transmute(
+    `Median income` = c("$40,000", "$70,000", "$100,000"),
+    `Predicted rate per 1,000` = num(estimate, 1),
+    `Ratio to row above` = c("", num(estimate[-1] / estimate[-3], 2)),
+    `Difference from row above` = c("", num(estimate[-1] - estimate[-3], 1))
+  ) |>
+  knitr::kable(align = "lccc")
+```
+
+In this model the ratio is constant. The difference in crimes per 1,000 depends on where you start.
+
+`avg_comparisons()` averages the difference over the 77 areas: `r num(abs(ac$estimate), 1)` fewer violent crimes per 1,000 for \$10,000 more in income.
+
+# Presenting Results {background-color="#73000A"}
+
+## A Table of Rate Ratios
+
+```{r}
+#| label: table-code
+#| eval: false
+modelsummary(
+  list("(1)" = nb_a, "(2)" = nb_b, "(3)" = nb1),
+  exponentiate = TRUE,
+  statistic = "conf.int",
+  coef_omit = "Intercept",
+  notes = "Entries are rate ratios with 95% confidence intervals."
+)
+```
+
+- `exponentiate = TRUE` reports rate ratios, not coefficients on the log scale
+- The note has to say so. A reader cannot tell from the numbers.
+- Name the outcome, the exposure, and the model
+
+## A Figure
+
+```{r}
+#| label: present-figure
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+rate_grid(income_10k = seq(min(areas$income_10k), max(areas$income_10k), length.out = 60)) |>
+  ggplot(aes(income_10k, estimate)) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high), fill = crju_colors[["garnet"]], alpha = 0.2) +
+  geom_line(color = crju_colors[["garnet"]], linewidth = 1.2) +
+  labs(
+    x = "Median household income ($10,000s)",
+    y = "Predicted violent crimes per 1,000"
+  )
+```
+
+Model 3, with vacancy and renter share at their means and population set to 1,000. The band is the 95% confidence interval. In the lab you draw it with `plot_predictions()`.
+
+## The Same Result for Two Readers {.smaller}
+
+**For a journal:**
+
+> Holding vacancy and renter share constant, a \$10,000 difference in median household income was associated with a violent crime rate `r pct(nb1, "income_10k")` percent lower (rate ratio = `r rr(nb1, "income_10k")`, 95% CI: `r rr_ci("income_10k", "conf.low")` to `r rr_ci("income_10k", "conf.high")`).
+
+**For a police commander:**
+
+> Among Chicago neighborhoods with similar levels of vacant housing and renting, the higher-income ones have lower violent crime rates: about `r pct(nb1, "income_10k")` percent lower for every \$10,000 in household income. Averaged over the city's neighborhoods, that is about `r round(abs(ac$estimate))` fewer violent crimes a year per 1,000 residents. This describes neighborhoods as they are now. It does not tell us what would happen if a neighborhood's income changed.
+
+## What These Results Do Not Support
+
+- "Raising income reduces violence." These are associations between areas, not effects of a change.
+- "Low-income people commit more violent crime." The cases are areas, not people.
+- "A resident of a high-rate area has that chance of being a victim." The count includes every crime reported in the area, whoever the victim was.
+- These are crimes reported to the police, not all crimes that occurred.
+
+## Lab and Homework
+
+- **Lab:** [Counts and Rates](../labs/counts.qmd). Submit your script before you leave.
+- **Homework:** [the problem set](../homework/counts.qmd), which includes R4DS exercises from Ch. 13 and 18. Due {{< var s.counts.due >}}.
+- **Before {{< var s.missing-data.label >}}:** R4DS Ch. 18, on missing values, is also preparation for that session. Check its page for the rest of the reading and the article worksheet.

@@ -1,0 +1,44 @@
+---
+title: "Multiple Linear Regression"
+subtitle: "{{< var s.regression.label >}} · {{< var s.regression.date >}}"
+---
+
+::: {.callout-tip appearance="simple"}
+**[Slides](../slides/regression.qmd)** · **[Lab](../labs/regression.qmd)** · **[Homework](../homework/regression.qmd)**
+:::
+
+This session covers the model you will use, read, and build on for the rest of the semester. It starts from a regression table and a figure and works backward: what was run to produce them, what each number means, and what can and cannot be said from them. The data are violent crime rates in Chicago's 77 community areas in 2025.
+
+There is no review week. If you have not yet worked through [Start Here](../start-here.qmd), do that first.
+
+## Learning objectives
+
+By the end of this session you can:
+
+- fit a multiple regression with `lm()` and state each coefficient as a comparison, with units
+- explain why a coefficient changes when another predictor is added
+- fit an interaction and report the slope at values that occur in the data
+- interpret a coefficient when the outcome is logged
+- check a model for unequal variance and influential cases, and use robust standard errors
+- present a model as a table and as a plot of predictions, for a research reader and for a practitioner
+
+## Before class
+
+- Complete [Start Here](../start-here.qmd), including the self-check.
+- Install R, RStudio, and the course packages. See [Resources](../resources.qmd#installing-r-and-rstudio).
+- Read *Regression and Other Stories*, Ch. 10 (Linear regression with multiple predictors). The authors post a [free PDF](https://avehtari.github.io/ROS-Examples/). The book fits its models with `stan_glm()` and we use `lm()`. Read it for what the coefficients mean, not for the code.
+- Read the [Syllabus](../syllabus.qmd).
+- No article worksheet is due for the first class.
+
+## In class
+
+- Course overview and syllabus
+- **Lecture:** what a coefficient means when other predictors are in the model; interactions; log outcomes; checking a model; presenting results
+- **Lab:** the full sequence in R on the Chicago community areas, then the same sequence on property crime on your own
+
+Missed class? The [lab page](../labs/regression.qmd) has every step, with output.
+
+## Homework
+
+- **[Homework](../homework/regression.qmd):** the same sequence on a different dataset, 47 U.S. states in 1960, plus six exercises from R4DS Ch. 1, 2, and 3. Submit one `.R` script through Canvas. Due {{< var s.regression.due >}}.
+- Read R4DS Ch. 1, 2, and 3 before you start the R4DS exercises.

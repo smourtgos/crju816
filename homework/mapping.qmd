@@ -1,0 +1,328 @@
+---
+title: "Homework: Crime Mapping"
+subtitle: "CRJU 816 · due {{< var s.mapping.due >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+# Only the numbers in the data description below come from this chunk.
+# The code blocks on this page are for the student to run and are not executed here.
+incidents <- read.csv(here::here("data/chicago-points-2025.csv"))
+blocks <- read.csv(here::here("data/chicago-blocks-2025.csv"))
+pulls <- read.csv(here::here("data/chicago-portal-pulls.csv"))
+big <- function(x) format(x, big.mark = ",")
+n_theft <- sum(incidents$primary_type == "MOTOR VEHICLE THEFT")
+pull_date <- format(as.Date(substr(pulls$pulled_at[1], 1, 10)), "%B %e, %Y")
+
+# The robbery figures from step 11 of the lab, computed the same way and with the same seed
+blocks_for_half <- function(counts) {
+  counts <- sort(counts, decreasing = TRUE)
+  which(cumsum(counts) >= sum(counts) / 2)[1]
+}
+pct <- function(x) formatC(100 * x, format = "f", digits = 1)
+set.seed(816)
+robbery_random <- tabulate(sample(nrow(blocks), size = sum(blocks$robbery), replace = TRUE), nbins = nrow(blocks))
+robbery_share <- blocks_for_half(blocks$robbery) / nrow(blocks)
+robbery_benchmark <- blocks_for_half(robbery_random) / nrow(blocks)
+```
+
+**Instructions:** complete everything below in a single `.R` script. Your script must run from top to bottom when I run it. Write your answers to the questions as comments. Submit the `.R` file through **Canvas**.
+
+Most of the code is given. In this homework the choices are not. You choose the class breaks, the bandwidth, and what goes on the final map, and you defend each choice in a sentence or two. Every step is one you ran in the [lab](../labs/mapping.qmd), on a different offense.
+
+## The data
+
+Motor vehicle theft in Chicago in 2025: the `r big(n_theft)` incidents the police recorded with that offense type. They are in the incident file from the lab, with the robberies and burglaries. The other three files are also the ones from the lab. The incident file, the block file, and the boundaries were pulled from the [City of Chicago data portal](https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2) on `r pull_date`.
+
+**The question:** where was motor vehicle theft concentrated in Chicago in 2025, and what would you tell a district commander about it?
+
+Start your script with:
+
+```r
+library(tidyverse)
+library(modelsummary)
+library(sf)
+
+incidents <- read_csv("https://smourtgos.github.io/crju816/data/chicago-points-2025.csv")
+blocks <- read_csv("https://smourtgos.github.io/crju816/data/chicago-blocks-2025.csv")
+areas <- read_csv("https://smourtgos.github.io/crju816/data/chicago-areas.csv")
+boundaries <- st_read("https://smourtgos.github.io/crju816/data/chicago-community-areas.geojson") |>
+  st_transform(26971)
+
+city <- st_union(boundaries)
+thefts <- incidents |> filter(primary_type == "MOTOR VEHICLE THEFT")
+
+set.seed(816)
+```
+
+Then paste in the two functions from the lab, `density_grid()` from step 10 and `blocks_for_half()` from step 11. As in the lab, do not run `library(MASS)`.
+
+The variables you will use:
+
+| File | Variable | Description |
+|:-----|:---------|:------------|
+| `incidents` | `date` | Date and time of the incident. The portal says it is sometimes a best estimate. |
+| | `location_description` | The kind of place, as the police recorded it |
+| | `block` | The address with its last digits replaced by X |
+| | `community_area` | The community area the police recorded, 1 to 77 |
+| | `latitude`, `longitude` | Published coordinates. The portal says they are shifted from the true location and fall on the same block. |
+| `blocks` | `incidents` | Reported incidents of every kind on the block in 2025 |
+| | `motor_vehicle_theft` | Reported motor vehicle thefts on the block in 2025 |
+| | `latitude`, `longitude` | The mean of the published coordinates of the block's incidents |
+| `areas` | `population` | Residents of the community area |
+
+## Part 1: The incident table
+
+**1.** Count the thefts that cannot be put on a point map:
+
+```r
+thefts |>
+  group_by(month = month(date)) |>
+  summarize(thefts = n(), no_coordinates = sum(is.na(latitude)))
+
+thefts |> count(area_is_zero = community_area == 0, no_coordinates = is.na(latitude))
+```
+
+**In comments:** how many thefts have no coordinates, and in which months are most of them? What percent is that of the year's thefts, and of the thefts in the month that loses the most? In the terms of the missing-data session, what does a point map of the year assume about the thefts it leaves off? What is a community area of 0?
+
+**2.** Look at the recorded times:
+
+```r
+thefts |> count(minute = minute(date), sort = TRUE) |> head(4)
+
+thefts |> count(hour = hour(date)) |> print(n = 24)
+```
+
+**In comments:** what share of the thefts have a time that falls exactly on the hour? What does that tell you about the recorded time of a vehicle theft? Give one reason the time of a vehicle theft would be harder to record than the time of a robbery. If you mapped thefts by hour of the day, what would you have to tell the reader?
+
+## Part 2: Points and a join
+
+**3.** Turn the thefts into points and project them:
+
+```r
+theft_sf <- thefts |>
+  filter(!is.na(latitude)) |>
+  st_as_sf(coords = c("longitude", "latitude"), crs = 4326) |>
+  st_transform(26971)
+
+st_crs(theft_sf)$Name
+st_crs(theft_sf)$units_gdal
+```
+
+**In comments:** what does `crs = 4326` tell R about the two columns? What are the units of the coordinates after `st_transform(26971)`? Why do the points have to be projected before you estimate a kernel density with `kde2d()`?
+
+**4.** Join the points to the community areas and check the join against the recorded area:
+
+```r
+joined <- st_join(
+  theft_sf,
+  boundaries |> select(area_joined = community_area, community),
+  join = st_within
+) |>
+  mutate(check = case_when(
+    is.na(area_joined) ~ "outside every area",
+    area_joined == community_area ~ "same area as recorded",
+    TRUE ~ "different area"
+  ))
+
+joined |> st_drop_geometry() |> count(check)
+
+differ <- joined |> filter(check == "different area")
+recorded_area <- boundaries[match(differ$community_area, boundaries$community_area), ]
+differ$meters <- as.numeric(st_distance(differ, recorded_area, by_element = TRUE))
+
+summary(differ$meters)
+mean(differ$meters < 10)
+```
+
+**In comments:** what percent of the located thefts does the join put in a different area from the one the police recorded? How far from the recorded area is the typical one of these? Explain in two sentences why the two disagree. Which would you use to count thefts by community area, and why? Name one unit of analysis for which you would have no choice but to use a spatial join.
+
+## Part 3: Counts and rates
+
+**5.** Count thefts by recorded area and compute a rate:
+
+```r
+area_map <- boundaries |>
+  left_join(areas |> select(community_area, population), by = "community_area") |>
+  left_join(thefts |> count(community_area, name = "thefts"), by = "community_area") |>
+  mutate(
+    thefts = replace_na(thefts, 0),
+    rate = thefts / population * 10000
+  )
+
+area_map |> st_drop_geometry() |> arrange(desc(thefts)) |> select(community, population, thefts, rate) |> head(5)
+area_map |> st_drop_geometry() |> arrange(desc(rate)) |> select(community, population, thefts, rate) |> head(5)
+```
+
+**In comments:** how many areas are on both top-five lists? Which area has the highest rate, and how many residents does it have? How much does one more theft add to that area's rate, and how much does it add to the rate of the area with the most thefts? Why is `replace_na()` in this code, even if it changes nothing for this offense?
+
+**6.** Look at where the vehicles were:
+
+```r
+thefts |> count(location_description, sort = TRUE) |> mutate(share = n / sum(n)) |> head(6)
+```
+
+**In comments:** where were most of the vehicles when they were stolen? Is the number of residents the right exposure for motor vehicle theft? Name a better one, and say whether these data have it. Then choose. For a map that a commander will use to decide where to send officers, would you map the count or the rate? Defend your choice in two sentences.
+
+**7.** Map the rate with two sets of class breaks: quantiles, and breaks you choose. Put your own four numbers in `breaks_mine`.
+
+```r
+breaks_quantile <- quantile(area_map$rate, probs = seq(0, 1, 0.2))
+breaks_mine <- c(0, __, __, __, __, max(area_map$rate))
+
+classed <- bind_rows(
+  area_map |> mutate(scheme = "Quantiles", class = cut(rate, breaks_quantile, labels = 1:5, include.lowest = TRUE)),
+  area_map |> mutate(scheme = "Mine", class = cut(rate, breaks_mine, labels = 1:5, include.lowest = TRUE))
+)
+
+classed |>
+  st_drop_geometry() |>
+  count(scheme, class, .drop = FALSE) |>
+  pivot_wider(names_from = class, values_from = n)
+
+ggplot(classed) +
+  geom_sf(aes(fill = class), color = "white", linewidth = 0.1) +
+  facet_wrap(~scheme) +
+  scale_fill_brewer(palette = "Reds", name = "Class\n(5 = highest)") +
+  theme_void()
+```
+
+**In comments:** what breaks did you choose, and why those? How many areas are in each class under each scheme? Name one thing a reader would conclude from one of the two maps and not from the other. If you had to make this map again for 2026 and put the two years side by side, which scheme would you use, and why?
+
+## Part 4: Density
+
+**8.** Estimate the density at three bandwidths. Two are given. Choose the third.
+
+```r
+my_bandwidth <- __
+
+three <- bind_rows(
+  density_grid(theft_sf, sigma = 250, outline = city),
+  density_grid(theft_sf, sigma = 1000, outline = city),
+  density_grid(theft_sf, sigma = my_bandwidth, outline = city)
+) |>
+  mutate(panel = fct_reorder(paste("Bandwidth", sigma, "m"), sigma))
+
+ggplot() +
+  geom_tile(data = three, aes(x = x, y = y, fill = per_km2), width = 210, height = 210) +
+  geom_sf(data = city, fill = NA, color = "grey50", linewidth = 0.2) +
+  facet_wrap(~panel) +
+  scale_fill_distiller(palette = "Reds", direction = 1, trans = "sqrt", name = "Thefts\nper sq km") +
+  theme_void()
+
+three |>
+  st_join(boundaries |> select(community)) |>
+  st_drop_geometry() |>
+  group_by(sigma, community) |>
+  summarize(highest = max(per_km2), .groups = "drop_last") |>
+  slice_max(highest, n = 8) |>
+  print(n = 24)
+
+nrow(theft_sf) / (as.numeric(st_area(city)) / 1e6)
+```
+
+The table lists, for each bandwidth, the eight community areas with the highest value of the estimate anywhere inside them. Neighboring areas can share one peak, so eight rows are not eight separate hot spots. The last line is the citywide average.
+
+**In comments:**
+
+- What are the units of the estimate? In `density_grid()`, what does `h = 4 * sigma` do, and why is the 4 there?
+- What is the highest value at 250 meters and at 1,000 meters? Why does it fall as the bandwidth grows, when the thefts are the same?
+- At 250 meters, how far is the first area in the table above the eighth? At 1,000 meters? What would a reader of each map conclude about whether the city has one hot spot?
+- What bandwidth did you choose for the third map, and why? Which of the three would you give to a district commander?
+
+**9. In comments,** name two things this density map does not account for, and say what each one means for motor vehicle theft in particular. Use your answers to questions 2 and 6.
+
+## Part 5: Concentration
+
+**10.** Compute how many blocks account for half of the thefts, and the benchmark:
+
+```r
+n_half <- blocks_for_half(blocks$motor_vehicle_theft)
+n_half
+n_half / sum(blocks$motor_vehicle_theft > 0)
+n_half / nrow(blocks)
+
+random_block <- sample(nrow(blocks), size = sum(blocks$motor_vehicle_theft), replace = TRUE)
+random_counts <- tabulate(random_block, nbins = nrow(blocks))
+blocks_for_half(random_counts)
+blocks_for_half(random_counts) / nrow(blocks)
+```
+
+**In comments:**
+
+- How many blocks account for half of the thefts? What share of places is that under each of the two denominators? Which denominator can you not compute from these data, and what would you need to compute it?
+- What does the benchmark give, and what does it stand for?
+- In the lab, half of the robberies were on `r pct(robbery_share)` percent of the blocks with any incident, and the benchmark was `r pct(robbery_benchmark)` percent. A classmate compares `r pct(robbery_share)` percent with your figure for vehicle theft and says that robbery is far more concentrated. What is wrong with that comparison? Make a better one.
+
+**11.** Look at the top of the list:
+
+```r
+top_blocks <- blocks |> arrange(desc(motor_vehicle_theft)) |> head(10)
+top_blocks
+
+thefts |>
+  filter(block %in% top_blocks$block) |>
+  count(block, location_description) |>
+  group_by(block) |>
+  slice_max(n, n = 2)
+```
+
+**In comments:** what kinds of places are the top blocks? How do they differ from the top robbery blocks in the lab? What can you not tell about these blocks from the file?
+
+## Part 6: Present it
+
+**12.** Make one finished map and one table.
+
+The map: a density map or an area map of motor vehicle theft, whichever you would give to a district commander. It needs a title that states a finding, a legend with units, and a caption with the source, the date the data were pulled, the method (the bandwidth or the class breaks), and what is left out.
+
+The table: the ten community areas with the most thefts, made with `datasummary_df()` from the modelsummary package, which prints a data frame as a table:
+
+```r
+top_areas <- area_map |>
+  st_drop_geometry() |>
+  arrange(desc(thefts)) |>
+  head(10) |>
+  transmute(
+    `Community area` = community,
+    Residents = format(round(population), big.mark = ","),
+    Thefts = as.character(thefts),
+    `Thefts per 10,000 residents` = rate
+  )
+
+datasummary_df(
+  top_areas,
+  fmt = 1,
+  title = "Motor vehicle thefts in 2025: the ten community areas with the most",
+  notes = "Write a note here that gives the source and says what the rate does and does not measure."
+)
+```
+
+Replace the note with your own.
+
+**13. In comments,** write two versions of your answer to the question at the top of this page:
+
+- three or four sentences for the methods and results sections of a journal article. Include how many thefts could not be mapped, the method and the bandwidth or breaks, and the concentration result with its denominator and its benchmark.
+- two or three sentences for a district commander who has never taken a statistics course
+
+Each version has to say what the map shows and what it cannot show. Then add one more sentence: a claim that someone might make from your map and that the map does not support.
+
+## R4DS Exercises (required)
+
+From [*R for Data Science*](https://r4ds.hadley.nz/) Ch. 17 (Dates and times). Read the chapter first. Work these in the **same `.R` script**, under a `# ---- R4DS ----` header. They are graded on effort. You need one more package loaded: `nycflights13`.
+
+Ch. 17 is also the reading that prepares you for {{< var s.forecasting.label >}}, on time series: a time series starts with dates that R reads as dates.
+
+Also read Ch. 5 (Data tidying). It has no assigned exercise. It covers `pivot_wider()`, which you used in question 7.
+
+Three of the exercises use `flights_dt`, a version of `flights` with real date-times that the chapter builds before the exercises. Copy that code from the book into your script first.
+
+The full text of each exercise is in the book. The numbers below are the section and the exercise within it.
+
+- **17.2.5**, exercise **2**: what does the `tzone` argument to `today()` do, and why does it matter? After you answer, add one comment: the incident file in this homework carries no time zone. What time zone did R give the `date` column, and when would that matter?
+- **17.3.4**, exercise **1**: how does the distribution of flight times within a day change over the course of the year?
+- **17.3.4**, exercise **2**: compare `dep_time`, `sched_dep_time`, and `dep_delay`. Are they consistent? Explain what you find.
+- **17.3.4**, exercise **4**: how does the average delay change over the course of a day? Which of the two departure times should you use, and why?
+- **17.4.4**, exercise **1**: explain `days(!overnight)` and `days(overnight)` to someone who has just started learning R.
+
+Chapter 17 has more exercises than these. You do not have to do the others.

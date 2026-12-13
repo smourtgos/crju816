@@ -1,0 +1,58 @@
+---
+title: "Project Workshop"
+subtitle: "{{< var s.workshop.label >}} · {{< var s.workshop.date >}}"
+---
+
+::: {.callout-tip appearance="simple"}
+**[Workshop guide](../labs/workshop.qmd)** · **[Final Project](../project.qmd)**
+:::
+
+This session has no lecture and no new method. You spend the evening on your own project. You build the analysis file from the data as you received it, with a script that someone else can run. That is [Checkpoint 3](../project.qmd#checkpoint-3) of the final project. You work in pairs, and the [workshop guide](../labs/workshop.qmd) says what to do, in what order, and about how long each step takes.
+
+You have done most of the steps on course data. You have read files and joined tables in several labs, and you audited missing values in the [missing data](missing-data.qmd) session. The difference is that the data are yours, nobody has cleaned them for you, and every step has to be in a script that runs from top to bottom on another person's laptop. Your final script is graded on that. See [how the project is graded](../project.qmd#how-the-project-is-graded).
+
+This is the last class meeting before the [presentations](presentations.qmd) on {{< var s.presentations.date >}}. The written project is due through Canvas by {{< var course.project_due >}}.
+
+## Learning objectives
+
+By the end of this session you can:
+
+- set up a project folder so that a script reads its data with a relative path and has no `setwd()`
+- read a data file, say what one row is, and compare the number of rows with the documentation
+- check the type of every column, and fix names and types in code
+- check that a key is unique, join two tables, and count the rows before and after
+- list the rows that did not match with `anti_join()`, and decide what to do with them
+- say what a missing value means in each of your variables, and report the number of rows in the file against the number that are complete
+- build a codebook with code
+- run a script from top to bottom in a new R session, and review a classmate's script the same way
+
+## Before class
+
+- Read R4DS Ch. 7 (Data import) and Ch. 20 (Spreadsheets). Ch. 7 covers reading data from a file, controlling column types, reading several files, and writing to a file. Ch. 20 covers reading Excel spreadsheets. Its section 20.3 is about Google Sheets. Skip that section unless your project data are in one. Both chapters are reading for this session, and no R4DS exercises are graded. The workshop guide ends with a few optional ones.
+- Read Part 1 of the [workshop guide](../labs/workshop.qmd#part-1-a-worked-example), the worked example. In class you go through it with your partner, and that goes faster if you have read it once.
+- Have your project data on your laptop as a file, in the form you received it. If your Checkpoint 2 script reads the data from a web address, download the file and bring the copy.
+- Bring your Checkpoint 2 script, and whatever documentation you have for your data: a codebook, a data dictionary, or the web page that describes the file.
+- No new packages. The guide uses the tidyverse and one more package, `naniar`, which you installed for the missing data session. If your data are an Excel, Stata, SPSS, or SAS file, the packages that read them (readxl and haven) were installed with the tidyverse.
+- No article worksheet is due for this session.
+
+## In class
+
+- No lecture and no article discussion
+- **Pairs:** you each work on your own project and help each other when one of you is stuck
+- **The worked example:** Part 1 of the guide builds an analysis file from two course files, with a check at every step
+- **Your own project:** Part 2 of the guide is the same steps as numbered tasks, each with questions that you answer in comments
+- **Partner review:** you run your partner's script on your own laptop and write a short review of it
+
+The [guide](../labs/workshop.qmd#the-plan-for-the-evening) gives a time for each block and says [what to do when you are stuck](../labs/workshop.qmd#if-you-are-stuck).
+
+Missed class? The [workshop guide](../labs/workshop.qmd) has every step, with output. You will need a classmate for the review at the end.
+
+## What you submit
+
+- **Checkpoint 3**, through Canvas by {{< var s.workshop.due >}}: your script, with your answers as comments and your review of a classmate's script at the end, and the codebook the script writes. The guide says [what goes in each file](../labs/workshop.qmd#what-to-submit).
+- Checkpoint 3 is graded on completion, like the other checkpoints. See [Checkpoints](../project.qmd#checkpoints) on the Final Project page.
+- There is no problem set for this session.
+
+## After the workshop
+
+The next class meeting is the presentations. The [Schedule](../schedule.qmd) lists the Mondays with no class. Use the time between for the analysis and the two write-ups. The script you write in the workshop becomes the first section of your final script, and the model, the table, and the figure go below it in the same file.

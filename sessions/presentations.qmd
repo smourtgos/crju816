@@ -1,0 +1,47 @@
+---
+title: "Project Presentations"
+subtitle: "{{< var s.presentations.label >}} · {{< var s.presentations.date >}}"
+---
+
+::: {.callout-tip appearance="simple"}
+**[Final Project](../project.qmd)** · **[What a presentation includes](../project.qmd#the-presentation)** · **[How it is graded](../project.qmd#how-the-project-is-graded)**
+:::
+
+This is the last class meeting. You present your final project to the class and explain your code. There is no lecture, no lab, and no homework.
+
+::: {.callout-note appearance="simple"}
+**The written project is due before the presentations: through Canvas by {{< var course.project_due >}}.** Nothing is accepted after that. See the [syllabus](../syllabus.qmd#final-project-information), and [what you turn in](../project.qmd#what-you-turn-in) on the Final Project page.
+:::
+
+## What happens that evening
+
+- Each student presents in turn. The time for each presentation depends on enrollment and will be announced. The [Final Project](../project.qmd#the-presentation) page says how long to plan for.
+- You show the code for your main model on the screen and explain what each part of it does.
+- You will be asked questions about your code. You should be able to explain every line you show. See the [AI policy](../syllabus.qmd#use-of-artificial-intelligence-tools) in the syllabus.
+
+## What to bring
+
+- Your slides. You do not submit them ahead of time.
+- Your laptop, as for every class
+- The script you submitted, in case a question is about a line that is not on a slide
+
+## What a presentation has to include
+
+- your question and your data, including what one row is
+- the code for your main model
+- the main result, as a comparison with units and a confidence interval
+- the figure from your brief, explained the way you would explain it to your agency reader
+- one thing the analysis cannot show
+
+The Final Project page has [the full wording](../project.qmd#the-presentation).
+
+## How it is graded
+
+The [rubric](../project.qmd#how-the-project-is-graded) is on the Final Project page. It gives points for the question and data, the code, the result, your answers to questions, and finishing within your time.
+
+## Before that evening
+
+- Submit the written project by the due time above.
+- Run your script once more from the top in a new R session, as in the [project workshop](../labs/workshop.qmd#task-8-run-it-from-the-top), so that the code you show is code that runs.
+- Practice the presentation against a clock. Finishing within your time is part of the grade.
+- For each line of code on your slides, practice saying what it does and why you wrote it that way.

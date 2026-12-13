@@ -1,0 +1,732 @@
+---
+title: "Crime Mapping"
+subtitle: "CRJU 816 · {{< var s.mapping.label >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(patchwork)
+library(sf)
+source(here::here("R/setup.R"))
+theme_set(theme_minimal(base_size = 18))
+set.seed(816)
+# Maps make large image files. Saving them at 1.5 times screen resolution, not 2 times, and with the
+# ragg device (installed with the tidyverse), keeps the deck light.
+knitr::opts_chunk$set(fig.retina = 1.5, dev = "ragg_png")
+
+# ---- Data: the same files and the same steps as the lab ----
+incidents <- read_csv(here::here("data/chicago-points-2025.csv"), show_col_types = FALSE)
+blocks <- read_csv(here::here("data/chicago-blocks-2025.csv"), show_col_types = FALSE)
+areas <- read_csv(here::here("data/chicago-areas.csv"), show_col_types = FALSE)
+boundaries <- st_read(here::here("data/chicago-community-areas.geojson"), quiet = TRUE) |>
+  st_transform(26971)
+city <- st_union(boundaries)
+city_km2 <- as.numeric(st_area(city)) / 1e6
+
+# The finished map has the pull date typed into its caption, as in the lab.
+pulls <- read_csv(here::here("data/chicago-portal-pulls.csv"), show_col_types = FALSE)
+pull_date <- format(as.Date(substr(pulls$pulled_at[1], 1, 10)), "%B %e, %Y")
+stopifnot(pull_date == "November 14, 2026")
+
+num <- function(x, digits = 1) formatC(x, format = "f", digits = digits)
+big <- function(x) format(round(x), big.mark = ",")
+pct <- function(x, digits = 1) formatC(100 * x, format = "f", digits = digits)
+map_theme <- theme_void(base_size = 18) + theme(strip.text = element_text(margin = margin(b = 8)))
+reds <- function(...) scale_fill_distiller(palette = "Reds", direction = 1, ...)
+
+robberies <- incidents |> filter(primary_type == "ROBBERY")
+n_rob <- nrow(robberies)
+n_nocoord <- sum(is.na(robberies$latitude))
+by_month <- robberies |>
+  group_by(month = month(date, label = TRUE)) |>
+  summarize(robberies = n(), no_coordinates = sum(is.na(latitude)))
+n_three <- sum(by_month$no_coordinates[by_month$month %in% c("Mar", "Apr", "Sep")])
+
+robbery_sf <- robberies |>
+  filter(!is.na(latitude)) |>
+  st_as_sf(coords = c("longitude", "latitude"), crs = 4326) |>
+  st_transform(26971)
+n_located <- nrow(robbery_sf)
+same_point <- robberies |> filter(!is.na(latitude)) |> count(latitude, longitude)
+
+# One degree of longitude and of latitude at Chicago
+p <- st_sfc(st_point(c(-87.7, 41.8)), st_point(c(-86.7, 41.8)), st_point(c(-87.7, 42.8)), crs = 4326)
+deg_lon <- as.numeric(st_distance(p[1], p[2])) / 1000
+deg_lat <- as.numeric(st_distance(p[1], p[3])) / 1000
+
+# ---- Spatial join and the check against the recorded area ----
+joined <- st_join(
+  robbery_sf,
+  boundaries |> select(area_joined = community_area, community),
+  join = st_within
+) |>
+  mutate(check = case_when(
+    is.na(area_joined) ~ "outside every area",
+    area_joined == community_area ~ "same area as recorded",
+    TRUE ~ "different area"
+  ))
+chk <- joined |> st_drop_geometry() |> count(check)
+n_chk <- function(x) chk$n[chk$check == x]
+differ <- joined |> filter(check == "different area")
+differ$meters <- as.numeric(st_distance(
+  differ, boundaries[match(differ$community_area, boundaries$community_area), ],
+  by_element = TRUE
+))
+fuller <- boundaries |> filter(community == "Fuller Park")
+fp_recorded <- sum(robberies$community_area == 37)
+fp_on_rail <- sum(robberies$community_area == 37 & robberies$location_description %in% c("CTA TRAIN", "CTA PLATFORM", "CTA STATION"))
+fp_joined <- sum(joined$area_joined == 37, na.rm = TRUE)
+
+# ---- Counts and rates by area ----
+rail <- c("CTA TRAIN", "CTA PLATFORM", "CTA STATION")
+area_map <- boundaries |>
+  left_join(areas |> select(community_area, population), by = "community_area") |>
+  left_join(
+    robberies |>
+      group_by(community_area) |>
+      summarize(robberies = n(), on_rail = sum(location_description %in% rail)),
+    by = "community_area"
+  ) |>
+  mutate(
+    robberies = replace_na(robberies, 0),
+    on_rail = replace_na(on_rail, 0),
+    rate = robberies / population * 10000
+  )
+am <- st_drop_geometry(area_map)
+top_count <- am |> arrange(desc(robberies))
+top_rate <- am |> arrange(desc(rate))
+zero_area <- am |> filter(robberies == 0)
+
+breaks_equal <- seq(0, max(am$rate), length.out = 6)
+breaks_quantile <- quantile(am$rate, probs = seq(0, 1, 0.2))
+breaks_hand <- c(0, 10, 20, 40, 80, max(am$rate))
+classed <- bind_rows(
+  area_map |> mutate(scheme = "Equal intervals", class = cut(rate, breaks_equal, labels = 1:5, include.lowest = TRUE)),
+  area_map |> mutate(scheme = "Quantiles", class = cut(rate, breaks_quantile, labels = 1:5, include.lowest = TRUE)),
+  area_map |> mutate(scheme = "Chosen by hand", class = cut(rate, breaks_hand, labels = 1:5, include.lowest = TRUE))
+) |>
+  mutate(scheme = fct_inorder(scheme))
+cls <- classed |> st_drop_geometry() |> count(scheme, class, .drop = FALSE)
+n_cls <- function(s, k) cls$n[cls$scheme == s & cls$class == k]
+top_quantile <- classed |> st_drop_geometry() |> filter(scheme == "Quantiles", class == 5)
+
+# ---- A different set of boundaries: 2 km grid squares ----
+grid <- st_make_grid(city, cellsize = 2000) |>
+  st_sf(geometry = _) |>
+  mutate(cell = row_number()) |>
+  st_filter(city)
+grid <- grid |>
+  left_join(
+    st_join(robbery_sf, grid, join = st_within) |> st_drop_geometry() |> count(cell, name = "robberies"),
+    by = "cell"
+  ) |>
+  mutate(robberies = replace_na(robberies, 0))
+top_cell <- grid |> slice_max(robberies, n = 1)
+top_cell_areas <- boundaries$community[st_intersects(top_cell, boundaries)[[1]]]
+area_size <- boundaries |>
+  mutate(km2 = as.numeric(st_area(geometry)) / 1e6) |>
+  st_drop_geometry() |>
+  arrange(desc(km2))
+austin_km2 <- area_size$km2[area_size$community == "Austin"]
+austin_size_rank <- which(area_size$community == "Austin")
+stopifnot(any(c("Loop", "Near North Side") %in% top_cell_areas), austin_size_rank <= 5)
+
+# ---- Kernel density ----
+density_grid <- function(points_sf, sigma, outline, cell = 200) {
+  xy <- st_coordinates(points_sf)
+  box <- st_bbox(outline)
+  k <- MASS::kde2d(
+    x = xy[, "X"], y = xy[, "Y"], h = 4 * sigma,
+    n = round(c(box["xmax"] - box["xmin"], box["ymax"] - box["ymin"]) / cell),
+    lims = c(box["xmin"], box["xmax"], box["ymin"], box["ymax"])
+  )
+  expand_grid(y = k$y, x = k$x) |>
+    mutate(per_km2 = as.vector(k$z) * nrow(xy) * 1e6, sigma = sigma) |>
+    st_as_sf(coords = c("x", "y"), crs = st_crs(points_sf), remove = FALSE) |>
+    st_filter(outline)
+}
+three <- bind_rows(
+  density_grid(robbery_sf, 250, city),
+  density_grid(robbery_sf, 500, city),
+  density_grid(robbery_sf, 1000, city)
+) |>
+  mutate(panel = fct_inorder(paste("Bandwidth", sigma, "m")))
+density_500 <- filter(three, sigma == 500)
+city_mean <- n_located / city_km2
+peaks <- three |>
+  st_join(boundaries |> select(community)) |>
+  st_drop_geometry() |>
+  group_by(sigma) |>
+  summarize(
+    city = max(per_km2),
+    ggc = max(per_km2[community == "Greater Grand Crossing"]),
+    wgp = max(per_km2[community == "West Garfield Park"])
+  )
+pk <- function(s, what) round(peaks[[what]][peaks$sigma == s])
+stopifnot(pk(250, "ggc") > pk(250, "wgp"), pk(1000, "ggc") < pk(1000, "wgp"))
+xy <- st_coordinates(robbery_sf)
+default_sd <- c(MASS::bandwidth.nrd(xy[, "X"]), MASS::bandwidth.nrd(xy[, "Y"])) / 4
+# Share of a two-dimensional normal curve within 1 and 2 standard deviations of its center
+within_h <- pchisq(c(1, 2)^2, df = 2)
+
+# ---- Concentration ----
+blocks_for_half <- function(counts) {
+  counts <- sort(counts, decreasing = TRUE)
+  which(cumsum(counts) >= sum(counts) / 2)[1]
+}
+n_blocks <- nrow(blocks)
+n_rob_blocks <- sum(blocks$robbery > 0)
+n_half <- blocks_for_half(blocks$robbery)
+# The benchmark: the same number of robberies dealt to the same blocks at random, 200 times
+random_draws <- replicate(200, tabulate(sample(n_blocks, sum(blocks$robbery), replace = TRUE), nbins = n_blocks))
+random_half <- apply(random_draws, 2, blocks_for_half)
+n_half_random <- round(mean(random_half))
+n_half_areas <- blocks_for_half(am$robberies)
+curve <- bind_rows(
+  tibble(series = "Robberies in 2025", count = sort(blocks$robbery, decreasing = TRUE)),
+  tibble(series = "The same number at random", count = sort(random_draws[, 1], decreasing = TRUE))
+) |>
+  group_by(series) |>
+  mutate(rank = row_number(), share = cumsum(count) / sum(count)) |>
+  ungroup()
+
+top_blocks <- blocks |> filter(robbery >= 15) |> arrange(desc(robbery))
+top_table <- robberies |>
+  filter(block %in% top_blocks$block) |>
+  group_by(block) |>
+  summarize(robberies = n(), on_rail = sum(location_description %in% rail)) |>
+  arrange(desc(robberies))
+n_top <- nrow(top_table)
+n_top_rail <- sum(top_table$on_rail > top_table$robberies / 2)
+top_sf <- top_blocks |>
+  st_as_sf(coords = c("longitude", "latitude"), crs = 4326) |>
+  st_transform(26971)
+
+# ---- The finished map ----
+finished <- ggplot() +
+  geom_tile(data = density_500, aes(x = x, y = y, fill = per_km2), width = 210, height = 210) +
+  geom_sf(data = boundaries, fill = NA, color = "white", linewidth = 0.2) +
+  geom_sf(data = city, fill = NA, color = "grey40", linewidth = 0.3) +
+  geom_sf(data = top_sf, shape = 1, size = 2.5, stroke = 1) +
+  reds(name = "Robberies per\nsquare kilometer") +
+  labs(
+    title = "Robbery in 2025 was densest downtown",
+    subtitle = paste0(
+      "Reported robberies per square kilometer.\n",
+      "Circles mark the ", n_top, " blocks with 15 or more. On ", n_top_rail, " of them, most were\n",
+      "recorded on transit trains or platforms or in stations."
+    ),
+    caption = paste0(
+      "Source: Chicago Police Department incidents, City of Chicago data portal, pulled November 14, 2026.\n",
+      big(n_rob), " robberies reported for 2025. The ", n_nocoord, " without coordinates are not shown.\n",
+      "Kernel density estimate, normal kernel, standard deviation 500 m. White lines are community areas."
+    )
+  ) +
+  theme_void(base_size = 13) +
+  theme(
+    # Centered text can use the full width of the figure. The map panel is narrower than the figure.
+    plot.title = element_text(face = "bold", hjust = 0.5), plot.subtitle = element_text(hjust = 0.5),
+    plot.caption = element_text(hjust = 0.5),
+    legend.position = "inside", legend.position.inside = c(0, 0), legend.justification = c(0, 0)
+  )
+# No block downtown is among the blocks with 15 or more robberies
+top_in_downtown <- st_join(top_sf, boundaries |> select(community)) |>
+  filter(community %in% c("Loop", "Near North Side"))
+stopifnot(nrow(top_in_downtown) == 0)
+```
+
+## Today
+
+**Topic:** crime mapping
+
+- Spatial data and coordinate systems
+- Spatial joins
+- Counts, rates, and class breaks on an area map
+- Kernel density hot spots
+- Crime concentration
+- What a map cannot show
+
+**Goal:** make a hot spot map, say what it shows, and say which of your choices it depends on.
+
+## Where We End Up: a Map
+
+:::: columns
+::: {.column width="64%"}
+```{r}
+#| label: finished-map
+#| echo: false
+#| fig-height: 5.9
+#| fig-width: 6.6
+finished
+```
+:::
+
+::: {.column width="36%"}
+The sentence that goes with it:
+
+> In 2025, reported robberies in Chicago were densest downtown, at about `r round(max(density_500$per_km2))` per square kilometer against a citywide average of about `r round(city_mean)`.
+:::
+::::
+
+## The Choices Behind the Map
+
+Each of these changes the picture:
+
+- **The unit:** points, blocks, community areas, grid cells
+- **Count or rate,** and the exposure for the rate
+- **Class breaks** on an area map
+- **Bandwidth** on a density map
+- **The denominator** of a concentration measure
+
+None has a correct answer. Each has to be stated on the map or next to it.
+
+# Spatial Data {background-color="#73000A"}
+
+## Points and Polygons
+
+- A **point** is one location: an incident, an address, a block
+- A **polygon** is an outline: a community area, a police district, a census tract
+- In R, an **sf object** is a data frame with one more column, `geometry`, that holds the location of each row
+
+**Today:** `r big(n_rob)` robberies reported in Chicago for 2025, `r big(n_blocks)` blocks, and the 77 community areas.
+
+## From a Table to Points
+
+```{r}
+#| label: make-points
+#| eval: false
+robbery_sf <- robberies |>
+  filter(!is.na(latitude)) |>
+  st_as_sf(coords = c("longitude", "latitude"), crs = 4326)
+```
+
+- `coords` names the two columns that hold the location: x first, then y
+- `crs = 4326` says they are longitude and latitude in degrees
+- A row without coordinates cannot become a point
+
+## Incidents with No Coordinates
+
+```{r}
+#| label: no-coordinates
+#| echo: false
+#| fig-height: 4
+#| fig-width: 10
+ggplot(by_month, aes(month, no_coordinates)) +
+  geom_col(fill = crju_colors[["garnet"]]) +
+  labs(x = NULL, y = "Robberies with\nno coordinates")
+```
+
+`r n_nocoord` of the `r big(n_rob)` robberies have no coordinates, and `r n_three` of those are in three months. Leaving them off the map is a complete-case analysis, and the missing values depend on the month.
+
+## Longitude and Latitude Are Angles
+
+```{r}
+#| label: degrees
+#| echo: false
+tibble(
+  `At Chicago` = c("One degree of longitude", "One degree of latitude"),
+  Kilometers = c(round(deg_lon), round(deg_lat))
+) |>
+  knitr::kable(align = "lr")
+```
+
+- A degree is not a fixed distance, and the two directions differ
+- `sf` measures distance and area on the globe when given degrees
+- A kernel density, a buffer, or any function that treats x and y as plain numbers needs coordinates in units of distance
+
+## A Projected Coordinate System
+
+```{r}
+#| label: check-crs
+st_crs(26971)$Name
+st_crs(26971)$units_gdal
+```
+
+- A projection puts one region on a flat grid, with x and y in meters or feet
+- Check a code and its units before you use it
+- Put every layer in the same system before you combine them: `st_transform(robbery_sf, 26971)`
+
+## A Dot Map
+
+:::: columns
+::: {.column width="58%"}
+```{r}
+#| label: dot-map
+#| echo: false
+#| fig-height: 6.2
+#| fig-width: 6.2
+ggplot() +
+  geom_sf(data = boundaries, fill = "grey95", color = "grey60", linewidth = 0.2) +
+  geom_sf(data = robbery_sf, size = 0.4, alpha = 0.4, color = crju_colors[["garnet"]]) +
+  map_theme
+```
+:::
+
+::: {.column width="42%"}
+`r big(n_located)` robberies at `r big(nrow(same_point))` different points.
+
+One point has `r max(same_point$n)` robberies. It is drawn as one dot.
+
+Where dots overlap, the map cannot show how many there are.
+:::
+::::
+
+# Areas {background-color="#1B2A4A"}
+
+## A Spatial Join
+
+```{r}
+#| label: spatial-join
+#| eval: false
+joined <- st_join(robbery_sf, boundaries, join = st_within)
+```
+
+- A **spatial join** attaches columns from one layer to another by location
+- Here each robbery gets the community area whose outline contains it
+- After the join, `count()` gives robberies by area
+- Use it for any unit the incident file does not carry: a beat, a tract, a grid square
+
+## Checking the Join
+
+The file also has the area the police recorded for each robbery.
+
+```{r}
+#| label: join-check
+#| echo: false
+chk |>
+  arrange(desc(n)) |>
+  transmute(`The join puts the robbery in` = check, Robberies = big(n)) |>
+  knitr::kable(align = "lr")
+```
+
+Of the `r n_chk("different area")` in a different area, `r round(100 * mean(differ$meters < 10))` percent are within 10 meters of the area the police recorded. The published coordinates are shifted within the block, and a point on a boundary can land on either side.
+
+## Robberies on a Boundary
+
+:::: columns
+::: {.column width="45%"}
+```{r}
+#| label: fuller-map
+#| echo: false
+#| fig-height: 5.6
+#| fig-width: 4.6
+box <- st_bbox(st_buffer(fuller, 400))
+ggplot() +
+  geom_sf(data = boundaries, fill = "grey96", color = "grey40") +
+  geom_sf(data = fuller, fill = "#F8DDB3", color = "grey40") +
+  geom_sf(data = filter(joined, community_area == 37), aes(color = check, shape = check), size = 3) +
+  coord_sf(xlim = box[c("xmin", "xmax")], ylim = box[c("ymin", "ymax")]) +
+  scale_color_manual(values = c("different area" = crju_colors[["garnet"]], "same area as recorded" = crju_colors[["navy"]])) +
+  scale_shape_manual(values = c("different area" = 17, "same area as recorded" = 1)) +
+  labs(color = "The join puts it in", shape = "The join puts it in") +
+  theme_void(base_size = 14) +
+  theme(legend.position = "bottom", legend.direction = "vertical")
+```
+:::
+
+::: {.column width="55%"}
+The robberies the police recorded in Fuller Park, the shaded area.
+
+- By the police record: `r fp_recorded`
+- By the spatial join: `r fp_joined`
+
+The cluster on the southern edge sits on the boundary. An area's count can depend on which side of a line a point falls.
+:::
+::::
+
+## Counts and Rates
+
+```{r}
+#| label: count-rate
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+count_map <- ggplot(area_map) +
+  geom_sf(aes(fill = robberies), color = "white", linewidth = 0.15) +
+  reds(name = "Robberies") +
+  map_theme
+rate_map <- ggplot(area_map) +
+  geom_sf(aes(fill = rate), color = "white", linewidth = 0.15) +
+  reds(name = "Per 10,000\nresidents") +
+  map_theme
+count_map + rate_map
+```
+
+`r top_count$community[1]` has the most robberies, `r top_count$robberies[1]`. `r top_rate$community[1]` has the highest rate, `r round(top_rate$rate[1])` per 10,000 residents. `r top_count$community[1]` ranks `r which(top_rate$community == top_count$community[1])` of 77 by rate.
+
+## A Rate Needs an Exposure {.smaller}
+
+```{r}
+#| label: exposure
+#| echo: false
+am |>
+  filter(community %in% c("Fuller Park", "Loop", "Austin")) |>
+  arrange(population) |>
+  transmute(
+    Area = community,
+    Residents = big(population),
+    Robberies = robberies,
+    `On trains, platforms, in stations` = on_rail,
+    `Per 10,000 residents` = num(rate),
+    `One more robbery adds` = num(10000 / population, 2)
+  ) |>
+  knitr::kable(align = "lrrrrr")
+```
+
+- The exposure should count the people the event could happen to
+- A person robbed on a train or a platform is a rider, and a rider need not live in the area
+- As with the Loop in the counts session, residents are the wrong exposure here, and these data have no count of the people who pass through
+- A count answers where the most robberies are. A rate answers where robbery is most common relative to the exposure, if the exposure is right.
+
+## Class Breaks
+
+```{r}
+#| label: class-breaks
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+ggplot(classed) +
+  geom_sf(aes(fill = class), color = "white", linewidth = 0.1) +
+  facet_wrap(~scheme) +
+  scale_fill_brewer(palette = "Reds", name = "Class\n(5 = highest)") +
+  map_theme
+```
+
+The same 77 robbery rates, cut into five classes three ways.
+
+## What the Breaks Did {.smaller}
+
+```{r}
+#| label: breaks-table
+#| echo: false
+upper <- function(b) paste(num(b[2:5], 0), collapse = ", ")
+cls |>
+  pivot_wider(names_from = class, values_from = n) |>
+  mutate(`Breaks between classes (per 10,000)` = c(upper(breaks_equal), upper(breaks_quantile), upper(breaks_hand))) |>
+  rename(Scheme = scheme) |>
+  knitr::kable(align = "lcccccl")
+```
+
+Columns 1 to 5 are the number of areas in each class.
+
+- **Equal intervals:** `r n_cls("Equal intervals", 1)` of 77 areas are in the lowest class, because one area stretches the range
+- **Quantiles:** a fifth of the areas are in the top class whatever their rates. That class runs from `r round(min(top_quantile$rate))` to `r round(max(top_quantile$rate))`.
+- Breaks computed from the data move when the data change. Breaks chosen by hand can stay fixed from one map to the next.
+- Print the breaks in the legend, in the units of the rate
+
+## Different Boundaries
+
+```{r}
+#| label: boundaries-grid
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+area_panel <- ggplot(area_map) +
+  geom_sf(aes(fill = robberies), color = "white", linewidth = 0.15) +
+  reds(name = "Robberies") +
+  labs(title = "77 community areas") +
+  map_theme
+grid_panel <- ggplot(grid) +
+  geom_sf(aes(fill = robberies), color = "white", linewidth = 0.15) +
+  reds(name = "Robberies") +
+  labs(title = paste(nrow(grid), "squares of 2 km")) +
+  map_theme
+area_panel + grid_panel
+```
+
+`r top_count$community[1]` has the highest count of any community area. At `r round(austin_km2)` square kilometers it is also one of the five largest. On a grid of equal squares the highest count is downtown.
+
+# Kernel Density {background-color="#73000A"}
+
+## A Kernel Density Estimate
+
+```{r}
+#| label: kernel-idea
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+events <- c(1.0, 1.5, 1.8, 2.2, 5.0, 5.4, 8.0, 8.2, 8.3, 8.7)
+line_grid <- seq(-1, 11, length.out = 400)
+one_dimension <- map(c(0.3, 1), \(h) {
+  each <- map(seq_along(events), \(i) tibble(id = i, x = line_grid, y = dnorm(line_grid, events[i], h))) |> list_rbind()
+  total <- each |> group_by(x) |> summarize(y = sum(y))
+  bind_rows(each |> mutate(part = "One curve per incident"), total |> mutate(id = 0, part = "Sum of the curves")) |>
+    mutate(panel = paste("Bandwidth", h))
+}) |>
+  list_rbind()
+ggplot(one_dimension, aes(x, y, group = interaction(id, part), color = part, linewidth = part)) +
+  geom_line() +
+  geom_rug(data = tibble(x = events), aes(x = x), inherit.aes = FALSE, sides = "b", length = unit(0.06, "npc")) +
+  facet_wrap(~panel) +
+  scale_color_manual(values = c("One curve per incident" = crju_colors[["gray"]], "Sum of the curves" = crju_colors[["garnet"]])) +
+  scale_linewidth_manual(values = c("One curve per incident" = 0.4, "Sum of the curves" = 1.4)) +
+  labs(x = "Position along a street", y = "Incidents per unit of length", color = NULL, linewidth = NULL) +
+  theme(legend.position = "bottom")
+```
+
+Ten incidents along a street, the ticks at the bottom. Put a normal curve on each one, then add the curves.
+
+## The Estimate and Its Units
+
+$$\hat{\lambda}(s) = \sum_{i=1}^{n} \frac{1}{2\pi h^2} \exp\left(-\frac{d_i(s)^2}{2h^2}\right)$$
+
+- $s$ is a place on the map, and $d_i(s)$ is its distance from incident $i$
+- $h$ is the **bandwidth:** the standard deviation of each curve
+- `r round(100 * within_h[1])` percent of each curve lies within $h$ of its incident, and `r round(100 * within_h[2])` percent within $2h$
+- **Units:** incidents per unit of area. Here, robberies per square kilometer in 2025.
+
+## Three Bandwidths
+
+```{r}
+#| label: bandwidths
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+ggplot() +
+  geom_tile(data = three, aes(x = x, y = y, fill = per_km2), width = 210, height = 210) +
+  geom_sf(data = city, fill = NA, color = "grey50", linewidth = 0.2) +
+  facet_wrap(~panel) +
+  reds(trans = "sqrt", breaks = c(5, 25, 50, 100, 150), name = "Robberies\nper sq km") +
+  map_theme
+```
+
+The same `r big(n_located)` robberies in every panel. Only $h$ differs.
+
+## What the Bandwidth Changed {.smaller}
+
+```{r}
+#| label: bandwidth-table
+#| echo: false
+peaks |>
+  transmute(
+    `Bandwidth (m)` = big(sigma),
+    `Highest value in the city` = round(city),
+    `Highest in Greater Grand Crossing` = round(ggc),
+    `Highest in West Garfield Park` = round(wgp)
+  ) |>
+  knitr::kable(align = "rccc")
+```
+
+Values are robberies per square kilometer.
+
+- **The numbers.** A wider curve spreads each robbery over more ground, so the highest values are lower. Densities from two bandwidths cannot be compared.
+- **The ranking.** A narrow bandwidth ranks a place higher if it has one or two blocks with many robberies. A wide one ranks a place higher if robberies are spread all through it.
+- The citywide average is `r num(city_mean)` at any bandwidth: `r big(n_located)` robberies on `r round(city_km2)` square kilometers.
+
+## Choosing a Bandwidth
+
+- There is no correct bandwidth
+- Narrow: shows single blocks, and noise. A few robberies at one corner make a spot.
+- Wide: shows regions, and hides the blocks
+- Fit it to the decision the map is for
+- Programs define it differently. `kde2d()` takes four times the standard deviation.
+- State it on the map. Look at one narrower and one wider before you believe a hot spot.
+
+## What a Density Map Does Not Account For
+
+- **Where people are.** It shows robberies per square kilometer of ground, not per person. Downtown is also where many people are, and these data have no count of them.
+- **Reporting.** These are robberies reported to the police and recorded by them.
+- **The edge of the city.** Near the lake and the city limits, part of each curve falls outside the map, so the estimate is too low there.
+
+# Concentration {background-color="#1B2A4A"}
+
+## Crime Concentration
+
+```{r}
+#| label: concentration-curve
+#| echo: false
+#| fig-height: 4.2
+#| fig-width: 10
+curve |>
+  filter(rank <= 4500) |>
+  ggplot(aes(rank, share, color = series)) +
+  geom_hline(yintercept = 0.5, linetype = 2, color = crju_colors[["gray"]]) +
+  geom_line(linewidth = 1.3) +
+  scale_color_manual(values = c("Robberies in 2025" = crju_colors[["garnet"]], "The same number at random" = crju_colors[["navy"]])) +
+  scale_x_continuous(labels = scales::comma) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "Blocks, from the most robberies to the fewest", y = "Share of all robberies", color = NULL) +
+  theme(legend.position = "bottom")
+```
+
+Half of the robberies were on `r big(n_half)` blocks. Dealt to the same blocks at random, half would be on about `r big(round(n_half_random, -1))`.
+
+## The Denominator {.smaller}
+
+What share of places `r big(n_half)` blocks is depends on which places are counted.
+
+```{r}
+#| label: denominators
+#| echo: false
+tibble(
+  `Places counted` = c(
+    "Blocks with a robbery", "Blocks with a reported incident of any kind",
+    "Every block in Chicago", "Community areas"
+  ),
+  `How many` = c(big(n_rob_blocks), big(n_blocks), "not in these data", "77"),
+  `Share that holds half of the robberies` = c(
+    paste(pct(n_half / n_rob_blocks), "percent"), paste(pct(n_half / n_blocks), "percent"),
+    paste("less than", pct(n_half / n_blocks), "percent"),
+    paste0(pct(n_half_areas / 77), " percent (", n_half_areas, " areas)")
+  )
+) |>
+  knitr::kable(align = "lrr")
+```
+
+- An incident file has no rows for places where nothing was reported
+- With about `r round(n_blocks / n_rob)` blocks for every robbery, chance alone puts half of the robberies on `r pct(n_half_random / n_blocks)` percent of the blocks in the second row
+- Report the count of places, the denominator, and the benchmark
+
+## The Top Blocks {.smaller}
+
+```{r}
+#| label: top-blocks
+#| echo: false
+top_table |>
+  transmute(Block = block, Robberies = robberies, `Recorded on a train, on a platform, or in a station` = on_rail) |>
+  knitr::kable(align = "lcc")
+```
+
+A robbery on a train still gets one block in the file. The file does not say how that block was chosen.
+
+# Presenting {background-color="#73000A"}
+
+## What a Map Cannot Show
+
+- **Unreported crime.** These are incidents reported to the police and recorded by them.
+- **Detail finer than a block.** The published coordinates are shifted within the block.
+- **Where one place ends and the next begins.** The boundaries are administrative, and different boundaries give a different picture.
+- **Why.** A hot spot is a description, not an explanation.
+
+## A Finished Map
+
+- A title that states the finding
+- A legend with units
+- The source, the period covered, and the date the data were pulled
+- The method: the kernel and bandwidth, or the class breaks
+- What is left out, such as incidents with no coordinates
+- Something the reader can find their place by: area lines, named blocks
+
+## The Same Result for Two Readers {.smaller}
+
+**For a journal:**
+
+> Reported robberies in Chicago in 2025 (N = `r big(n_rob)`) were mapped with a kernel density estimate (normal kernel, standard deviation 500 m); `r n_nocoord` without coordinates were excluded. Density peaked downtown at `r round(max(density_500$per_km2))` robberies per square kilometer, against a citywide mean of `r num(city_mean)`. Half of all robberies were on `r big(n_half)` blocks, `r pct(n_half / n_blocks)` percent of the blocks with any reported incident. Random assignment would give about `r pct(n_half_random / n_blocks)` percent.
+
+**For a district commander:**
+
+> Reported robberies in 2025 were densest downtown, but no single block there had 15 or more. `r n_top` blocks in the city did, and on `r n_top_rail` of them most robberies were recorded on trains or platforms or in stations. The map shows where robberies were reported, to the block. It does not show why they happened there.
+
+## What This Map Does Not Support
+
+- "Downtown is the most dangerous part of the city." The map shows robberies per square kilometer, not per person who is there.
+- "Fuller Park residents face the highest risk." Its rate divides every robbery recorded there, `r fp_on_rail` of the `r fp_recorded` on trains and platforms and in stations, by the number of residents.
+- "The stations cause robbery." The map shows where robberies were recorded, not why.
+
+## Lab and Homework
+
+- **Lab:** [Crime Mapping](../labs/mapping.qmd). Submit your script before you leave.
+- **Homework:** [the problem set](../homework/mapping.qmd), which includes R4DS exercises from Ch. 17. Due {{< var s.mapping.due >}}.
+- **Before {{< var s.forecasting.label >}}:** R4DS Ch. 17, on dates and times, is also preparation for that session. Check its page for the rest of the reading and the article worksheet.

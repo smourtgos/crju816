@@ -1,0 +1,1172 @@
+---
+title: "Workshop Guide: The Analysis File"
+subtitle: "CRJU 816 · {{< var s.workshop.label >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(naniar)
+stops_raw <- read_csv(here::here("data/mpls-stops.csv"), show_col_types = FALSE)
+hoods_raw <- read_csv(here::here("data/mpls-neighborhoods.csv"), show_col_types = FALSE)
+theme_set(theme_minimal(base_size = 13))
+options(modelsummary_format_numeric_html = "plain")
+
+# Formatting for numbers written into the text
+big <- function(x) format(round(x), big.mark = ",")
+pct <- function(x, digits = 1) formatC(100 * x, format = "f", digits = digits)
+
+# The plan for the evening. The table under "The plan for the evening" and the
+# time given with each task both come from this table.
+plan <- tribble(
+  ~id,      ~what,                                                                            ~minutes,
+  "setup",  "Pair up. Set up your project folder and start your script.",                    10,
+  "part1",  "Part 1: go through the worked example with your partner.",                      25,
+  "t12",    "Tasks 1 and 2: import, count, and check the column types.",                     20,
+  "t34",    "Tasks 3 and 4: fix names and types, and keep the rows your question is about.", 20,
+  "t5",     "Task 5: check the key, join, and list what did not match.",                     15,
+  "t6",     "Task 6: audit what is missing.",                                                20,
+  "t7",     "Task 7: save the analysis file and build the codebook.",                        20,
+  "t8",     "Task 8: run your script from the top in a new session.",                        10,
+  "review", "Partner review: run each other's scripts and write the review.",                25
+)
+mins <- function(id) plan$minutes[plan$id == id]
+
+# Class time comes from _course/calendar.yml, for example "Mondays, 4:40 to 7:25 pm".
+cal <- yaml::read_yaml(here::here("_course/calendar.yml"))
+clock <- as.integer(str_match(cal$meets, "(\\d+):(\\d+) to (\\d+):(\\d+)")[, 2:5])
+class_start <- clock[1] * 60 + clock[2]
+class_minutes <- clock[3] * 60 + clock[4] - class_start
+clock_time <- function(m) sprintf("%d:%02d", m %/% 60, m %% 60)
+plan <- plan |>
+  mutate(start = clock_time(class_start + cumsum(minutes) - minutes))
+review_start <- plan$start[plan$id == "review"]
+
+# The blocks have to fill the class meeting exactly.
+stopifnot(!anyNA(clock), sum(plan$minutes) == class_minutes)
+```
+
+```{r}
+#| label: guards-pages
+#| include: false
+# This page and the two hub pages (sessions/workshop.qmd, sessions/presentations.qmd)
+# repeat things that are set on the Final Project page and in the schedule. The hub
+# pages have no R chunks, so the checks for all three pages are here. They stop the
+# render if the Final Project page or the schedule stops saying what these pages say.
+project <- paste(readLines(here::here("project.qmd"), warn = FALSE), collapse = "\n")
+says <- function(x) str_detect(project, fixed(x))
+stopifnot(
+  # Checkpoint 3: what is submitted, when, and how it is graded
+  says("{#checkpoint-3}"), says("{#checkpoint-1}"),
+  says("by {{< var s.workshop.due >}}"),
+  says("the script that builds your analysis file from the data as you received it, a codebook, and a short review of a classmate's script"),
+  says("Each checkpoint is graded on completion: the script runs, and every question has a written answer that uses numbers from your own output."),
+  says("Submit each checkpoint as its own `.R` script"),
+  # The final script and the rubric rows the five rules come from
+  says("**One R script** that runs from top to bottom. It starts from the data as you received it"),
+  says("It runs from top to bottom on my computer from the data you submitted"),
+  says("uses relative paths, and has no `setwd()`"),
+  says("The number of rows in the file, the number in your model, and what happened to the rest."),
+  # The presentation: the sections the hub links to, and the five parts it lists
+  says("## The presentation"), says("## How the project is graded"), says("## What you turn in"), says("## Checkpoints"),
+  says("the question and the data, including what one row is"),
+  says("the code for your main model, shown on the screen"),
+  says("the main result, stated as a comparison with units and a confidence interval"),
+  says("the figure from your brief"),
+  says("one thing the analysis cannot show"),
+  says("Bring your slides to class"), says("You do not submit them ahead of time."),
+  says("You will be asked questions about your code."),
+  says("| **Question and data** |"), says("| **Code** |"), says("| **Result** |"),
+  says("| **Questions** |"), says("| **Time** |")
+)
+
+# This page sends students to two steps of the missing-data lab by number, and
+# says what earlier pages did with the two files and the packages.
+page <- function(path) paste(readLines(here::here(path), warn = FALSE), collapse = "\n")
+missing_lab <- page("labs/missing-data.qmd")
+missing_hw <- page("homework/missing-data.qmd")
+stopifnot(
+  str_detect(missing_lab, fixed("#### 4. What you can check without knowing the answer")),
+  str_detect(missing_lab, fixed("#### 12. Who did not report income")),
+  str_detect(missing_lab, fixed("A logistic regression of the missingness indicator on the outcome and the predictors")),
+  str_detect(missing_lab, fixed("turn each yes/no variable into a number that is 1 or 0")),
+  str_detect(missing_lab, fixed("miss_var_summary(")), str_detect(missing_lab, fixed("miss_case_table(")),
+  str_detect(missing_hw, fixed("data/mpls-stops.csv")),
+  str_detect(missing_hw, fixed("What do all the stops with a missing `race` have in common?")),
+  str_detect(missing_hw, fixed("have a race of `Unknown`? How do those stops differ from the rest?")),
+  str_detect(page("homework/counts.qmd"), fixed("data/mpls-neighborhoods.csv")),
+  str_detect(page("sessions/missing-data.qmd"), fixed('install.packages(c("mice", "naniar"))')),
+  str_detect(page("labs/mapping.qmd"), fixed("st_read(")),
+  says("Run `naniar::miss_var_summary()` on the variables you plan to use. Report how many rows are complete on all of them.")
+)
+
+# The pages say that the presentations are the next meeting after the workshop.
+dates <- read_csv(here::here("_generated/dates.csv"), show_col_types = FALSE)
+stopifnot(
+  dates$n[dates$slug == "presentations"] == dates$n[dates$slug == "workshop"] + 1,
+  # the presentations hub says that session is the last class meeting
+  dates$slug[which.max(dates$n)] == "presentations"
+)
+```
+
+```{r}
+#| label: guards-documentation
+#| include: false
+# What the documentation of the two files says. The text below quotes or
+# paraphrases these lines of ?carData::MplsStops and ?carData::MplsDemo.
+rd <- tools::Rd_db("carData")
+rd_text <- function(name) {
+  # the help files are stored as MplsStops.Rd and Mplsdemo.Rd, so ignore case
+  i <- which(tolower(names(rd)) == tolower(paste0(name, ".Rd")))
+  stopifnot(length(i) == 1)
+  str_squish(paste(capture.output(print(rd[[i]])), collapse = " "))
+}
+doc_stops <- rd_text("MplsStops")
+doc_demo <- rd_text("MplsDemo")
+doc_rows <- as.integer(str_match(doc_stops, "A data frame with (\\d+) observations")[, 2])
+doc_levels <- as.integer(str_match(doc_stops, "a factor with (\\d+) levels giving the name")[, 2])
+stopifnot(
+  !is.na(doc_rows), !is.na(doc_levels),
+  str_detect(doc_stops, fixed("for data collected via in-vehicle computer")),
+  str_detect(doc_stops, fixed("for data submitted by officers not in a vehicle")),
+  str_detect(doc_stops, fixed("Several of the variables above were recorded only in-vehicle")),
+  str_detect(doc_stops, "Demographics are available for 84 of \\S+ 87 neighborhoods"),
+  str_detect(doc_stops, fixed("The remaining 3 presumably have no housing")),
+  str_detect(doc_stops, fixed("officer's determination of race after the incident")),
+  str_detect(doc_stops, fixed("indicating if a vehicle was searched")),
+  str_detect(doc_demo, fixed("from the 2015 American Community Survey")),
+  str_detect(doc_demo, fixed("estimated median household income")),
+  str_detect(doc_demo, fixed("total population"))
+)
+
+# The date column. The course file has no time zone. The package the file came
+# from labels the same clock times America/Chicago.
+src <- carData::MplsStops
+stopifnot(
+  identical(attr(src$date, "tzone"), "America/Chicago"),
+  identical(attr(stops_raw$date, "tzone"), "UTC"),
+  all(hour(stops_raw$date) == hour(src$date[match(stops_raw$idNum, src$idNum)]))
+)
+```
+
+```{r}
+#| label: guards-r-behavior
+#| include: false
+# Things this page says R does. Each is run here so that the sentence is checked.
+
+# What read_csv() does with values that are common in files people are handed
+probe <- read_csv(
+  I("id,cost,share,when,age,score\n1,$950,12%,3/14/2025,34,-99\n2,$20,15%,12/1/2025,N/A,12"),
+  show_col_types = FALSE
+)
+stopifnot(
+  is.numeric(probe$id), is.character(probe$cost), is.character(probe$share),
+  is.character(probe$when), is.character(probe$age), is.numeric(probe$score)
+)
+
+# The conversions in the table under Task 3
+stopifnot(
+  identical(parse_number(c("$1,200", "12%")), c(1200, 12)),
+  identical(mdy("3/14/2025"), as_date("2025-03-14")),
+  identical(dmy("14/3/2025"), as_date("2025-03-14")),
+  identical(ymd("2025-03-14"), as_date("2025-03-14")),
+  identical(na_if(c(34, -99), -99), c(34, NA)),
+  identical(as.character(c(1, 12)), c("1", "12")),
+  identical(if_else(c("Y", "N", NA) == "Y", 1, 0), c(1, 0, NA))
+)
+
+# Three more statements this page makes about R: source() stops at the first
+# error, a regression drops the rows with no outcome, and inner_join() gives no
+# warning or message about the rows it drops.
+src_file <- tempfile(fileext = ".R")
+writeLines(c("a_made <- 1", "stop('first error')", "b_made <- 2"), src_file)
+src_env <- new.env()
+src_msg <- tryCatch(
+  {source(src_file, local = src_env); "ran to the end"},
+  error = function(e) conditionMessage(e)
+)
+toy <- tibble(y = c(1, 0, NA, 1, 0, 1, NA, 0), x = 1:8)
+join_quiet <- tryCatch(
+  {inner_join(tibble(k = c("a", "b", "c")), tibble(k = c("a", "b"), v = 1:2), by = "k"); TRUE},
+  warning = function(w) FALSE, message = function(m) FALSE
+)
+stopifnot(
+  src_msg == "first error",
+  exists("a_made", envir = src_env, inherits = FALSE), !exists("b_made", envir = src_env, inherits = FALSE),
+  nobs(lm(y ~ x, data = toy)) == sum(!is.na(toy$y)), sum(is.na(toy$y)) == 2,
+  join_quiet
+)
+
+# readxl and haven come with the tidyverse and are not loaded by library(tidyverse)
+stopifnot(
+  all(c("readxl", "haven") %in% tidyverse::tidyverse_packages()),
+  !any(c("package:readxl", "package:haven") %in% search()),
+  all(c("read_excel", "excel_sheets") %in% getNamespaceExports("readxl")),
+  all(c("sheet", "skip", "na") %in% names(formals(readxl::read_excel))),
+  all(c("read_dta", "read_sav", "read_sas") %in% getNamespaceExports("haven"))
+)
+
+# The error messages in the table under "If you are stuck"
+msg <- function(expr) tryCatch({expr; "no error"}, error = function(e) conditionMessage(e))
+stopifnot(
+  str_detect(msg(read_csv("no-such-file.csv")), "does not exist in current working directory"),
+  str_detect(msg(no_such_function(1)), "could not find function"),
+  str_detect(msg(print(no_such_object)), "object 'no_such_object' not found"),
+  str_detect(msg(library(nosuchpackage)), "there is no package called"),
+  str_detect(msg("1,200" + 1), "non-numeric argument to binary operator"),
+  str_detect(msg(left_join(tibble(k = "1"), tibble(k = 1), by = "k")), "incompatible types")
+)
+```
+
+**Goal:** build the analysis file for your final project from the data as you received it, with a script that someone else can run. This is [Checkpoint 3](../project.qmd#checkpoint-3) of the project.
+
+**How the evening works:** there is no lecture. You work in pairs, each of you on your own project, and this page says what to do and in what order. Part 1 is a worked example on two course files. Part 2 is the same steps on your own data, as numbered tasks with questions that you answer in comments. At the end you and your partner run each other's scripts.
+
+## The plan for the evening
+
+Class is `r class_minutes` minutes. Start each block at about the time shown.
+
+```{r}
+#| label: plan-table
+#| echo: false
+plan |>
+  select(Start = start, Minutes = minutes, `What you do` = what) |>
+  knitr::kable(align = "rrl")
+```
+
+The times are approximate. If a task takes longer than its block, finish the check you are on, write a comment that says what is left, and go to the next task. Start the partner review at `r review_start` whatever state your script is in. A script that stops at an error can still be reviewed. Your partner tells you where it stopped.
+
+If you finish a block early, go on. If you finish everything early, start the model section of your final script under the code you wrote tonight.
+
+## Five rules
+
+The first three are in the rubric for your final script. See [how the project is graded](../project.qmd#how-the-project-is-graded). The last two follow from what you turn in: a script that starts from the data as you received it. The worked example follows all five.
+
+- **The script runs from top to bottom.** In a new R session with an empty Environment pane, every line runs in order with no error, and the script builds the same file every time.
+- **Paths are relative.** A relative path starts from the folder R is working in. `read_csv("stops.csv")` reads the file of that name in that folder. A path that starts at the top of your own computer and has your user name in it works on no other computer.
+- **No `setwd()`.** It holds a path to a folder on your computer, so it breaks the second rule. Open your work through an RStudio project and R works in the project folder. Part 2 shows how.
+- **The data as you received them are never edited by hand.** Not in Excel and not in a text editor. The script reads the file as it came and never writes to it. Everything the script writes has a different name.
+- **Every change to the data is made in code.** A recoded value, a dropped row, a corrected spelling: each one is a line in the script, with a comment that says why.
+
+The first rule depends on the last two. If a value was changed by hand, no one who runs your script gets your numbers.
+
+## If you are stuck
+
+- **Read the first error, not the last one.** Fix one thing, then run the script again from the top.
+- **Look at the object the line uses.** Run `glimpse()`, `names()`, or `count()` on it, and check that it is what you think it is.
+- **Read the help page.** `?left_join` opens the page for `left_join()`. The examples are at the bottom of the page.
+- **Find the step in Part 1.** Each task in Part 2 names the step that has the code.
+- **Explain the line to your partner.** Say what the line is supposed to do, out loud, one piece at a time.
+- **AI tools are allowed as collaborators.** The [AI policy](../syllabus.qmd#use-of-artificial-intelligence-tools) applies: you must be able to explain every line you submit, and at the presentation you will be asked about your code.
+- **After about ten minutes on one error, go on.** Copy the error message into a comment that starts with `# STUCK:`, go to the next task, and ask me in class or by email, with your script attached.
+
+Six error messages:
+
+| The message contains | What it usually means |
+|:-----|:--------|
+| `does not exist in current working directory` | The file is not in the folder R is working in. Run `getwd()` and `list.files()`. |
+| `could not find function` | The `library()` line for that package has not run, or the function name is misspelled. |
+| `object '...' not found` | The line that makes the object has not run, or the name is spelled differently there. |
+| `there is no package called` | The package is not installed on this laptop. Install it with `install.packages()`. |
+| `non-numeric argument to binary operator` | A column you are treating as a number is text. Check its type. |
+| `incompatible types` in a join | The key is text in one table and a number in the other. Make both text. |
+
+## Part 1: a worked example
+
+The example builds an analysis file from two course files, the way you will build yours. The question behind it: among traffic stops in Minneapolis in 2017, how is a vehicle search related to the median household income of the neighborhood where the stop happened? Part 1 does not answer the question. It builds the file an analysis would start from, and it checks every step.
+
+You have used both files before. `mpls-stops.csv` is the stop file from the missing-data homework, with one row for each stop. `mpls-neighborhoods.csv` is the neighborhood file from the counts homework, with one row for each neighborhood. The course built both from the carData package. The [grouped data homework](../homework/grouped-data.qmd) joined the two files in one line and fit a model for this question. Part 1 builds the same file and checks every step, the join included. For this example, treat them as the files you were handed.
+
+In class, run the code as you read. Each block of code has a copy button. If time is short, give it to steps 4, 5, 7, and 8.
+
+### Setup
+
+Open RStudio, start a new R script, and run:
+
+```{r}
+#| label: lab-setup
+#| eval: false
+library(tidyverse)
+library(naniar)
+
+stops_raw <- read_csv("https://smourtgos.github.io/crju816/data/mpls-stops.csv")
+hoods_raw <- read_csv("https://smourtgos.github.io/crju816/data/mpls-neighborhoods.csv")
+```
+
+Both packages were installed for earlier sessions. The course files load from the course website. Your project data are a file on your laptop, and the line is `read_csv("your-file.csv")`, with the file in your project folder.
+
+The names end in `_raw` on purpose. Nothing below changes `stops_raw` or `hoods_raw`. Every step makes a new object, so the data as received are always there to check against.
+
+### 1. Read the files and count the rows
+
+```{r}
+#| label: count-rows
+dim(stops_raw)
+dim(hoods_raw)
+```
+
+```{r}
+#| label: count-rows-values
+#| include: false
+n_raw <- nrow(stops_raw)
+stopifnot(n_raw != doc_rows, n_distinct(stops_raw$idNum) == n_raw)
+```
+
+**Reading it:** the stop file has `r big(n_raw)` rows and `r ncol(stops_raw)` columns. One row is one stop. The neighborhood file has `r nrow(hoods_raw)` rows and `r ncol(hoods_raw)` columns. One row is one neighborhood.
+
+Compare the count with the documentation. `?carData::MplsStops` describes a data frame with `r big(doc_rows)` observations. The file has `r big(n_raw)`, which is `r n_raw - doc_rows` more. The documentation does not account for the difference. That goes in a comment in the script, with both numbers.
+
+Check that one row is what you think it is. If one row is one stop, no stop identifier appears twice:
+
+```{r}
+#| label: one-row-per-stop
+stops_raw |>
+  count(idNum) |>
+  filter(n > 1)
+```
+
+**Reading it:** no rows come back, so no identifier is repeated. One row is one stop.
+
+### 2. Check the column types
+
+`read_csv()` guesses the type of each column from the values in it, and it prints the guesses when it reads the file. `glimpse()` shows them again, with the first values of each column.
+
+```{r}
+#| label: types-stops
+glimpse(stops_raw)
+```
+
+```{r}
+#| label: types-hoods
+glimpse(hoods_raw)
+```
+
+```{r}
+#| label: types-values
+#| include: false
+n_precincts <- n_distinct(stops_raw$policePrecinct)
+stopifnot(
+  is.numeric(stops_raw$policePrecinct), n_precincts == 5,
+  is.character(stops_raw$vehicleSearch), setequal(na.omit(stops_raw$vehicleSearch), c("YES", "NO")),
+  inherits(stops_raw$date, "POSIXct"),
+  is.character(hoods_raw$neighborhood), all(map_lgl(select(hoods_raw, -neighborhood), is.numeric)),
+  ncol(hoods_raw) == 10,
+  all(c("stops", "stops_traffic", "stops_suspicious") %in% names(hoods_raw))
+)
+```
+
+Go down the list and ask of each column: is this type what the variable is?
+
+- **`policePrecinct` is `<dbl>`, a number.** The `r n_precincts` precinct numbers are labels. R will average them, and a model will fit one slope to them. Neither result means anything. Step 3 makes the column text.
+- **`vehicleSearch` is `<chr>`, text that says YES or NO.** That is what the file holds. Step 3 converts it to 1 and 0, the form the missing-data lab used for a yes or no variable.
+- **`date` is `<dttm>`, a date and time.** That is right. The file carries no time zone, so R labels the times UTC. In the R package the file came from, the same column is labeled America/Chicago, the time zone Minneapolis is in, and the clock times are the same. The hour of the day computed from this column is the local hour.
+- **The names are a mix.** `idNum`, `MDC`, and `policePrecinct` follow three styles, and `date` does not say what it is the date of. Step 3 renames the columns the example uses.
+- **The neighborhood file needs nothing.** It has one text column, the name, and nine numbers.
+
+`read_csv()` also keeps a record of every value it could not read as the type it chose for the column:
+
+```{r}
+#| label: problems
+problems(stops_raw)
+problems(hoods_raw)
+```
+
+**Reading it:** both tables are empty. Every value was read as the type of its column. The course made both files from data that were already in R, so that is expected. In a file you were handed, this table often has rows, and each row names a line of the file to look at.
+
+### 3. Fix names and types in code
+
+One pipeline makes every change, and the result gets a new name.
+
+```{r}
+#| label: fix-names-types
+stops <- stops_raw |>
+  rename(
+    stop_id = idNum,
+    stop_time = date,
+    record_type = MDC,
+    vehicle_search = vehicleSearch,
+    precinct = policePrecinct
+  ) |>
+  mutate(
+    # a precinct number is a label, not a quantity
+    precinct = as.character(precinct),
+    # the outcome as 1 and 0
+    vehicle_search = if_else(vehicle_search == "YES", 1, 0),
+    # "Unknown" is a missing value that is not written as NA
+    race = na_if(race, "Unknown"),
+    gender = na_if(gender, "Unknown"),
+    # the hour of the day, 0 to 23
+    hour = hour(stop_time)
+  )
+```
+
+`rename()` takes the new name first: `new = old`. `na_if()` turns one value into `NA`.
+
+A recode is a place where a script goes wrong without an error. Check each one against the column as received:
+
+```{r}
+#| label: check-recodes
+tibble(raw = stops_raw$vehicleSearch, new = stops$vehicle_search) |>
+  count(raw, new)
+
+tibble(raw = stops_raw$race, new = stops$race) |>
+  count(raw, new)
+```
+
+```{r}
+#| label: check-recodes-values
+#| include: false
+n_search_na <- sum(is.na(stops_raw$vehicleSearch))
+n_race_blank <- sum(is.na(stops_raw$race))
+n_race_unknown <- sum(stops_raw$race == "Unknown", na.rm = TRUE)
+stopifnot(
+  all(stops$vehicle_search[which(stops_raw$vehicleSearch == "YES")] == 1),
+  all(stops$vehicle_search[which(stops_raw$vehicleSearch == "NO")] == 0),
+  sum(is.na(stops$vehicle_search)) == n_search_na,
+  sum(is.na(stops$race)) == n_race_blank + n_race_unknown,
+  n_race_blank > 0, n_race_unknown > 0,
+  # the hour is the local hour of the day
+  all(stops$hour == hour(src$date[match(stops$stop_id, src$idNum)])), all(stops$hour %in% 0:23)
+)
+```
+
+**Reading it:** every YES became 1 and every NO became 0. The `r big(n_search_na)` stops with no value still have none. For race, the `r big(n_race_unknown)` stops recorded as `Unknown` are now `NA`, next to the `r big(n_race_blank)` that were already `NA` in the file. Those are two different things, and in `stops` they look the same. The column as received still tells them apart, which is one reason `stops_raw` stays untouched.
+
+Setting `Unknown` to missing is a decision about what `Unknown` means. In the missing-data homework you looked at how the stops recorded as `Unknown` differ from the rest. The comment in the script says what was done, and the codebook in step 10 says it again.
+
+You can also set a type when you read the file. Then the fix is in the first lines of the script:
+
+```{r}
+#| label: col-types
+#| eval: false
+stops_raw <- read_csv(
+  "mpls-stops.csv",
+  col_types = cols(policePrecinct = col_character())
+)
+```
+
+R4DS section 7.3, Controlling column types, covers this.
+
+### 4. Keep the rows the question is about
+
+The question is about traffic stops. Count the rows before and after the filter.
+
+```{r}
+#| label: filter-traffic
+traffic <- stops |>
+  filter(problem == "traffic")
+
+c(all_stops = nrow(stops), traffic_stops = nrow(traffic))
+```
+
+Now look at the outcome in the rows that are left:
+
+```{r}
+#| label: outcome-by-record-type
+traffic |>
+  count(record_type, outcome_missing = is.na(vehicle_search))
+```
+
+```{r}
+#| label: filter-values
+#| include: false
+n_traffic <- nrow(traffic)
+n_other <- sum(traffic$record_type == "other")
+n_mdc <- sum(traffic$record_type == "MDC")
+stopifnot(
+  all(is.na(traffic$vehicle_search[traffic$record_type == "other"])),
+  !anyNA(traffic$vehicle_search[traffic$record_type == "MDC"]),
+  setequal(traffic$record_type, c("MDC", "other"))
+)
+```
+
+**Reading it:** `r big(n_traffic)` of the `r big(n_raw)` stops are traffic stops. The outcome is missing for `r big(n_other)` of them, and every one of those is a record of type `other`. The documentation says a record of type `MDC` was entered on an in-vehicle computer, a record of type `other` was submitted by an officer who was not in a vehicle, and several variables were recorded only in a vehicle. It does not name those variables. The table shows that the vehicle search is one of them: it is missing on every `other` record and on no `MDC` record. You found the same pattern for race in the missing-data homework. The inference is that these stops have no value because of how they were recorded.
+
+A regression drops every row that has no outcome. Make that a line of the script, with a count:
+
+```{r}
+#| label: filter-mdc
+traffic_mdc <- traffic |>
+  filter(record_type == "MDC")
+
+nrow(traffic_mdc)
+```
+
+**Reading it:** `r big(n_mdc)` traffic stops are left, `r pct(n_mdc / n_traffic, 0)` percent of the traffic stops in the file. From here on the file describes traffic stops recorded on an in-vehicle computer, and every table and sentence in a write-up has to say so. The file cannot show whether vehicle searches were as common in the other `r big(n_other)`.
+
+### 5. Check the key before the join
+
+The two tables are joined by `neighborhood`. That column is the **key**. Each stop should get the values of one neighborhood, so each name can appear only once in the neighborhood table. Check that before you join, and check that no key is missing.
+
+```{r}
+#| label: join-column-check
+hoods <- hoods_raw |>
+  select(neighborhood, population, median_income, pct_black, pct_white, pct_foreign_born, pct_college)
+
+hoods |>
+  count(neighborhood) |>
+  filter(n > 1)
+
+sum(is.na(hoods$neighborhood))
+```
+
+**Reading it:** no name appears twice and none is missing. The key is unique, and the join in step 6 can go ahead. The `select()` leaves out the three columns of stop counts, which were counted from the stop file itself.
+
+Here is a key from the same data that fails the check. Suppose you want the precinct of each neighborhood as a column of the neighborhood table. The stop file has both columns, so the direct way is to take every pair that occurs in it:
+
+```{r}
+#| label: lookup-pairs
+precinct_lookup <- stops |>
+  distinct(neighborhood, precinct)
+
+precinct_lookup |>
+  count(neighborhood) |>
+  filter(n > 1)
+```
+
+Five neighborhoods appear twice. Join the lookup table anyway and count the rows:
+
+```{r}
+#| label: lookup-join
+hoods_with_precinct <- hoods |>
+  left_join(precinct_lookup, by = "neighborhood")
+
+c(before = nrow(hoods), after = nrow(hoods_with_precinct))
+```
+
+```{r}
+#| label: lookup-values
+#| include: false
+twice <- precinct_lookup |> count(neighborhood) |> filter(n > 1)
+two_precincts <- stops |>
+  count(neighborhood, precinct, name = "stops") |>
+  group_by(neighborhood) |>
+  filter(n() > 1)
+minor <- two_precincts |> summarize(fewer = min(stops), more = max(stops))
+quiet <- tryCatch(
+  {left_join(hoods, precinct_lookup, by = "neighborhood"); TRUE},
+  warning = function(w) FALSE, error = function(e) FALSE
+)
+strict <- tryCatch(
+  {left_join(hoods, precinct_lookup, by = "neighborhood", relationship = "many-to-one"); "no error"},
+  error = function(e) conditionMessage(e)
+)
+stopifnot(
+  nrow(twice) == 5, all(twice$n == 2), all(twice$neighborhood %in% hoods$neighborhood),
+  nrow(hoods_with_precinct) == nrow(hoods) + nrow(twice),
+  quiet, str_detect(strict, "must match at most 1 row"),
+  all(minor$more > 5 * minor$fewer)
+)
+```
+
+**Reading it:** the neighborhood table went in with `r nrow(hoods)` rows and came out with `r nrow(hoods_with_precinct)`. Each of the `r nrow(twice)` neighborhoods is now in the table twice, and any count or sum over the table counts it twice. R gave no error and no warning. The only sign is the number of rows.
+
+Look at why before deciding what to do:
+
+```{r}
+#| label: lookup-why
+stops |>
+  count(neighborhood, precinct, name = "stops") |>
+  group_by(neighborhood) |>
+  filter(n() > 1)
+```
+
+**Reading it:** in each of the five, most stops carry one precinct and a few carry another, from `r min(minor$fewer)` to `r max(minor$fewer)` stops. The documentation does not say whether a precinct line crosses these neighborhoods or whether those records carry the wrong precinct. A table with one precinct for each neighborhood would need a rule, such as the precinct with the most stops, and the rule would be a decision that goes in the script and in the codebook. The analysis file in this example does not need the lookup table, because every stop already has its own precinct.
+
+### 6. Join, and count the rows before and after
+
+```{r}
+#| label: join
+joined <- traffic_mdc |>
+  left_join(hoods, by = "neighborhood", relationship = "many-to-one")
+
+c(before = nrow(traffic_mdc), after = nrow(joined))
+stopifnot(nrow(joined) == nrow(traffic_mdc))
+```
+
+**Reading it:** `r big(nrow(traffic_mdc))` rows before and `r big(nrow(joined))` after. Three parts of this chunk matter for the row count:
+
+- `left_join()` keeps every row of the table on the left, whether or not it finds a match. `inner_join()` drops the rows with no match and does not say how many.
+- `relationship = "many-to-one"` says that many stops may share one neighborhood and that no stop may match two. With it, the join of step 5 that added rows stops with an error.
+- `stopifnot()` stops the script with an error when the condition inside it is false. A check written this way runs every time the script runs.
+
+### 7. List what did not match
+
+A left join keeps the rows that found no match and fills the new columns with `NA`. `anti_join()` returns those rows: the rows of the first table with no match in the second.
+
+```{r}
+#| label: anti-join
+no_match <- traffic_mdc |>
+  anti_join(hoods, by = "neighborhood")
+
+no_match |>
+  count(neighborhood, precinct)
+```
+
+Run it in the other direction too. It lists the neighborhoods that have no stop in the file:
+
+```{r}
+#| label: anti-join-reverse
+hoods |>
+  anti_join(traffic_mdc, by = "neighborhood")
+```
+
+```{r}
+#| label: anti-join-values
+#| include: false
+n_no_match <- nrow(no_match)
+nm <- no_match |> count(neighborhood, sort = TRUE)
+rank_all <- traffic_mdc |> count(neighborhood, sort = TRUE) |> mutate(rank = row_number())
+n_hoods_stops <- n_distinct(stops_raw$neighborhood)
+similar <- str_subset(hoods$neighborhood, "Near|North|Camden|Humboldt")
+stopifnot(
+  nrow(nm) == 3, nm$neighborhood[1] == "Near - North",
+  all(no_match$precinct == "4"),
+  rank_all$rank[rank_all$neighborhood == "Near - North"] == 2,
+  nrow(anti_join(hoods, traffic_mdc, by = "neighborhood")) == 0,
+  n_hoods_stops == 87, nrow(hoods) == 84, doc_levels == 84,
+  n_distinct(traffic_mdc$neighborhood) == n_hoods_stops,
+  !any(c("Near - North", "Near North", "Camden Industrial", "Humboldt Industrial Area") %in% hoods$neighborhood),
+  "Webber - Camden" %in% hoods$neighborhood, "Webber - Camden" %in% traffic_mdc$neighborhood,
+  "Mid - City Industrial" %in% hoods$neighborhood
+)
+```
+
+**Reading it:** `r big(n_no_match)` traffic stops, in `r nrow(nm)` neighborhoods, have no row in the neighborhood file. All of them are in precinct 4. In the other direction nothing comes back: every neighborhood in the neighborhood file has stops.
+
+The first thing to rule out is spelling. A name written two ways in the two files looks exactly like this. Search the neighborhood file for anything close:
+
+```{r}
+#| label: spelling
+str_subset(hoods$neighborhood, "Near|North|Camden|Humboldt")
+```
+
+**Reading it:** none of the `r length(similar)` names that come back is one of the three. `Webber - Camden` is a different neighborhood, and it is in both files. The three are absent from the neighborhood file, not misspelled in it.
+
+The documentation of the stop file says that demographics are available for 84 of the city's 87 neighborhoods and that the remaining 3 "presumably have no housing". That is the documentation's guess. It gives no source for it, and the stop file cannot check it. What the stop file does show is that `Near - North` had more of these traffic stops than all but one of the `r n_hoods_stops` neighborhoods. The same documentation also says the neighborhood column has `r doc_levels` names, and the file has `r n_hoods_stops`.
+
+The decision in this example: keep the `r big(n_no_match)` stops in the file, with the neighborhood measures missing. Any model that uses a neighborhood measure will drop them. A write-up has to say that such a model describes `r nrow(hoods)` of the `r n_hoods_stops` neighborhoods and leaves out `Near - North`. Before the final analysis, the first thing to find out is whether figures for that neighborhood exist at the source.
+
+### 8. Audit what is missing
+
+Keep the variables the analysis will use, in a sensible order, and count the missing values in each. `miss_var_summary()` and `miss_case_table()` are the naniar functions from the missing-data lab.
+
+```{r}
+#| label: analysis-file
+analysis <- joined |>
+  select(
+    stop_id, stop_time, hour, vehicle_search, race, gender, precinct, neighborhood,
+    population, median_income, pct_black, pct_white, pct_foreign_born, pct_college
+  )
+
+miss_var_summary(analysis)
+miss_case_table(analysis)
+```
+
+```{r}
+#| label: audit-values
+#| include: false
+n_analysis <- nrow(analysis)
+n_complete <- sum(complete.cases(analysis))
+n_race_na <- sum(is.na(analysis$race))
+n_gender_na <- sum(is.na(analysis$gender))
+raw_rows <- stops_raw[match(analysis$stop_id, stops_raw$idNum), ]
+n_gender_unknown <- sum(raw_rows$gender == "Unknown", na.rm = TRUE)
+n_gender_blank <- sum(is.na(raw_rows$gender))
+hood_cols <- c("population", "median_income", "pct_black", "pct_white", "pct_foreign_born", "pct_college")
+stopifnot(
+  all(map_int(analysis[hood_cols], \(x) sum(is.na(x))) == n_no_match),
+  all(raw_rows$race[is.na(analysis$race)] == "Unknown"),
+  n_gender_unknown + n_gender_blank == n_gender_na, n_gender_blank > 0,
+  !anyNA(analysis[c("stop_id", "stop_time", "hour", "vehicle_search", "precinct", "neighborhood")])
+)
+```
+
+**Reading it:** values are missing for three reasons.
+
+- **No row in the neighborhood file.** The six neighborhood measures are missing for the same `r big(n_no_match)` stops, the ones from step 7.
+- **Race recorded as `Unknown`.** `r n_race_na` stops, set to missing in step 3.
+- **Gender recorded as `Unknown`, or blank.** `r n_gender_na` stops: `r n_gender_unknown` recorded as `Unknown` and `r n_gender_blank` that were blank in the file as received. The documentation does not say why those `r n_gender_blank` are blank.
+
+`miss_case_table()` counts the stops by how many values each is missing. `r big(n_complete)` of the `r big(n_analysis)` stops are complete on every variable, which is `r pct(n_complete / n_analysis)` percent. A model that used every variable would drop the other `r big(n_analysis - n_complete)`.
+
+Next, where the missing values are. `gg_miss_fct()` shows the percent missing on every variable within each level of one variable, here the precinct:
+
+```{r}
+#| label: missing-by-precinct
+#| fig-height: 4.5
+gg_miss_fct(analysis, fct = precinct)
+```
+
+Then compare the stops that are missing a value with the stops that are not, on the outcome:
+
+```{r}
+#| label: audit-who
+analysis |>
+  group_by(precinct) |>
+  summarize(
+    stops = n(),
+    no_neighborhood_row = mean(is.na(median_income)),
+    race_missing = mean(is.na(race)),
+    vehicle_search = mean(vehicle_search)
+  )
+
+analysis |>
+  group_by(no_neighborhood_row = is.na(median_income)) |>
+  summarize(stops = n(), vehicle_search = mean(vehicle_search))
+
+analysis |>
+  group_by(race_missing = is.na(race)) |>
+  summarize(stops = n(), vehicle_search = mean(vehicle_search), gender_missing = mean(is.na(gender)))
+```
+
+```{r}
+#| label: audit-who-values
+#| include: false
+by_precinct <- analysis |>
+  group_by(precinct) |>
+  summarize(
+    stops = n(), no_row = mean(is.na(median_income)),
+    race_missing = mean(is.na(race)), gender_missing = mean(is.na(gender)),
+    search = mean(vehicle_search)
+  )
+p4 <- filter(by_precinct, precinct == "4")
+by_row <- analysis |> group_by(no_row = is.na(median_income)) |> summarize(search = mean(vehicle_search))
+by_race <- analysis |>
+  group_by(race_missing = is.na(race)) |>
+  summarize(search = mean(vehicle_search), gender_missing = mean(is.na(gender)))
+search_all <- mean(analysis$vehicle_search)
+search_matched <- by_row$search[!by_row$no_row]
+search_p4_matched <- mean(analysis$vehicle_search[analysis$precinct == "4" & !is.na(analysis$median_income)])
+stopifnot(
+  all(by_precinct$no_row[by_precinct$precinct != "4"] == 0), p4$no_row > 0.15, p4$no_row < 0.25,
+  by_precinct$precinct[which.max(by_precinct$search)] == "4",
+  max(by_precinct$race_missing) < 0.05, max(by_precinct$gender_missing) < 0.05,
+  min(by_precinct$race_missing) > 0, min(by_precinct$gender_missing) > 0,
+  by_precinct$precinct[which.max(by_precinct$race_missing)] == "4",
+  by_precinct$precinct[which.max(by_precinct$gender_missing)] == "4",
+  by_row$search[by_row$no_row] > search_matched + 0.03,
+  by_row$search[by_row$no_row] < search_p4_matched,
+  by_race$search[by_race$race_missing] < 0.6 * by_race$search[!by_race$race_missing],
+  by_race$gender_missing[by_race$race_missing] > 0.4, by_race$gender_missing[!by_race$race_missing] < 0.01,
+  abs(search_all - search_matched) < 0.005
+)
+```
+
+**Reading it:**
+
+- **The figure.** Each column is a precinct and each row is a variable. A lighter color means that a larger share of the precinct's stops have no value. The six neighborhood measures are missing in precinct 4, for about a fifth of its stops, and in no other precinct. Race and gender are missing for less than 5 percent of the stops in every precinct, and more often in precinct 4 than in any other.
+
+- **The stops with no neighborhood row are not a random part of the file.** All of them are in precinct 4, where they are `r pct(p4$no_row)` percent of the traffic stops. No other precinct loses a stop. A vehicle was searched in `r pct(by_row$search[by_row$no_row])` percent of them, against `r pct(search_matched)` percent of the stops that matched. Those two groups differ in precinct as well as in neighborhood. Precinct 4 has the highest share of vehicle searches of the five precincts, `r pct(p4$search)` percent, and within precinct 4 the stops that matched have a share of `r pct(search_p4_matched)` percent. Dropping the stops with no neighborhood row moves the share for the whole file from `r pct(search_all)` to `r pct(search_matched)` percent. What it changes more is which places the file describes.
+- **The stops with no race recorded differ on the outcome.** A vehicle was searched in `r pct(by_race$search[by_race$race_missing])` percent of them, against `r pct(by_race$search[!by_race$race_missing])` percent of the rest, and `r pct(by_race$gender_missing[by_race$race_missing])` percent of them have no gender recorded either. The file cannot say why an officer recorded `Unknown`.
+
+Steps 4 and 12 of the [missing-data lab](missing-data.qmd) show the next check: a logistic regression of "the value is missing" on the outcome and the predictors, which asks whether missingness is related to the outcome among cases with the same predictors. That check belongs in the analysis. The audit here establishes how many values are missing, where they are, and what a missing value means in each column.
+
+### 9. Count the rows at each step, then save the file
+
+Put the row counts from every step in one table:
+
+```{r}
+#| label: row-counts
+row_counts <- tribble(
+  ~step,                                   ~rows,
+  "Stops in the file as received",         nrow(stops_raw),
+  "Traffic stops",                         nrow(traffic),
+  "Recorded on an in-vehicle computer",    nrow(traffic_mdc),
+  "In the analysis file",                  nrow(analysis),
+  "With a row in the neighborhood file",   sum(!is.na(analysis$median_income)),
+  "Complete on every variable",            sum(complete.cases(analysis))
+)
+
+row_counts
+```
+
+**Reading it:** this table is the start of the Data part of a methods section, which has to give the number of rows in the file, the number in the model, and what happened to the rest. For this file it would read:
+
+> The stop file holds `r big(n_raw)` stops, of which `r big(n_traffic)` were traffic stops. Whether a vehicle was searched was recorded only for the `r big(n_mdc)` traffic stops entered on an in-vehicle computer, and the analysis is limited to those. Neighborhood measures were not available for three neighborhoods, which account for `r big(n_no_match)` of these stops (`r pct(n_no_match / n_analysis)` percent), all in one precinct. Race was recorded as unknown for `r n_race_na` stops, and gender was unknown or blank for `r n_gender_na`. That leaves `r big(n_complete)` stops (`r pct(n_complete / n_analysis)` percent) with a value on every variable.
+
+Now save the file. This page writes to a temporary folder, because a course page should not write into the course's data folder:
+
+```{r}
+#| label: save
+out_dir <- tempdir()
+write_csv(analysis, file.path(out_dir, "stops-analysis.csv"))
+```
+
+In your project the line is shorter, and the file is written to your project folder:
+
+```{r}
+#| label: save-project
+#| eval: false
+write_csv(analysis, "analysis-file.csv")
+```
+
+Read the saved file back and compare the column types with the ones you built:
+
+```{r}
+#| label: read-back
+back <- read_csv(file.path(out_dir, "stops-analysis.csv"))
+
+tibble(
+  variable = names(analysis),
+  built = map_chr(analysis, \(x) class(x)[1]),
+  read_back = map_chr(back, \(x) class(x)[1])
+) |>
+  filter(built != read_back)
+```
+
+```{r}
+#| label: read-back-values
+#| include: false
+changed <- tibble(
+  variable = names(analysis),
+  built = map_chr(analysis, \(x) class(x)[1]),
+  read_back = map_chr(back, \(x) class(x)[1])
+) |>
+  filter(built != read_back)
+rds_file <- file.path(out_dir, "stops-analysis.rds")
+write_rds(analysis, rds_file)
+stopifnot(
+  setequal(changed$variable, c("hour", "precinct")),
+  is.numeric(back$precinct), is.integer(analysis$hour), is.double(back$hour),
+  all(back$hour == analysis$hour),
+  identical(read_rds(rds_file), analysis)
+)
+```
+
+**Reading it:** a CSV file holds text. It does not record types, so `read_csv()` guesses again, and `precinct` is a number again. `hour` is stored as a different kind of number, and none of its values changed. There are two ways to handle this.
+
+- **Keep one script.** Your final project is one script, so the model runs on `analysis` as it was built, further down the same script. The saved file is a copy for a reader. It is not something your own code reads.
+- **Save an `.rds` file as well.** `write_rds(analysis, "analysis-file.rds")` saves the object with its types, and `read_rds()` returns it unchanged. The format is specific to R.
+
+### 10. Build the codebook with code
+
+A codebook has one row for each variable in the analysis file. Part of it only you can write: what the variable is, its units, and where it came from. Type that part into the script with `tribble()`, which takes a table one row at a time.
+
+```{r}
+#| label: codebook-typed
+codebook <- tribble(
+  ~variable,          ~description,                                                                                         ~units,       ~source,
+  "stop_id",          "Identifier of the stop. No two stops share one.",                                                    "none",       "stop file, idNum",
+  "stop_time",        "Date and time of the stop, Minneapolis clock time. The file has no time zone and R labels it UTC.",  "date, time", "stop file, date",
+  "hour",             "Hour of the day of the stop.",                                                                       "hour",       "made from stop_time",
+  "vehicle_search",   "Was a vehicle searched? 1 is yes, 0 is no.",                                                         "1 or 0",     "stop file, vehicleSearch",
+  "race",             "The officer's determination of the person's race after the stop. Unknown was set to missing.",       "categories", "stop file, race",
+  "gender",           "Gender of the person stopped. Unknown was set to missing.",                                          "categories", "stop file, gender",
+  "precinct",         "Police precinct number, kept as text because it is a label.",                                        "categories", "stop file, policePrecinct",
+  "neighborhood",     "Neighborhood where the stop happened. The key for the join.",                                        "names",      "stop file, neighborhood",
+  "population",       "Total population of the neighborhood. Missing where the neighborhood file has no row.",              "people",     "neighborhood file",
+  "median_income",    "Estimated median household income of the neighborhood. Missing for the same stops.",                 "dollars",    "neighborhood file",
+  "pct_black",        "Residents of the neighborhood estimated to be Black. Missing for the same stops.",                   "percent",    "neighborhood file",
+  "pct_white",        "Residents of the neighborhood estimated to be White. Missing for the same stops.",                   "percent",    "neighborhood file",
+  "pct_foreign_born", "Residents of the neighborhood estimated to be foreign born. Missing for the same stops.",            "percent",    "neighborhood file",
+  "pct_college",      "Residents of the neighborhood estimated to have a college degree. Missing for the same stops.",      "percent",    "neighborhood file"
+)
+```
+
+The rest can be computed, and a computed column cannot go out of date: the type of each variable, the values it takes, and how many are missing. `describe_values()` is a short function written for this page. It gives the range of a number or a date, lists the categories when there are few, and counts them when there are many.
+
+```{r}
+#| label: codebook-computed
+describe_values <- function(x) {
+  if (is.numeric(x)) {
+    paste(min(x, na.rm = TRUE), "to", max(x, na.rm = TRUE))
+  } else if (is.Date(x) || is.POSIXct(x)) {
+    paste(as_date(min(x, na.rm = TRUE)), "to", as_date(max(x, na.rm = TRUE)))
+  } else if (n_distinct(x, na.rm = TRUE) <= 8) {
+    paste(sort(unique(x)), collapse = ", ")
+  } else {
+    paste(n_distinct(x, na.rm = TRUE), "different values")
+  }
+}
+
+computed <- tibble(
+  variable = names(analysis),
+  type = map_chr(analysis, \(x) class(x)[1]),
+  values = map_chr(analysis, describe_values),
+  n_missing = map_int(analysis, \(x) sum(is.na(x)))
+)
+
+codebook <- codebook |>
+  left_join(computed, by = "variable", relationship = "one-to-one")
+
+stopifnot(
+  setequal(codebook$variable, names(analysis)),
+  !anyNA(codebook)
+)
+
+knitr::kable(codebook)
+```
+
+```{r}
+#| label: codebook-values
+#| include: false
+# The typed descriptions above make these claims about the file.
+stopifnot(
+  n_distinct(analysis$stop_id) == nrow(analysis),
+  all(analysis$vehicle_search %in% c(0, 1)),
+  all(analysis$hour %in% 0:23),
+  !"Unknown" %in% analysis$race, !"Unknown" %in% analysis$gender,
+  nrow(codebook) == ncol(analysis)
+)
+write_csv(codebook, file.path(out_dir, "stops-codebook.csv"))
+```
+
+**Reading it:** the codebook has `r nrow(codebook)` rows, one for each column of the analysis file. The `stopifnot()` stops the script if the analysis file has a variable the codebook does not describe, if the codebook describes a variable that is not in the file, or if any cell is empty. `knitr::kable()` prints the table on this page. In your own work, read the table with `View(codebook)` in the Console, and save it from the script:
+
+```{r}
+#| label: codebook-save
+#| eval: false
+write_csv(codebook, "codebook.csv")
+```
+
+Read the `values` column of your own codebook slowly. A range that runs to 999, a category spelled two ways, or a date in the wrong century shows up there.
+
+## Part 2: your own project
+
+Do the tasks in order, in your own script. Each task names the step of Part 1 that has the code. Write every answer as a comment under the code that produced it, and use numbers from your own output. A check that passes still goes in the script, with a comment that says it passed.
+
+### Set up the folder and the script
+
+**Time:** about `r mins("setup")` minutes.
+
+- **Make one folder for the project.** Put your data file or files in it, exactly as you received them. Keep a second copy of the originals somewhere else.
+- **Make it an RStudio project.** In RStudio, open the File menu and choose New Project, then Existing Directory. Choose your folder and click Create Project. RStudio puts a file that ends in `.Rproj` in the folder. From now on, start work by opening that file. R then works in your project folder, and `read_csv("your-file.csv")` finds the file with no path in front of it.
+- **Check where R is working.** Run `getwd()` and `list.files()` in the Console. The first names your project folder. The second lists your data file.
+- **Start a new script** named `checkpoint-3.R` and save it in the same folder. Begin it with the lines below. Copy the lines that read and clean your data from your Checkpoint 2 script into the sections where they belong. Tonight you add the checks.
+
+```{r}
+#| label: script-start
+#| eval: false
+# checkpoint-3.R
+# Your name. CRJU 816 final project, Checkpoint 3.
+# What this script does: builds the analysis file for (your question in one line).
+# Data: (what the file is, who collected it, where you got it, and the date you got it).
+# Files this script reads, all in the same folder as the script: (file names).
+# Files this script writes: analysis-file.csv and codebook.csv.
+
+library(tidyverse)
+library(naniar)
+
+# ---- 1. Import and count ----
+
+# ---- 2. Column types ----
+
+# ---- 3. Names and types ----
+
+# ---- 4. Rows ----
+
+# ---- 5. Keys and joins ----
+
+# ---- 6. Missing values ----
+
+# ---- 7. Analysis file and codebook ----
+
+# ---- Review of a classmate's script ----
+```
+
+If your script reads its data from a web address, download the file once, keep it in the folder, and read that copy. The file behind an address can change. If you already keep your data in a subfolder, that is fine. The path is then `"your-subfolder/your-file.csv"`, and whoever runs your script needs the same subfolder.
+
+### Task 1: import and count
+
+**Time:** about `r mins("t12")` minutes for Tasks 1 and 2 together. Part 1, step 1.
+
+Read each file as you received it into an object whose name ends in `_raw`. The function depends on the kind of file:
+
+| File | Function |
+|:-----|:---------|
+| `.csv` | `read_csv()` |
+| `.xlsx` or `.xls` | `read_excel()` from the readxl package |
+| `.dta` (Stata), `.sav` (SPSS), `.sas7bdat` (SAS) | `read_dta()`, `read_sav()`, `read_sas()` from the haven package |
+| `.rds` | `read_rds()` |
+| `.geojson` or a shapefile | `st_read()` from the sf package, as in the [mapping lab](mapping.qmd) |
+
+readxl and haven were installed with the tidyverse. `library(tidyverse)` does not load them, so add `library(readxl)` or `library(haven)` to the top of your script. For an Excel file, look at the sheet names first, then say which sheet to read, how many rows above the column names to skip, and which values mean missing:
+
+```{r}
+#| label: read-excel
+#| eval: false
+library(readxl)
+
+excel_sheets("your-file.xlsx")
+survey_raw <- read_excel("your-file.xlsx", sheet = "Sheet1", skip = 2, na = c("", "N/A"))
+```
+
+R4DS sections 20.2.3 to 20.2.6 cover reading Excel spreadsheets, reading worksheets, reading part of a sheet, and data types.
+
+Then print `dim()` of each object, and run the check from step 1 that one row is what you think it is.
+
+**In comments:**
+
+- where each file came from and the date you got it
+- the number of rows and columns in each file
+- what one row is, and the output that shows no unit appears twice. If a unit does appear twice, say what the repeated rows are.
+- whether your row count agrees with the documentation or the source. If you have no documentation, say so.
+
+### Task 2: column types
+
+Part 1, step 2.
+
+Run `glimpse()` on each raw object, and `problems()` on each one you read with `read_csv()`. Go down the columns you will use. Things to look for:
+
+- a number read as `<chr>`. A dollar sign, a percent sign, or a code such as `N/A` anywhere in the column makes the whole column text.
+- a date read as `<chr>`. `read_csv()` does this with a date written as 3/14/2025.
+- an identifier or a category read as `<dbl>`, such as a precinct, a tract, or a case number
+- a code for a missing value sitting in a number column, such as -99 or 999. R reads it as a real number.
+
+**In comments:** for each variable you will use, the type R gave it and the type it should have. List the ones that differ. If `problems()` returned rows, say how many and what they are.
+
+### Task 3: names and types
+
+**Time:** about `r mins("t34")` minutes for Tasks 3 and 4 together. Part 1, step 3.
+
+Make every fix in one pipeline that starts from the raw object and ends in a new object. Rename the columns you will use so that each name says what the variable is, in lowercase with underscores. Convert each column that had the wrong type. Turn every code that means missing into `NA`. Then check each recode against the raw column with `count()`, as in step 3.
+
+The functions for the common conversions, each used inside `mutate()`:
+
+| The column holds | You want | Function |
+|:-----|:-----|:-----|
+| text such as `$1,200` or `12%` | a number | `parse_number()` |
+| text such as `3/14/2025` | a date | `mdy()`. For the other orders, `dmy()` and `ymd()`. |
+| a number that is a label | text | `as.character()` |
+| a code that means missing, such as -99 | `NA` | `na_if()` |
+| text such as `Y` and `N` | 1 and 0 | `if_else()` |
+
+A column name with a space in it goes inside backticks: ``rename(case_id = `Case No`)``.
+
+**In comments:**
+
+- each change, and why you made it
+- for each code that you set to `NA`, what the code was and how many rows it changed
+- the output of one recode check, and what it shows
+
+### Task 4: rows
+
+Part 1, step 4.
+
+Keep the rows your question is about. Print the number of rows before and after every `filter()`. Then count the missing values of your outcome in the rows that are left, and find out what the rows with no outcome have in common.
+
+**In comments:**
+
+- each filter, the number of rows it removed, and the reason
+- how many rows have no outcome, and what a missing outcome means in your data: not asked, not recorded, or asked and not answered
+- one sentence that says which cases your file now describes
+
+### Task 5: keys and joins
+
+**Time:** about `r mins("t5")` minutes. Part 1, steps 5 to 7.
+
+If your project joins two tables: name the key, check that it is unique in the table where it has to be, and check that it is never missing. Put the table whose key is unique on the right. Join with `left_join()` and `relationship = "many-to-one"`, or `"one-to-one"` if each row should match one row. Print the number of rows before and after, and put a `stopifnot()` on the row count. Run `anti_join()` in both directions and count what comes back. If rows did not match, look for a spelling difference before you decide anything.
+
+If your project has one file, there is no join. You already checked in Task 1 that no unit appears twice. Write one comment that says the project has one file, and use the time on Task 6.
+
+**In comments:**
+
+- the key, and the output that shows whether it is unique
+- the number of rows before and after the join
+- how many rows did not match in each direction, and what the unmatched rows have in common
+- what you decided to do with them, and what that means for which cases your results describe
+
+### Task 6: missing values
+
+**Time:** about `r mins("t6")` minutes. Part 1, step 8.
+
+Keep the variables your analysis will use with `select()`, and call the result `analysis`. Run `miss_var_summary()` and `miss_case_table()` on it. For each variable with missing values, find out what a missing value means. Use the documentation, and use `count()` against the raw column or against another variable, as steps 4 and 8 do. Then compare the rows that are missing a value with the rows that are not, on your outcome.
+
+In Checkpoint 1 you ran `miss_var_summary()` and reported the number of complete rows. This task asks for the reasons.
+
+**In comments:**
+
+- each variable with missing values, how many, and what a missing value means there
+- the number of rows in the file and the number that are complete on every variable
+- for the variable with the most missing values: how the rows that are missing it differ on the outcome from the rows that are not, with both numbers
+- what you plan to do about the missing values in your analysis, complete cases or multiple imputation, and one thing that plan assumes
+
+### Task 7: the analysis file and the codebook
+
+**Time:** about `r mins("t7")` minutes. Part 1, steps 9 and 10.
+
+Build the table of row counts from step 9, with one line for every step of your script that changed the number of rows. Save the analysis file with `write_csv()`. Build the codebook as in step 10: type the description, the units, and the source of each variable, compute the type, the values, and the number missing, and save it as `codebook.csv`. Copy `describe_values()` from step 10 into your script, and run `View(codebook)` in the Console to read the result. End the script with these two lines, so that whoever runs it sees the same numbers you do:
+
+```{r}
+#| label: script-end
+#| eval: false
+print(row_counts)
+print(dim(analysis))
+```
+
+**In comments:**
+
+- the row counts, as a sentence or two that could open the Data part of your methods section
+- the number of rows and columns of your analysis file. Your partner will compare this with what they get.
+- anything in the `values` column of your codebook that you did not expect
+
+### Task 8: run it from the top
+
+**Time:** about `r mins("t8")` minutes.
+
+A script that ran line by line during the evening may still fail from the top, because you ran lines out of order or made an object in the Console that the script never makes. Test it the way your partner will.
+
+- **Save the script.**
+- **Restart R.** Session menu, Restart R. The shortcut is Ctrl+Shift+F10 on Windows and Shift+Command+0 on a Mac.
+- **Look at the Environment pane.** If it still lists objects, clear it with the broom button.
+- **Source the script with echo.** The shortcut is Ctrl+Shift+Enter on Windows and Shift+Command+Return on a Mac. This runs the whole file in order and stops at the first error.
+
+Do not test a script by selecting all of its lines and running them. Run that way, R goes on after an error, and the error scrolls out of sight.
+
+If it stops, fix the first error and start again from the restart. When it runs to the end, check that `analysis-file.csv` and `codebook.csv` are in the folder.
+
+## Partner review
+
+**Time:** `r mins("review")` minutes, starting at about `r review_start`.
+
+Give your partner your whole project folder: the script, the data files, and the `.Rproj` file. Email it as a zip file, or pass it on a USB drive. Then each of you does this with the other's folder, on your own laptop:
+
+- **Open the project.** Put the folder on your laptop and open the `.Rproj` file in it. That starts a new R session in that folder. Check that the Environment pane is empty, and clear it if it is not.
+- **Source the script with echo,** as in Task 8. Do not fix anything, and do not run it line by line.
+- **Read the codebook,** every row. Run `View(codebook)` in the Console after the script has run, or open the `codebook.csv` it wrote.
+- **Write the review** as comments at the end of your own `checkpoint-3.R`, under the last header:
+
+```{r}
+#| label: review-template
+#| eval: false
+# ---- Review of a classmate's script ----
+# Script written by:
+# 1. Did it run from top to bottom on my laptop? (yes or no)
+# 2. If it did not: the line where it stopped, and the first error message, copied.
+# 3. Rows and columns of the analysis file on my laptop:
+#    Rows and columns the author reported in Task 7:
+#    Are they the same?
+# 4. One thing in the codebook that I could not follow, and what I would need to be told.
+```
+
+- **Show your partner the review.** They use it to fix the script before they submit.
+
+If the script stops because your laptop does not have a package it loads, install the package and source the script again. Say so in the review, because I will need the same package.
+
+If your partner's data cannot be handed over, because the file is too large or because it may not leave their laptop, do the review on their laptop. They restart R, clear the Environment pane, and source the script while you watch. Write the review from what you see, and say in it that the script was run on the author's laptop.
+
+When you get your own review back, fix what your partner found. If there is time, have them run the script again.
+
+## What to submit
+
+Submit Checkpoint 3 through Canvas by {{< var s.workshop.due >}}. You have until then to fix what your partner found. Submit two files:
+
+- **`checkpoint-3.R`:** the script that builds your analysis file from the data as you received it, with your answers to Tasks 1 to 7 as comments and your review of a classmate's script at the end
+- **`codebook.csv`:** the codebook your script wrote
+
+Like the other checkpoints, this one is graded on completion: the script runs, and every question has a written answer that uses numbers from your own output. See [Checkpoints](../project.qmd#checkpoints) on the Final Project page.
+
+We do not meet again until the presentations on {{< var s.presentations.date >}}. The written project is due before that, through Canvas by {{< var course.project_due >}}. The script you wrote tonight is the first section of your final script. The model, the table, and the figure go below it, in the same file.
+
+## Optional practice from R4DS
+
+From [*R for Data Science*](https://r4ds.hadley.nz/) Ch. 7 (Data import) and Ch. 20 (Spreadsheets), the reading for this session. These four exercises are **optional and not graded**. They practice what goes wrong first with a file you are handed: text that is not laid out the way `read_csv()` expects, column names that R does not accept as written, and a spreadsheet whose columns come in as the wrong type or with blanks to fill.
+
+The full text of each exercise is in the book. The numbers below are the section and the exercise within it.
+
+- **7.2.4**, exercise **5**: five short pieces of CSV text, each passed to `read_csv()`. For each one, say what is wrong with it and what happens when you run the code.
+- **7.2.4**, exercise **6**: a tibble named `annoying` whose columns are named `1` and `2`. In four parts, a to d: extract the variable `1`, plot `1` against `2`, make a column `3` that is `2` divided by `1`, and rename the columns `one`, `two`, and `three`.
+- **20.2.9**, exercise **1**: put a small survey table in an Excel file named `survey.xlsx`, then read it into R with `survey_id` as character and `n_pets` as numeric. The exercise offers a file to download. Type the table into a spreadsheet yourself instead, which the exercise allows.
+- **20.2.9**, exercise **2**: put a roster table in `roster.xlsx`, then read it into a data frame named `roster` in which `group` and `subgroup` are filled in on every row. Type this table yourself too.

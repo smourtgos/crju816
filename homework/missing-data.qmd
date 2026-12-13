@@ -1,0 +1,218 @@
+---
+title: "Homework: Missing Data and Imputation"
+subtitle: "CRJU 816 · due {{< var s.missing-data.due >}}"
+---
+
+**Instructions:** complete everything below in a single `.R` script. Your script must run from top to bottom when I run it. Write your answers to the questions as comments. Submit the `.R` file through **Canvas**.
+
+Most of the code is given. The work is in reading the output and writing clear sentences about it. In the [lab](../labs/missing-data.qmd) you deleted values yourself and knew the right answer. Here nothing is deleted by you. The values are missing for real, in two files, and part of the work is finding out why.
+
+## The data
+
+**Minneapolis police stops, 2017.** Nearly all stops made by the Minneapolis Police Department that year. One row is one stop. The file ships with R as `carData::MplsStops`.
+
+**General Social Survey, 2024.** The file from the lab, with a different question: "Do you favor or oppose the death penalty for persons convicted of murder?"
+
+Start your script with:
+
+```r
+library(tidyverse)
+library(broom)
+library(marginaleffects)
+library(mice)
+library(modelsummary)
+library(naniar)
+
+stops <- read_csv("https://smourtgos.github.io/crju816/data/mpls-stops.csv")
+gss <- read_csv("https://smourtgos.github.io/crju816/data/gss-2024.csv")
+```
+
+The variables in `stops` you will use:
+
+| Variable | Description |
+|:---------|:------------|
+| `date` | Date and time of the stop |
+| `problem` | `suspicious` for a suspicious vehicle or person stop, `traffic` for a traffic stop |
+| `MDC` | `MDC` if the record was entered on the computer in a squad car, `other` if it was submitted by an officer who was not in a vehicle (on foot, bicycle, or horseback) |
+| `citationIssued` | Was a citation issued? |
+| `personSearch`, `vehicleSearch` | Was the person searched? Was the vehicle searched? |
+| `race` | The officer's determination of the person's race after the stop |
+| `gender` | Gender of the person stopped |
+| `policePrecinct` | Police precinct number |
+
+Run `?carData::MplsStops` for the full documentation.
+
+## Part 1: Three situations
+
+No code in this part.
+
+**1.** In each situation a researcher fits a regression on the complete cases. **In comments,** for each one: say what missingness depends on, say whether you expect the complete-case coefficients to be biased and why, and say whether multiple imputation with every model variable in the imputation model would be expected to help. Two or three sentences each.
+
+- **a.** A survey of police officers. The model predicts a job satisfaction score from rank, years of service, and shift. Years of service is blank more often for officers on the night shift, and for no other reason.
+- **b.** A study of people released from prison. The outcome is the number of rearrests in three years, taken from state records, so it is known for everyone. One predictor is a substance use score from an interview six months after release. People who had already been rearrested by then were less likely to be interviewed.
+- **c.** A self-report survey of high school students. The outcome is the number of delinquent acts in the past year. Students who committed more acts were more likely to skip those questions.
+
+## Part 2: Audit a file
+
+**2.** Count the missing values, then look at who has them:
+
+```r
+miss_var_summary(stops)
+
+stops |> count(MDC, race_missing = is.na(race), search_missing = is.na(personSearch))
+```
+
+**In comments:** which variables have missing values, and how many? What do all the stops with a missing `race` have in common? Use the description of `MDC` in the table above to say why.
+
+**3.** `citationIssued` is missing far more often than the others. Look at the squad-car records by month:
+
+```r
+stops |>
+  filter(MDC == "MDC") |>
+  mutate(month = month(date)) |>
+  group_by(month) |>
+  summarize(stops = n(), citation_missing = mean(is.na(citationIssued)))
+```
+
+**In comments:** describe the pattern. The documentation does not explain it. What is the most likely explanation? If you wanted the share of stops that ended in a citation, which stops could you use, and what would you have to tell the reader about the rest of the year?
+
+**4.** A missing value is not always `NA`:
+
+```r
+stops |> filter(MDC == "MDC") |> count(race)
+
+stops |>
+  filter(MDC == "MDC") |>
+  group_by(race_unknown = race == "Unknown") |>
+  summarize(
+    stops = n(),
+    suspicious = mean(problem == "suspicious"),
+    person_searched = mean(personSearch == "YES"),
+    gender_unknown = mean(gender == "Unknown", na.rm = TRUE)
+  )
+```
+
+**In comments:** how many squad-car stops have a race of `Unknown`? How do those stops differ from the rest? Give one reason `Unknown` in this file may not mean "the person had a race and the officer did not write it down".
+
+**5.** An analyst wants to compare search rates by race for **all** stops in 2017, and proposes multiple imputation for every stop without a race. **In comments,** give two reasons it would not work here the way it did in the lab. Use your answers to questions 2 and 4, and run this line for one more piece of evidence:
+
+```r
+stops |>
+  group_by(MDC) |>
+  summarize(stops = n(), suspicious = mean(problem == "suspicious"), precinct_1 = mean(policePrecinct == 1))
+```
+
+Then say which stops a comparison of search rates by race can describe, and how many stops that leaves out.
+
+## Part 3: Real nonresponse
+
+**6.** Find out what a missing value on `cappun` means:
+
+```r
+gss |> count(ballot, answered = !is.na(cappun))
+```
+
+**In comments:** which ballot was not asked this question? How many respondents were asked and have no answer? The GSS codebook shows that about two thirds of them said "don't know". Is a "don't know" on this question the same kind of missing value as a blank on family income? Say why or why not in one or two sentences.
+
+**7.** Build the analysis file. `polviews` is the respondent's political views, from 1 (extremely liberal) to 7 (extremely conservative).
+
+```r
+dp <- gss |>
+  filter(!is.na(cappun)) |>
+  transmute(
+    favor = if_else(cappun == "favor", 1, 0),
+    male = if_else(sex == "male", 1, 0),
+    age10 = age / 10,
+    educ,
+    income = coninc / 10000,
+    polviews
+  )
+
+miss_var_summary(dp)
+miss_case_table(dp)
+```
+
+**In comments:** how many respondents are in `dp`? How many have no missing values? What percent would a complete-case analysis drop, and which variable accounts for most of it?
+
+**8.** Compare the respondents who are missing something with those who are not, and check whether income nonresponse is related to the outcome:
+
+```r
+dp |>
+  group_by(incomplete = !complete.cases(dp)) |>
+  summarize(
+    n = n(),
+    favor = mean(favor),
+    male = mean(male, na.rm = TRUE),
+    educ = mean(educ, na.rm = TRUE),
+    polviews = mean(polviews, na.rm = TRUE)
+  )
+
+glm(is.na(income) ~ favor + male + age10 + educ, family = binomial, data = dp) |>
+  tidy()
+```
+
+**In comments:** how do the incomplete respondents differ from the complete ones? In the logistic regression, is income nonresponse related to `favor` once sex, age, and schooling are held constant? What does that lead you to expect when you compare complete cases with multiple imputation? What can this check not tell you?
+
+**9.** Fit the model both ways:
+
+```r
+cc <- glm(favor ~ male + age10 + educ + income + polviews, family = binomial, data = dp)
+
+imp <- mice(dp, m = 20, seed = 816, printFlag = FALSE)
+fit <- with(imp, glm(favor ~ male + age10 + educ + income + polviews, family = binomial))
+pooled <- pool(fit)
+
+tidy(cc)
+summary(pooled)
+```
+
+**In comments:**
+
+- How many respondents are in each analysis?
+- Which coefficient changed most, measured in standard errors of the complete-case estimate? Did any coefficient change sign?
+- What happened to the standard errors?
+- Compare the p-values for `age10` in the two analyses. One is just below 0.05 and the other is at or just above it. Is that a different finding? Explain in two sentences.
+
+## Part 4: Present it
+
+**10.** Make one table and one figure.
+
+The table: both models with `modelsummary()`. Show odds ratios (`exponentiate = TRUE`), give the predictors labels a reader could understand, show the number of respondents, and add a note that names the outcome and says the table shows odds ratios.
+
+The figure: the predicted probability of favoring the death penalty at each value of `polviews`, from both analyses.
+
+```r
+p_cc <- avg_predictions(cc, variables = list(polviews = 1:7))
+p_mi <- avg_predictions(fit, variables = list(polviews = 1:7))
+
+bind_rows(
+  as_tibble(p_cc) |> mutate(analysis = "Complete cases"),
+  as_tibble(p_mi) |> mutate(analysis = "Multiple imputation")
+) |>
+  ggplot(aes(x = polviews, y = estimate, ymin = conf.low, ymax = conf.high, color = analysis)) +
+  geom_pointrange(position = position_dodge(width = 0.3)) +
+  scale_x_continuous(breaks = 1:7)
+```
+
+`avg_predictions()` accepts the fitted models from `with()` and pools them for you. Add axis labels a reader could understand.
+
+**11. In comments,** write two versions of what this analysis shows about political views and support for the death penalty:
+
+- three or four sentences for the methods and results sections of a journal article. Include the missing-data statement: how much was missing, what it was related to, what you did, and whether the complete-case results differ.
+- two or three sentences for a staff member of a state legislative committee who has never taken a statistics course. Use predicted percentages from question 10, not odds ratios.
+
+Each version has to say what the data show and what they cannot show.
+
+## R4DS Exercises (required)
+
+From [*R for Data Science*](https://r4ds.hadley.nz/) Ch. 10 and 19. Read the chapters first. Work these in the **same `.R` script**, under a `# ---- R4DS ----` header. They are graded on effort. You need one more package loaded: `nycflights13`.
+
+The full text of each exercise is in the book. The numbers below are the section and the exercise within it.
+
+- **10.4.1**, exercise **1**: what happens to missing values in a histogram, and in a bar chart? Why the difference?
+- **10.4.1**, exercise **3**: recreate the frequency plot of scheduled departure time colored by whether the flight was cancelled. Then facet by `cancelled` and try different values of the `scales` argument.
+- **19.3.4**, exercise **2**: `top_dest` holds the ten most popular destinations. Find all the flights to those destinations.
+- **19.3.4**, exercise **3**: does every departing flight have weather data for that hour? After you answer the book's question, add one comment: if you joined the weather columns onto `flights`, what would the unmatched flights have in those columns, and are the unmatched flights a random subset of all flights?
+- **19.3.4**, exercise **4**: what do the tail numbers with no matching record in `planes` have in common? Add one comment: which idea from this week does your answer show?
+
+Chapters 10 and 19 have more exercises than these. You do not have to do the others.

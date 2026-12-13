@@ -1,0 +1,402 @@
+---
+title: "Multiple Linear Regression"
+subtitle: "CRJU 816 · {{< var s.regression.label >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(broom)
+library(car)
+library(lmtest)
+library(marginaleffects)
+library(modelsummary)
+library(sandwich)
+source(here::here("R/setup.R"))
+theme_set(theme_minimal(base_size = 18))
+set.seed(816)
+
+areas <- read_csv(here::here("data/chicago-areas.csv"), show_col_types = FALSE) |>
+  mutate(income_10k = median_income / 10000)
+
+m1 <- lm(violent_rate ~ income_10k, data = areas)
+m2 <- lm(violent_rate ~ income_10k + pct_vacant, data = areas)
+m3 <- lm(violent_rate ~ income_10k + pct_vacant + pct_renter, data = areas)
+m4 <- lm(violent_rate ~ income_10k * pct_vacant + pct_renter, data = areas)
+m5 <- lm(log(violent_rate) ~ income_10k + pct_vacant + pct_renter, data = areas)
+m3_drop <- update(m3, data = filter(areas, community != "Fuller Park"))
+
+b <- function(model, term, digits = 1) round(coef(model)[[term]], digits)
+s4 <- slopes(m4, variables = "pct_vacant", newdata = datagrid(income_10k = c(4, 7, 10)))
+ci3 <- confint(m3)
+robust3 <- coeftest(m3, vcov = vcovHC(m3, type = "HC3"))
+
+term_labels <- c(
+  "(Intercept)" = "Intercept",
+  "income_10k" = "Median household income ($10,000s)",
+  "pct_vacant" = "Vacant housing units (%)",
+  "pct_renter" = "Renter households (%)",
+  "income_10k:pct_vacant" = "Income x vacant housing"
+)
+
+# One table style for the whole deck: modelsummary() with readable labels
+show_models <- function(models, ...) {
+  modelsummary(
+    models,
+    coef_rename = term_labels,
+    gof_map = list(
+      list(raw = "nobs", clean = "Areas", fmt = 0),
+      list(raw = "r.squared", clean = "R-squared", fmt = 2)
+    ),
+    fmt = 2,
+    ...
+  )
+}
+```
+
+## Today
+
+**Topic:** multiple linear regression
+
+- What a coefficient means when other predictors are in the model
+- Interactions
+- Transformations
+- Checking a model
+- Presenting results
+
+**Goal:** read a regression table, write the code that produces it, and say what it shows.
+
+## How Today Works
+
+:::: columns
+::: {.column width="50%"}
+**Lecture**
+
+Concepts, with output from one dataset: violent crime in Chicago's 77 community areas in 2025.
+:::
+
+::: {.column width="50%"}
+**Lab**
+
+You write the code. Same areas, and then a different outcome on your own.
+:::
+::::
+
+Every step I show is written out in the [lab](../labs/regression.qmd). You do not need to copy code from the slides.
+
+## Where We End Up: a Table {.smaller}
+
+```{r}
+#| label: finished-table
+#| echo: false
+show_models(list("(1)" = m1, "(2)" = m2, "(3)" = m3))
+```
+
+Outcome: violent crimes per 1,000 residents. Standard errors in parentheses.
+
+By the end of today you can produce this table and read every number in it.
+
+## Where We End Up: a Figure
+
+```{r}
+#| label: finished-figure
+#| echo: false
+#| fig-height: 5
+#| fig-width: 10
+plot_predictions(m4, condition = list("pct_vacant", "income_10k" = c(4, 7, 10))) +
+  labs(
+    x = "Vacant housing units (%)", y = "Predicted violent crimes per 1,000",
+    color = "Median income\n($10,000s)", fill = "Median income\n($10,000s)"
+  )
+```
+
+# The Model {background-color="#73000A"}
+
+## The Model
+
+$$y_i = \beta_0 + \beta_1 x_{1i} + \beta_2 x_{2i} + \dots + \beta_k x_{ki} + \varepsilon_i$$
+
+- $y_i$ is the outcome for case $i$
+- $\beta_1$ is the difference in average $y$ between cases that are one unit apart on $x_1$ and equal on every other $x$
+- $\varepsilon_i$ is everything the model leaves out
+
+**Today:** a case is a community area ($n = 77$). $y$ is violent crimes per 1,000 residents.
+
+## One Predictor
+
+```{r}
+#| label: one-predictor
+m1 <- lm(violent_rate ~ income_10k, data = areas)
+tidy(m1, conf.int = TRUE)
+```
+
+## Reading One Coefficient
+
+> An area with \$10,000 more in median household income has, on average, `r abs(b(m1, "income_10k"))` fewer violent crimes per 1,000 residents.
+
+Every sentence about a coefficient needs three things:
+
+1. **The comparison:** which cases, and how far apart on $x$
+2. **The units** of the outcome
+3. **"On average":** the model describes a pattern, not each case
+
+## Add Two Predictors {.smaller}
+
+```{r}
+#| label: three-models
+#| echo: false
+show_models(list("(1)" = m1, "(2)" = m2, "(3)" = m3))
+```
+
+The income coefficient goes from `r b(m1, "income_10k", 2)` to `r b(m3, "income_10k", 2)`.
+
+## Why the Coefficient Changed
+
+Lower-income areas also have more vacant housing ($r$ = `r round(cor(areas$income_10k, areas$pct_vacant), 2)`).
+
+- **Model 1** compares areas that differ in income, and in everything that goes with income
+- **Model 3** compares areas that differ in income and have the same vacancy and renter shares
+
+Neither model is wrong. They answer different questions.
+
+## What "Holding Constant" Means
+
+```{r}
+#| label: added-variable
+#| echo: false
+#| fig-height: 4.6
+#| fig-width: 10
+tibble(
+  income_left = resid(lm(income_10k ~ pct_vacant + pct_renter, data = areas)),
+  violence_left = resid(lm(violent_rate ~ pct_vacant + pct_renter, data = areas))
+) |>
+  ggplot(aes(income_left, violence_left)) +
+  geom_point(size = 2.5) +
+  geom_smooth(method = "lm", se = FALSE, color = crju_colors[["garnet"]]) +
+  labs(
+    x = "Income not predicted by vacancy and renters",
+    y = "Violence not predicted\nby vacancy and renters"
+  )
+```
+
+The slope of this line is `r b(m3, "income_10k", 2)`, the income coefficient in Model 3.
+
+## What Controls Cannot Do
+
+- They adjust only for variables in the data. Unmeasured differences between areas remain.
+- A coefficient is a difference **between areas**. It is not what would happen if one area's income changed.
+- Areas are not people. A pattern across areas does not describe the individuals who live in them.
+
+# Interactions {background-color="#1B2A4A"}
+
+## An Interaction
+
+$$y_i = \beta_0 + \beta_1 x_{1i} + \beta_2 x_{2i} + \beta_3 x_{1i} x_{2i} + \varepsilon_i$$
+
+Collect the terms that contain $x_2$:
+
+$$\text{slope of } x_2 = \beta_2 + \beta_3 x_{1i}$$
+
+The slope of $x_2$ is no longer one number. It depends on $x_1$.
+
+## Vacancy and Income
+
+```{r}
+#| label: interaction-fit
+m4 <- lm(violent_rate ~ income_10k * pct_vacant + pct_renter, data = areas)
+tidy(m4)
+```
+
+## Reading an Interaction Table
+
+- **`pct_vacant`** (`r b(m4, "pct_vacant", 2)`) is the vacancy slope where income is zero. No such area exists.
+- **`income_10k:pct_vacant`** (`r b(m4, "income_10k:pct_vacant", 2)`) is how much the vacancy slope changes for each additional \$10,000 of income.
+- Do not interpret either row alone. Compute the slope at incomes that occur in the data.
+
+## The Vacancy Slope at Three Incomes
+
+```{r}
+#| label: interaction-slopes
+#| echo: false
+s4 |>
+  as_tibble() |>
+  transmute(
+    `Median income` = c("$40,000", "$70,000", "$100,000"),
+    `Vacancy slope` = round(estimate, 2),
+    `95% CI low` = round(conf.low, 2),
+    `95% CI high` = round(conf.high, 2)
+  ) |>
+  knitr::kable(align = "lccc")
+```
+
+Vacant housing is more strongly related to violence in lower-income areas. At \$100,000 the interval includes zero.
+
+# Transformations {background-color="#73000A"}
+
+## A Skewed Outcome
+
+```{r}
+#| label: skew
+#| echo: false
+#| fig-height: 4.8
+#| fig-width: 10
+areas |>
+  transmute(`Violent crime rate` = violent_rate, `Log of violent crime rate` = log(violent_rate)) |>
+  pivot_longer(everything()) |>
+  mutate(name = fct_rev(name)) |>
+  ggplot(aes(value)) +
+  geom_histogram(bins = 15, fill = crju_colors[["navy"]], color = "white") +
+  facet_wrap(~name, scales = "free_x") +
+  labs(x = NULL, y = "Community areas")
+```
+
+## A Log Outcome
+
+```{r}
+#| label: log-fit
+m5 <- lm(log(violent_rate) ~ income_10k + pct_vacant + pct_renter, data = areas)
+tidy(m5)
+```
+
+## Reading a Log Outcome
+
+A coefficient $b$ is now a proportional difference in $y$:
+
+$$\text{percent difference} = (e^{b} - 1) \times 100$$
+
+For income: $(e^{`r b(m5, "income_10k", 3)`} - 1) \times 100 =$ `r round((exp(coef(m5)[["income_10k"]]) - 1) * 100, 1)`
+
+> Holding vacancy and renter share constant, an area with \$10,000 more in median income has a violent crime rate about `r abs(round((exp(coef(m5)[["income_10k"]]) - 1) * 100))` percent lower.
+
+## Units
+
+- Rescale a predictor so one unit is a difference worth talking about: \$10,000, not \$1
+- Rescaling changes the coefficient and its standard error by the same factor. Nothing else changes.
+- Centering a predictor at its mean changes the intercept, and the lower-order rows of an interaction. The fit does not change.
+
+# Checking the Model {background-color="#1B2A4A"}
+
+## What the Model Assumes
+
+Most important first:
+
+1. **Validity.** The data measure what the question is about.
+2. **Representativeness.** The cases stand for the population of interest.
+3. **Additivity and linearity.**
+4. **Independent errors.**
+5. **Equal variance of errors.**
+6. **Normal errors.**
+
+The order is from Gelman, Hill, and Vehtari, Ch. 11. Software checks the last three. You have to check the first three.
+
+## Residuals Against Fitted Values
+
+```{r}
+#| label: resid-plot
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+augment(m3, data = areas) |>
+  ggplot(aes(.fitted, .resid)) +
+  geom_hline(yintercept = 0, linetype = 2) +
+  geom_point(size = 2.5) +
+  labs(x = "Fitted violent crime rate (Model 3)", y = "Residual")
+```
+
+Mostly above zero at the lowest fitted values, mostly below zero in the middle, and more spread out at higher values.
+
+## Unequal Variance {.smaller}
+
+The residuals are more spread out at higher fitted values (Breusch-Pagan test, $p$ = `r round(bptest(m3)$p.value, 3)`).
+
+Unequal variance does not bias the coefficients. It makes the usual standard errors unreliable.
+
+```{r}
+#| label: robust-compare
+#| echo: false
+show_models(
+  list("Usual standard errors" = m3, "Robust (HC3)" = m3),
+  vcov = list("classical", "HC3")
+)
+```
+
+## Influential Cases
+
+```{r}
+#| label: cooks
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+augment(m3, data = areas) |>
+  mutate(label = if_else(.cooksd > 0.1, community, "")) |>
+  ggplot(aes(.fitted, .cooksd)) +
+  geom_point(size = 2.5) +
+  geom_text(aes(label = label), hjust = 1.1, size = 6) +
+  labs(x = "Fitted violent crime rate (Model 3)", y = "Cook's distance")
+```
+
+Fuller Park has about `r format(round(areas$population[areas$community == "Fuller Park"]), big.mark = ",")` residents, one of the two smallest populations in the city. Without it, the vacancy coefficient is `r b(m3_drop, "pct_vacant", 2)`, not `r b(m3, "pct_vacant", 2)`.
+
+## Correlated Predictors
+
+```{r}
+#| label: vif
+vif(m3)
+```
+
+- The variance inflation factor is how much a coefficient's variance grows because that predictor is correlated with the others
+- Correlated predictors make standard errors larger. They do not bias coefficients.
+- Values this close to 1 are no concern
+
+# Presenting Results {background-color="#73000A"}
+
+## A Table
+
+A regression table needs:
+
+- The outcome and its units
+- Each estimate with a standard error or a confidence interval
+- Predictor labels a reader can understand, with units
+- The number of cases
+- A note saying what kind of standard errors were used
+
+In R, `modelsummary()` builds the table from the fitted models and can save it to Word. The lab shows how.
+
+## A Figure
+
+```{r}
+#| label: present-figure
+#| echo: false
+#| fig-height: 4.6
+#| fig-width: 10
+plot_predictions(m3, condition = "income_10k") +
+  labs(
+    x = "Median household income ($10,000s)",
+    y = "Predicted violent crimes per 1,000"
+  )
+```
+
+Model 3, with vacancy and renter share held at their means. The band is the 95% confidence interval.
+
+## The Same Result for Two Readers {.smaller}
+
+**For a journal:**
+
+> Holding vacancy and renter share constant, a \$10,000 difference in median household income was associated with `r abs(b(m3, "income_10k"))` fewer violent crimes per 1,000 residents (95% CI: `r abs(round(ci3["income_10k", 2], 1))` to `r abs(round(ci3["income_10k", 1], 1))` fewer).
+
+**For a police commander:**
+
+> Among Chicago neighborhoods with similar levels of vacant housing and renting, the higher-income ones have less violent crime: about `r abs(round(b(m3, "income_10k")))` fewer violent crimes per 1,000 residents for every \$10,000 in household income. This describes neighborhoods as they are now. It does not tell us what would happen if a neighborhood's income changed.
+
+## What These Results Do Not Support
+
+- "Raising income reduces violence." The model compares areas. It does not change them.
+- "Low-income people commit more violent crime." The cases are areas, not people.
+- "Vacancy is unrelated to violence in high-income areas." An interval that includes zero is not evidence that the slope is zero.
+
+## Lab and Homework
+
+- **Lab:** [Multiple Linear Regression](../labs/regression.qmd). Submit your script before you leave.
+- **Homework:** [the problem set](../homework/regression.qmd), which includes R4DS exercises from Ch. 1, 2, and 3. Due {{< var s.regression.due >}}.
+- **Before {{< var s.logistic.label >}}:** check that session's page for the reading and the first article worksheet.

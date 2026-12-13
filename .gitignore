@@ -1,0 +1,37 @@
+# Answer keys, exams, private notes: must never enter git history.
+# (_private itself is a symlink to ../crju816-private and is committed.)
+_private/
+
+# Quarto build output
+_site/
+/.quarto/
+**/*.quarto_ipynb
+
+# Cached model fits and knitr caches
+_fits/
+*_cache/
+
+# R
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# Keys and secrets never belong in the repo
+.Renviron
+.env
+
+# Raw data downloads for the build scripts. data-raw itself is a symlink to
+# ../crju816-private/data-raw (synced by iCloud, so both Macs have the raw files)
+# and is committed, like _private. This line keeps a real folder of that name out.
+data-raw/
+
+# OS
+.DS_Store
+
+# Stray duplicate renders dropped next to a source file ("page 2.html")
+* [0-9].html
+
+# Claude Code: per-session worktrees and machine-local settings
+.claude/worktrees/
+.claude/settings.local.json

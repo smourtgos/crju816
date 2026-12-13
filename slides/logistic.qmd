@@ -1,0 +1,622 @@
+---
+title: "Logistic Regression"
+subtitle: "CRJU 816 · {{< var s.logistic.label >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(broom)
+library(lmtest)
+library(marginaleffects)
+library(modelsummary)
+library(sandwich)
+source(here::here("R/setup.R"))
+theme_set(theme_minimal(base_size = 18))
+set.seed(816)
+
+crimes <- read_csv(here::here("data/chicago-crimes-2025.csv"), show_col_types = FALSE)
+areas <- read_csv(here::here("data/chicago-areas.csv"), show_col_types = FALSE)
+
+violent <- crimes |>
+  filter(crime_category == "Violent") |>
+  left_join(select(areas, community_area, violent_rate), by = "community_area") |>
+  mutate(
+    offense = fct_infreq(str_to_title(primary_type)),
+    area_violent_10 = violent_rate / 10
+  )
+
+lpm1 <- lm(arrest ~ domestic, data = violent)
+lpm <- lm(arrest ~ domestic + offense + area_violent_10, data = violent)
+m1 <- glm(arrest ~ domestic, family = binomial, data = violent)
+m2 <- glm(arrest ~ domestic + offense, family = binomial, data = violent)
+m3 <- glm(arrest ~ domestic + offense + area_violent_10, family = binomial, data = violent)
+m3_rob <- update(m3, data = mutate(violent, offense = fct_relevel(offense, "Robbery")))
+
+# Number formats for inline text
+pct <- function(x, digits = 1) formatC(100 * x, format = "f", digits = digits)
+f2 <- function(x, digits = 2) formatC(x, format = "f", digits = digits)
+big <- function(x) format(x, big.mark = ",")
+
+# Proportions, odds, odds ratios
+n_v <- nrow(violent)
+p_all <- mean(violent$arrest)
+p_dom <- mean(violent$arrest[violent$domestic])
+p_not <- mean(violent$arrest[!violent$domestic])
+odds_dom <- p_dom / (1 - p_dom)
+odds_not <- p_not / (1 - p_not)
+b1 <- coef(m1)
+or1 <- exp(b1[["domesticTRUE"]])
+or2 <- exp(coef(m2))
+or3 <- exp(coef(m3))
+by_off <- violent |>
+  summarize(n = n(), p = mean(arrest), dom = mean(domestic), .by = offense) |>
+  arrange(offense)
+off <- function(x, col) by_off[[col]][by_off$offense == x]
+
+# Linear probability model
+lpm_neg <- augment(lpm, data = violent) |> filter(.fitted < 0)
+lpm_zero <- -(coef(lpm)[["(Intercept)"]] + coef(lpm)[["offenseCriminal Sexual Assault"]]) /
+  coef(lpm)[["area_violent_10"]]
+
+# Predictions and average marginal effects
+pr <- predictions(m3, newdata = datagrid(
+  domestic = c(FALSE, TRUE), offense = c("Battery", "Robbery"), area_violent_10 = 4
+))
+pr_get <- function(d, o) pr$estimate[pr$domestic == d & pr$offense == o]
+ame <- avg_comparisons(m3)
+ame_cl <- avg_comparisons(m3, vcov = ~community_area)
+ame_get <- function(x, term, col = "estimate", contrast = NULL) {
+  row <- x$term == term
+  if (!is.null(contrast)) row <- row & x$contrast == contrast
+  x[[col]][row]
+}
+slope_area <- avg_slopes(m3, variables = "area_violent_10")
+fit_q <- quantile(fitted(m3), c(0.05, 0.95))
+
+# Odds ratio interval with standard errors clustered by community area
+ci3_cl <- exp(coefci(m3, vcov = vcovCL(m3, cluster = ~community_area)))
+
+# Separation: all 30,000 incidents, every offense type
+sep_tab <- crimes |> summarize(incidents = n(), arrests = sum(arrest), .by = primary_type)
+sep <- glm(arrest ~ primary_type, family = binomial, data = crimes)
+sep_kid <- tidy(sep) |> filter(term == "primary_typeKIDNAPPING")
+kid_n <- sep_tab$incidents[sep_tab$primary_type == "KIDNAPPING"]
+
+# Binned predicted and observed
+bins <- augment(m3, data = violent, type.predict = "response") |>
+  mutate(bin = ntile(.fitted, 10)) |>
+  summarize(predicted = mean(.fitted), observed = mean(arrest), n = n(), .by = bin)
+
+term_labels <- c(
+  "domesticTRUE" = "Domestic incident",
+  "offenseAssault" = "Assault",
+  "offenseRobbery" = "Robbery",
+  "offenseCriminal Sexual Assault" = "Criminal sexual assault",
+  "offenseHomicide" = "Homicide",
+  "area_violent_10" = "Area violent crime rate (10s per 1,000)"
+)
+
+# One table style for the whole deck: odds ratios with clustered 95% intervals
+show_models <- function(models, ...) {
+  modelsummary(
+    models,
+    exponentiate = TRUE,
+    estimate = "{estimate} [{conf.low}, {conf.high}]",
+    statistic = NULL,
+    vcov = ~community_area,
+    coef_rename = term_labels,
+    coef_omit = "Intercept",
+    gof_map = list(list(raw = "nobs", clean = "Incidents", fmt = \(x) format(x, big.mark = ","))),
+    fmt = 2,
+    ...
+  )
+}
+```
+
+## Today
+
+**Topic:** logistic regression
+
+- Binary outcomes and the linear probability model
+- Log odds, odds, and probability
+- Odds ratios
+- Predicted probabilities and average marginal effects
+- Checking and presenting a model
+
+**Goal:** read a table of odds ratios, write the code that produces it, and say what it shows in probabilities.
+
+## How Today Works
+
+:::: columns
+::: {.column width="50%"}
+**Lecture**
+
+Concepts, with output from one dataset: violent incidents reported to Chicago police in 2025.
+:::
+
+::: {.column width="50%"}
+**Lab**
+
+You write the code. Same incidents, and then property incidents on your own.
+:::
+::::
+
+Every step I show is written out in the [lab](../labs/logistic.qmd). You do not need to copy code from the slides.
+
+## Where We End Up: a Table {.smaller}
+
+```{r}
+#| label: finished-table
+#| echo: false
+show_models(list("(1)" = m1, "(2)" = m2, "(3)" = m3))
+```
+
+Outcome: an arrest was made. Entries are odds ratios with 95% confidence intervals. Offense types are compared with battery. Standard errors are clustered by community area.
+
+By the end of today you can produce this table and read every number in it.
+
+## Where We End Up: a Figure
+
+```{r}
+#| label: finished-figure
+#| echo: false
+#| fig-height: 5
+#| fig-width: 10
+plot_predictions(m3, condition = c("offense", "domestic"), vcov = ~community_area) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  scale_color_manual(
+    values = c(crju_colors[["navy"]], crju_colors[["garnet"]]),
+    labels = c("Not domestic", "Domestic")
+  ) +
+  coord_flip() +
+  labs(x = NULL, y = "Predicted probability of an arrest", color = NULL)
+```
+
+# Binary Outcomes {background-color="#73000A"}
+
+## Binary Outcomes in Criminology
+
+Many outcomes in this field are yes or no:
+
+- Was an arrest made?
+- Was the defendant released before trial?
+- Was the person rearrested within three years?
+
+What changes from linear regression:
+
+- The outcome is 0 or 1, and its mean is a proportion
+- The model is for the **probability** that the outcome is 1
+
+## Today's Outcome: Arrest
+
+- `r big(n_v)` violent incidents, from a sample of incidents reported to Chicago police in 2025
+- `arrest` is `TRUE` when an arrest was made: `r pct(p_all)` percent of these incidents
+- `r pct(p_dom)` percent of domestic incidents, `r pct(p_not)` percent of the others
+- An arrest is not a charge and not a conviction
+- The file does not say who was arrested, or when
+- Incidents that were never reported are not in the file
+
+## The Linear Probability Model
+
+```{r}
+#| label: lpm-one
+lpm1 <- lm(arrest ~ domestic, data = violent)
+tidy(lpm1)
+```
+
+- The intercept is the proportion with an arrest among incidents that are not domestic
+- The coefficient is a difference in probability: `r pct(coef(lpm1)[["domesticTRUE"]])` percentage points
+- Easy to read, and often a reasonable approximation for average differences
+
+## Predictions Outside 0 to 1
+
+```{r}
+#| label: lpm-line
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+grid <- tibble(
+  domestic = FALSE,
+  offense = factor("Criminal Sexual Assault", levels = levels(violent$offense)),
+  area_violent_10 = seq(min(violent$area_violent_10), max(violent$area_violent_10), length.out = 100)
+)
+bind_rows(
+  grid |> mutate(model = "Linear", p = predict(lpm, newdata = grid)),
+  grid |> mutate(model = "Logistic", p = predict(m3, newdata = grid, type = "response"))
+) |>
+  ggplot(aes(area_violent_10 * 10, p, color = model)) +
+  geom_hline(yintercept = 0, linetype = 2) +
+  geom_line(linewidth = 1.3) +
+  scale_color_manual(values = c(Linear = crju_colors[["garnet"]], Logistic = crju_colors[["navy"]])) +
+  labs(
+    x = "Violent crimes per 1,000 residents in the area",
+    y = "Predicted probability\nof an arrest", color = "Model"
+  )
+```
+
+Sexual assaults that were not domestic, with all three predictors in both models. The linear model's line crosses zero at `r round(10 * lpm_zero)` crimes per 1,000. `r nrow(lpm_neg)` of its `r big(n_v)` fitted values are below zero.
+
+## Unequal Variance by Construction {.smaller}
+
+A 0/1 outcome with probability $p$ has variance $p(1 - p)$.
+
+```{r}
+#| label: variance-table
+#| echo: false
+by_off |>
+  transmute(
+    Offense = str_to_sentence(offense),
+    `Proportion with an arrest` = f2(p, 3),
+    `Variance` = f2(p * (1 - p), 3)
+  ) |>
+  knitr::kable(align = "lcc")
+```
+
+- The variance changes whenever the probability changes. If the predictors are related to the outcome at all, the equal variance assumption fails (Breusch-Pagan test for the full linear model, $p$ `r if (bptest(lpm)$p.value < 0.001) "< 0.001" else paste("=", f2(bptest(lpm)$p.value, 3))`).
+- Robust standard errors correct the standard errors. They do not correct a prediction below zero.
+
+# The Logistic Model {background-color="#1B2A4A"}
+
+## The Model
+
+$$\log\left(\frac{p_i}{1 - p_i}\right) = \beta_0 + \beta_1 x_{1i} + \dots + \beta_k x_{ki}$$
+
+- $p_i$ is the probability that the outcome is 1 for case $i$
+- $p_i / (1 - p_i)$ is the **odds**
+- The right side is the same as in linear regression
+- The left side is the log of the odds, which can be any number, so no prediction falls outside 0 to 1
+
+## Probability, Odds, and Log Odds {.smaller}
+
+```{r}
+#| label: scales-table
+#| echo: false
+tibble(p = c(0.02, 0.10, 0.50, 0.90, 0.98)) |>
+  transmute(
+    Probability = f2(p),
+    Odds = f2(p / (1 - p)),
+    `Log odds` = f2(qlogis(p))
+  ) |>
+  knitr::kable(align = "ccc")
+```
+
+$$\text{odds} = \frac{p}{1 - p} \qquad p = \frac{\text{odds}}{1 + \text{odds}}$$
+
+In R, `qlogis(p)` gives the log odds and `plogis()` converts log odds back to a probability.
+
+## From Log Odds to Probability
+
+```{r}
+#| label: logistic-curve
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+tibble(log_odds = seq(-6, 6, length.out = 300), p = plogis(log_odds)) |>
+  ggplot(aes(log_odds, p)) +
+  annotate("rect",
+    xmin = qlogis(fit_q[[1]]), xmax = qlogis(fit_q[[2]]), ymin = 0, ymax = 1,
+    fill = crju_colors[["gold"]], alpha = 0.4
+  ) +
+  geom_line(linewidth = 1.3, color = crju_colors[["navy"]]) +
+  scale_x_continuous(breaks = seq(-6, 6, 2)) +
+  labs(x = "Log odds", y = "Probability")
+```
+
+The same step in log odds is a different step in probability at each point on the curve. The band holds 90 percent of today's predicted probabilities.
+
+## Fitting the Model
+
+```{r}
+#| label: logit-one
+m1 <- glm(arrest ~ domestic, family = binomial, data = violent)
+tidy(m1)
+```
+
+- The coefficients are in log odds. `plogis()` converts log odds to a probability.
+- $\text{plogis}(`r f2(b1[[1]])`) = `r f2(plogis(b1[[1]]), 3)`$, the proportion with an arrest among incidents that are not domestic
+- $\text{plogis}(`r f2(b1[[1]])` + `r f2(b1[[2]], 3)`) = `r f2(plogis(sum(b1)), 3)`$, the proportion among domestic incidents
+
+## An Odds Ratio {.smaller}
+
+```{r}
+#| label: odds-table
+#| echo: false
+tibble(
+  ` ` = c("Domestic", "Not domestic"),
+  `Probability of an arrest` = f2(c(p_dom, p_not), 3),
+  Odds = f2(c(odds_dom, odds_not), 3)
+) |>
+  knitr::kable(align = "lcc")
+```
+
+$$\text{odds ratio} = \frac{`r f2(odds_dom, 3)`}{`r f2(odds_not, 3)`} = `r f2(or1)` = e^{`r f2(b1[[2]], 3)`}$$
+
+- Exponentiate a logistic coefficient and you get an odds ratio
+- The ratio of the two **probabilities** is `r f2(p_dom, 3)` / `r f2(p_not, 3)` = `r f2(p_dom / p_not)`, a different number
+- "`r f2(or1)` times as likely" is wrong. Write "the odds are `r f2(or1)` times as high".
+
+## The Same Odds Ratio at Different Probabilities {.smaller}
+
+```{r}
+#| label: same-or
+#| echo: false
+tibble(p_start = c(0.02, 0.10, 0.30, 0.50, 0.80)) |>
+  mutate(
+    odds_new = p_start / (1 - p_start) * or1,
+    p_new = odds_new / (1 + odds_new)
+  ) |>
+  transmute(
+    `Starting probability` = f2(p_start),
+    `Probability after` = f2(p_new, 3),
+    `Difference (points)` = pct(p_new - p_start),
+    `Ratio of probabilities` = f2(p_new / p_start)
+  ) |>
+  knitr::kable(align = "cccc")
+```
+
+Every row multiplies the odds by `r f2(or1)`.
+
+- An odds ratio does not tell you how far apart two probabilities are. You also need to know where they start.
+- The odds ratio is close to the ratio of probabilities only when the probabilities are small.
+
+## Add Predictors {.smaller}
+
+```{r}
+#| label: three-models
+#| echo: false
+show_models(list("(1)" = m1, "(2)" = m2, "(3)" = m3))
+```
+
+The domestic odds ratio goes from `r f2(or1)` to `r f2(or2[["domesticTRUE"]])` when offense type is added. `r pct(off("Battery", "dom"), 0)` percent of batteries are domestic, and batteries end in arrest more often than assaults and robberies.
+
+## Reading an Odds Ratio
+
+> Holding offense type and the area's violent crime rate constant, the odds of an arrest are `r f2(or3[["domesticTRUE"]])` times as high for domestic incidents as for other incidents.
+
+- State **the comparison** and what is held constant
+- Say **"odds"**, not "likely" and not "probability"
+- Below 1 means lower odds. For a robbery compared with a battery, the odds ratio is `r f2(or3[["offenseRobbery"]])`.
+- $(\text{OR} - 1) \times 100$ is the percent difference in the odds
+
+## Categorical Predictors and the Reference Category {.smaller}
+
+```{r}
+#| label: reference-table
+#| echo: false
+ref_or <- function(model, level) {
+  term <- paste0("offense", level)
+  if (term %in% names(coef(model))) f2(exp(coef(model)[[term]])) else "reference"
+}
+tibble(Offense = levels(violent$offense)) |>
+  mutate(
+    `Compared with battery` = map_chr(Offense, \(x) ref_or(m3, x)),
+    `Compared with robbery` = map_chr(Offense, \(x) ref_or(m3_rob, x)),
+    Offense = str_to_sentence(Offense)
+  ) |>
+  knitr::kable(align = "lcc")
+```
+
+- Each row compares one category with the **reference category**
+- R uses the first level of a factor. `fct_relevel()` moves a level to the front.
+- Changing the reference changes the rows. It does not change the model or its predictions.
+
+# Probabilities {background-color="#73000A"}
+
+## Predicted Probabilities at Chosen Values
+
+```{r}
+#| label: predictions-code
+#| eval: false
+predictions(m3, newdata = datagrid(
+  domestic = c(FALSE, TRUE),
+  offense = c("Battery", "Robbery"),
+  area_violent_10 = 4
+))
+```
+
+```{r}
+#| label: predictions-table
+#| echo: false
+pr |>
+  as_tibble() |>
+  arrange(offense, domestic) |>
+  transmute(
+    Offense = as.character(offense),
+    Domestic = if_else(domestic, "Yes", "No"),
+    `Predicted probability` = f2(estimate, 3),
+    `95% CI` = paste(f2(conf.low, 3), "to", f2(conf.high, 3))
+  ) |>
+  knitr::kable(align = "llcc")
+```
+
+Same odds ratio, `r f2(or3[["domesticTRUE"]])`. The difference is `r pct(pr_get(TRUE, "Battery") - pr_get(FALSE, "Battery"))` points for a battery and `r pct(pr_get(TRUE, "Robbery") - pr_get(FALSE, "Robbery"))` for a robbery.
+
+## Average Marginal Effects
+
+One number for "how much higher is the probability for domestic incidents?"
+
+1. For each of the `r big(n_v)` incidents, predict the probability of an arrest as if the incident were domestic
+2. Predict again as if it were not, with the incident's own offense and area
+3. Subtract
+4. Average the `r big(n_v)` differences
+
+```{r}
+#| label: ame-code
+#| eval: false
+avg_comparisons(m3, variables = "domestic")
+```
+
+## Reading an Average Marginal Effect {.smaller}
+
+```{r}
+#| label: ame-table
+#| echo: false
+contrast_labels <- c(
+  "TRUE - FALSE" = "Domestic, compared with not domestic",
+  "Assault - Battery" = "Assault, compared with battery",
+  "Robbery - Battery" = "Robbery, compared with battery",
+  "Criminal Sexual Assault - Battery" = "Criminal sexual assault, compared with battery",
+  "Homicide - Battery" = "Homicide, compared with battery",
+  "+1" = "Area rate, 10 more per 1,000"
+)
+ame |>
+  as_tibble() |>
+  mutate(Comparison = factor(contrast_labels[contrast], levels = contrast_labels)) |>
+  arrange(Comparison) |>
+  transmute(
+    Comparison,
+    `Difference (points)` = pct(estimate),
+    `95% CI` = paste(pct(conf.low), "to", pct(conf.high))
+  ) |>
+  knitr::kable(align = "lcc")
+```
+
+> On average, the predicted probability of an arrest is `r pct(ame_get(ame, "domestic"))` percentage points higher for a domestic incident than for a similar incident that is not domestic.
+
+For a numeric predictor, `avg_slopes()` reports the average slope of the probability curve. For the area rate it is `r pct(slope_area$estimate, 2)` points per unit.
+
+## The Linear Model Again {.smaller}
+
+```{r}
+#| label: lpm-ame
+#| echo: false
+lpm_terms <- c(
+  "domesticTRUE" = "TRUE - FALSE",
+  "offenseAssault" = "Assault - Battery",
+  "offenseRobbery" = "Robbery - Battery",
+  "offenseCriminal Sexual Assault" = "Criminal Sexual Assault - Battery",
+  "offenseHomicide" = "Homicide - Battery",
+  "area_violent_10" = "+1"
+)
+both <- tibble(term = names(lpm_terms), contrast = unname(lpm_terms)) |>
+  mutate(
+    lpm = 100 * coef(lpm)[term],
+    ame = 100 * ame$estimate[match(contrast, ame$contrast)],
+    gap = abs(lpm - ame)
+  )
+both |>
+  transmute(
+    ` ` = unname(contrast_labels[contrast]),
+    `Linear model coefficient` = f2(lpm, 1),
+    `Logistic model, average marginal effect` = f2(ame, 1)
+  ) |>
+  knitr::kable(align = "lcc")
+```
+
+Both columns are in percentage points. The largest difference is `r f2(max(both$gap), 1)` points, for `r tolower(sub("offense", "", both$term[which.max(both$gap)]))`. No other row differs by more than `r f2(max(both$gap[-which.max(both$gap)]), 1)`. 90 percent of the predicted probabilities are between `r f2(fit_q[[1]])` and `r f2(fit_q[[2]])`, where the logistic curve is close to a line. The approximation gets worse as predicted probabilities cover more of the curve and approach 0 or 1.
+
+# Checking the Model {background-color="#1B2A4A"}
+
+## Predicted Against Observed
+
+```{r}
+#| label: binned
+#| echo: false
+#| fig-height: 4.2
+#| fig-width: 10
+ggplot(bins, aes(predicted, observed)) +
+  geom_abline(linetype = 2) +
+  geom_point(size = 3.5, color = crju_colors[["navy"]]) +
+  labs(x = "Mean predicted probability", y = "Observed proportion\nwith an arrest")
+```
+
+Incidents sorted by predicted probability and cut into ten groups. The largest gap from the line is `r pct(max(abs(bins$observed - bins$predicted)))` points. Classification accuracy, ROC curves, and AUC come in the session on predictive models.
+
+## Separation
+
+None of the `r kid_n` kidnapping incidents in the full sample has an arrest. Put every offense type in a model and the kidnapping row is:
+
+- coefficient `r f2(sep_kid$estimate, 1)`, standard error `r round(sep_kid$std.error)`
+
+With no arrests the odds are zero, and there is no odds ratio to estimate.
+
+- R does not always warn you. The signs are a very large coefficient with a very large standard error.
+- Before you fit, count the outcome within every category
+- Combine a sparse category with another one, or leave it out, and say so
+
+## Incidents in the Same Area {.smaller}
+
+```{r}
+#| label: clustered-table
+#| echo: false
+ame |>
+  as_tibble() |>
+  mutate(
+    Comparison = factor(contrast_labels[contrast], levels = contrast_labels),
+    clustered = ame_cl$std.error[match(contrast, ame_cl$contrast)]
+  ) |>
+  arrange(Comparison) |>
+  transmute(
+    Comparison,
+    `Difference (points)` = pct(estimate),
+    `Usual standard error` = pct(std.error, 2),
+    `Clustered by area` = pct(clustered, 2)
+  ) |>
+  knitr::kable(align = "lccc")
+```
+
+- The `r big(n_v)` incidents come from 77 community areas. Incidents in the same area are unlikely to be independent of each other.
+- Clustered standard errors allow for that: `vcov = ~community_area`
+- The estimates do not change. The standard errors for domestic status and the area rate are `r round(100 * (ame_get(ame_cl, "domestic", "std.error") / ame_get(ame, "domestic", "std.error") - 1))` and `r round(100 * (ame_get(ame_cl, "area_violent_10", "std.error") / ame_get(ame, "area_violent_10", "std.error") - 1))` percent larger.
+
+# Presenting Results {background-color="#73000A"}
+
+## A Table
+
+A table of odds ratios needs what any regression table needs, and:
+
+- A note that says the entries are odds ratios
+- A confidence interval for each one
+- The reference category for every categorical predictor
+- The outcome, and which value is coded 1
+
+In R: `modelsummary()` with `exponentiate = TRUE`. The lab shows how.
+
+## A Figure
+
+```{r}
+#| label: present-figure
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+plot_predictions(m3, condition = c("area_violent_10", "domestic"), vcov = ~community_area) +
+  scale_x_continuous(breaks = c(2, 4, 6, 8, 10), labels = c(20, 40, 60, 80, 100)) +
+  scale_color_manual(
+    values = c(crju_colors[["navy"]], crju_colors[["garnet"]]),
+    labels = c("Not domestic", "Domestic")
+  ) +
+  scale_fill_manual(
+    values = c(crju_colors[["navy"]], crju_colors[["garnet"]]),
+    labels = c("Not domestic", "Domestic")
+  ) +
+  labs(
+    x = "Violent crimes per 1,000 residents in the area",
+    y = "Predicted probability\nof an arrest", color = NULL, fill = NULL
+  )
+```
+
+Model 3, for a battery. The bands are 95% confidence intervals. Both curves fall as the area rate rises, and the bands are widest at the highest rates.
+
+## The Same Result for Two Readers {.smaller}
+
+**For a journal:**
+
+> Holding offense type and the area's violent crime rate constant, domestic incidents had higher odds of an arrest than other violent incidents (OR = `r f2(or3[["domesticTRUE"]])`, 95% CI: `r f2(ci3_cl["domesticTRUE", 1])` to `r f2(ci3_cl["domesticTRUE", 2])`). On average, the predicted probability of an arrest was `r pct(ame_get(ame_cl, "domestic"))` percentage points higher (95% CI: `r pct(ame_get(ame_cl, "domestic", "conf.low"))` to `r pct(ame_get(ame_cl, "domestic", "conf.high"))`).
+
+**For a police commander:**
+
+> About `r round(100 * p_all)` of every 100 violent incidents reported in 2025 had an arrest. Among incidents of the same type in similar areas, that figure was about `r round(100 * ame_get(ame_cl, "domestic"))` in 100 higher when the incident was domestic. An arrest is not a conviction, and these records do not say why the two kinds of incident differ.
+
+## What These Results Do Not Support
+
+- "Domestic incidents are `r f2(or3[["domesticTRUE"]])` times as likely to end in arrest." An odds ratio is not a ratio of probabilities.
+- "Police work domestic cases harder." The file records whether an arrest was made, not why.
+- "Arrests are rarer in high-violence areas because officers there have too many cases." The model has no measure of workload, staffing, or witness cooperation.
+
+## Lab and Homework
+
+- **Lab:** [Logistic Regression](../labs/logistic.qmd). Submit your script before you leave.
+- **Homework:** [the problem set](../homework/logistic.qmd), which includes R4DS exercises from Ch. 12 and 16. Due {{< var s.logistic.due >}}.
+- **Before {{< var s.counts.label >}}:** check that session's page for the reading and the article worksheet.

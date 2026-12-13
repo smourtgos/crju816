@@ -1,0 +1,50 @@
+---
+title: "Time Series and Forecasting"
+subtitle: "{{< var s.forecasting.label >}} · {{< var s.forecasting.date >}}"
+---
+
+::: {.callout-tip appearance="simple"}
+**[Slides](../slides/forecasting.qmd)** · **[Lab](../labs/forecasting.qmd)** · **[Homework](../homework/forecasting.qmd)**
+:::
+
+Every analysis so far compared units with each other: community areas, arrests, neighborhoods, survey respondents. This session follows one quantity over time and asks what it will do next. It starts from a finished product, a chart of a 12-month forecast of reported violent crime in Chicago with its intervals, and works backward: what the series looks like, which simple methods a model has to beat, how accurate each method has been on months it did not see, and what a forecast interval does and does not cover. The data are monthly counts of incidents recorded by the Chicago police from January 2010 through September 2026.
+
+A forecast is something an analyst hands to a commander or a budget office. This session is about making one, and about the two statements that have to go with it: how accurate forecasts made this way have been, and what the forecast does not cover.
+
+## Learning objectives
+
+By the end of this session you can:
+
+- describe a monthly series with a time plot, a seasonal plot, and a decomposition into trend, seasonal pattern, and remainder
+- forecast with the mean, naive, and seasonal naive benchmarks, and say why a model has to beat them
+- measure accuracy on a test period with MAE, RMSE, MAPE, and MASE, and say when MAPE misleads
+- fit ETS and ARIMA models with `fable`, and say what the software chose and how it chose
+- run a time series cross-validation with a rolling origin and report accuracy by forecast horizon
+- say what an 80 or 95 percent forecast interval is, why it widens with the horizon, what it assumes, and how often past intervals contained the outcome
+- present a forecast as a chart and a table, for a research reader and for a practitioner, and say what it does not support
+
+## Before class
+
+- Read Hyndman and Athanasopoulos, *Forecasting: Principles and Practice* (3rd ed.), Ch. 1 (Getting started), Ch. 2 (Time series graphics), and Ch. 5 (The forecaster's toolbox). The book is [free online](https://otexts.com/fpp3/). It uses the packages we use: tsibble, fable, and feasts. Read it for the ideas and the plots. The lab has all the code you need.
+- Optional: Ch. 3 (Time series decomposition), Ch. 8 (Exponential smoothing), and Ch. 9 (ARIMA models). The lecture covers what these models are built from, without the derivations.
+- Install these packages:
+
+  ```r
+  install.packages(c("tsibble", "fable", "feasts", "ggtime"))
+  ```
+
+- Read the article posted on Canvas for this session and complete the [article worksheet](../worksheet.qmd).
+
+## In class
+
+- Discussion of the article
+- **Lecture:** what is different about data in time order; benchmarks; accuracy on data the model did not see; ETS and ARIMA; forecast intervals; a break in the series; presenting a forecast
+- **Lab:** the full sequence in R on monthly counts of reported violent crime, then the same sequence on property crime on your own
+
+Missed class? The [lab page](../labs/forecasting.qmd) has every step, with output. One step takes a few minutes to run.
+
+## Homework
+
+- **[Homework](../homework/forecasting.qmd):** the same sequence on a series that behaves differently, reported motor vehicle thefts in Chicago, plus four exercises from R4DS Ch. 11. Submit one `.R` script through Canvas. Due {{< var s.forecasting.due >}}.
+- Read R4DS Ch. 11 before you start the R4DS exercises.
+- {{< var s.midterm.label >}} is the midterm exam, in class on {{< var s.midterm.date >}}.

@@ -1,0 +1,51 @@
+---
+title: "Policy Evaluation"
+subtitle: "{{< var s.policy-evaluation.label >}} · {{< var s.policy-evaluation.date >}}"
+---
+
+::: {.callout-tip appearance="simple"}
+**[Slides](../slides/policy-evaluation.qmd)** · **[Lab](../labs/policy-evaluation.qmd)** · **[Homework](../homework/policy-evaluation.qmd)**
+:::
+
+This session takes up the third question of the course: why, and did it work. A state changes a law, a department trains its officers, a court system ends cash bail, and someone asks what the change did. Answering means comparing what happened with what would have happened without the change, and the second of those is never observed. The session covers two designs that supply a substitute for it. Difference-in-differences uses the change over the same period in units that did not adopt the policy. An interrupted time series uses the unit's own past, extended forward.
+
+Each design gives an estimate only under an assumption that the data cannot fully check. So the session is as much about writing as about estimating: every result is stated as an estimate under a named assumption, with its interval, and with a second estimate from another defensible choice beside it. The lecture and lab use state homicide rates around changes in self-defense law, and reported violent crime in Chicago before and after Illinois ended cash bail. The homework uses use of force and complaints among Chicago police officers before and after a training program.
+
+## Learning objectives
+
+By the end of this session you can:
+
+- say what comparison a policy evaluation needs, and why a before-and-after difference and a treated-against-untreated difference each fall short of it
+- compute a difference in differences from four means and from a regression, and state the parallel trends assumption in the terms of the case
+- say why parallel trends cannot be tested, and what a plot of the periods before the policy can and cannot show
+- fit a two-way fixed effects model and an event study with `fixest`, and read the coefficients before and after adoption
+- say why two-way fixed effects can mislead when units adopt at different times, and estimate group-time effects with `att_gt()` and `aggte()` from the did package
+- evaluate a change in one series with a forecast from the earlier months and with a segmented regression, check the residuals for autocorrelation, and report how the answer moves with the choice of earlier months
+- write a result as an estimate under a named assumption, for a research reader and for a practitioner, and say what the design does not show
+
+## Before class
+
+- Read Huntington-Klein, *The Effect*, [Chapter 18, Difference-in-Differences](https://theeffectbook.net/ch-DifferenceinDifference.html), and section 17.2.2 of [Chapter 17, Event Studies](https://theeffectbook.net/ch-EventStudies.html), which is where the book covers interrupted time series. The book is [free online](https://theeffectbook.net/). Read it for the ideas. Its code uses a data package you do not need, and the lab has all the code for this session.
+- Read Bernal, Cummins, and Gasparrini (2017), "Interrupted time series regression for the evaluation of public health interventions: a tutorial," *International Journal of Epidemiology*, 46(1), 348-355, <https://doi.org/10.1093/ije/dyw098>. It is open access. A correction was published in the same journal, 50(3), 1045, <https://doi.org/10.1093/ije/dyaa118>.
+- Optional: Cunningham, *Causal Inference: The Mixtape*, first edition, chapter [9 Difference-in-Differences](https://mixtape-1ed.netlify.app/09-difference_in_differences), sections 9.6.6 to 9.6.8, which work with the same state data as the lab. The book's main address, mixtape.scunning.com, now serves a second edition with different chapter numbers.
+- The two methods papers behind the lab, for reference: Callaway, Brantly, and Pedro H. C. Sant'Anna. 2021. "Difference-in-Differences with Multiple Time Periods." *Journal of Econometrics* 225(2): 200-230. <https://doi.org/10.1016/j.jeconom.2020.12.001>. Goodman-Bacon, Andrew. 2021. "Difference-in-Differences with Variation in Treatment Timing." *Journal of Econometrics* 225(2): 254-277. <https://doi.org/10.1016/j.jeconom.2021.03.014>. You do not have to read them.
+- Install one package:
+
+  ```r
+  install.packages("did")
+  ```
+
+- Read the article posted on Canvas for this session and complete the [article worksheet](../worksheet.qmd).
+
+## In class
+
+- Discussion of the article
+- **Lecture:** the comparison a policy evaluation needs; difference-in-differences as four means and as a regression; parallel trends; two-way fixed effects and event studies; staggered adoption; interrupted time series with a forecast and with segmented regression; writing an estimate under a named assumption
+- **Lab:** difference-in-differences on state homicide rates and an interrupted time series on reported violent crime in Chicago, then both on your own with burglary and property crime
+
+Missed class? The [lab page](../labs/policy-evaluation.qmd) has every step, with output.
+
+## Homework
+
+- **[Homework](../homework/policy-evaluation.qmd):** the difference-in-differences sequence on a staggered rollout, procedural justice training in the Chicago Police Department. Submit one `.R` script through Canvas. Due {{< var s.policy-evaluation.due >}}.
+- The homework includes checkpoint 2 of the final project, submitted as its own script. The instructions are on the [Final Project page](../project.qmd#checkpoint-2).

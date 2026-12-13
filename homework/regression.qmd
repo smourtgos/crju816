@@ -1,0 +1,167 @@
+---
+title: "Homework: Multiple Linear Regression"
+subtitle: "CRJU 816 · due {{< var s.regression.due >}}"
+---
+
+**Instructions:** complete everything below in a single `.R` script. Your script must run from top to bottom when I run it. Write your answers to the questions as comments. Submit the `.R` file through **Canvas**.
+
+Most of the code is given. The work is in reading the output and writing clear sentences about it. Every step is one you ran in the [lab](../labs/regression.qmd), on new data.
+
+## The data
+
+47 U.S. states in 1960, from Ehrlich's (1973) study of crime and deterrence in the *Journal of Political Economy*. One row is one state. The file ships with R as `MASS::UScrime`.
+
+**The question:** did states where offenders were more likely to be imprisoned have lower crime rates?
+
+Start your script with:
+
+```r
+library(tidyverse)
+library(broom)
+library(car)
+library(lmtest)
+library(marginaleffects)
+library(modelsummary)
+library(sandwich)
+
+states <- read_csv("https://smourtgos.github.io/crju816/data/uscrime.csv") |>
+  mutate(
+    prob_pct = Prob * 100,
+    ed_years = Ed / 10,
+    south = if_else(So == 1, "South", "Not South")
+  )
+```
+
+The `mutate()` step puts three variables in units you can read. The variables you will use:
+
+| Variable | Description |
+|:---------|:------------|
+| `y` | Crime rate: offenses known to police, relative to population. The documentation does not say per how many people, so call the units "points". |
+| `prob_pct` | Probability of imprisonment, in percent |
+| `Po1` | Police spending in 1960 |
+| `Ineq` | Income inequality (higher means more unequal) |
+| `ed_years` | Mean years of schooling |
+| `south` | Southern state or not |
+
+Run `?MASS::UScrime` to see the documentation. It is short, and it leaves out things you would want to know. That is common with real data.
+
+## Part 1: Look first
+
+**1.** Run `summary(states)`. Then make a scatterplot with `y` on the vertical axis and `prob_pct` on the horizontal axis. **In a comment:** describe the pattern in one sentence.
+
+## Part 2: Add predictors
+
+**2.** Fit three models and compare the `prob_pct` coefficient across them:
+
+```r
+h1 <- lm(y ~ prob_pct, data = states)
+h2 <- lm(y ~ prob_pct + Ineq + ed_years, data = states)
+h3 <- lm(y ~ prob_pct + Ineq + ed_years + Po1, data = states)
+
+bind_rows(
+  tidy(h1) |> mutate(model = "h1"),
+  tidy(h2) |> mutate(model = "h2"),
+  tidy(h3) |> mutate(model = "h3")
+) |>
+  filter(term == "prob_pct") |>
+  select(model, estimate, std.error)
+```
+
+**In comments:**
+
+- Write one sentence that states the `prob_pct` coefficient in `h1`, with units.
+- Adding inequality and schooling barely changed that coefficient. Adding police spending changed it a lot. Run the line below and use it to explain why.
+
+```r
+states |> select(y, prob_pct, Ineq, ed_years, Po1) |> cor() |> round(2)
+```
+
+**3.** Run `tidy(h3, conf.int = TRUE)`. **In comments:** write one sentence for each of the four predictors, in the form "Holding the other predictors constant, ...".
+
+**4.** The `Po1` coefficient is positive. Holding the other predictors constant, states that spent more on police had higher crime rates. **In comments:** give two different explanations for the positive sign. Then say what you would need, beyond these data, to tell the two apart.
+
+## Part 3: An interaction
+
+**5.** Was the probability of imprisonment related to crime differently in the South?
+
+```r
+h4 <- lm(y ~ prob_pct * south + Ineq + ed_years + Po1, data = states)
+tidy(h4)
+
+avg_slopes(h4, variables = "prob_pct", by = "south")
+count(states, south)
+```
+
+**In comments:**
+
+- What is the `prob_pct` slope in each region, and what is the 95 percent confidence interval for each?
+- What does the `prob_pct:southSouth` row test? Write your conclusion in one sentence that does not use the word "significant".
+- How many states are in each region? Why does that matter for this question?
+
+## Part 4: A log outcome
+
+**6.** Fit the model with the log of the crime rate as the outcome, and convert the coefficients to percent differences:
+
+```r
+h5 <- lm(log(y) ~ prob_pct + Ineq + ed_years + Po1, data = states)
+tidy(h5)
+(exp(coef(h5)) - 1) * 100
+```
+
+**In comments:** write one sentence that states the `prob_pct` result as a percent difference. Then give one reason an analyst might prefer the log model for these data. (Look again at how `y` is described in the table above.)
+
+## Part 5: Check the model
+
+Go back to `h3`.
+
+**7.** Make the residual plot, run the Breusch-Pagan test, and get robust standard errors:
+
+```r
+augment(h3, data = states) |>
+  ggplot(aes(x = .fitted, y = .resid)) +
+  geom_hline(yintercept = 0, linetype = 2) +
+  geom_point()
+
+bptest(h3)
+coeftest(h3, vcov = vcovHC(h3, type = "HC3"))
+```
+
+**In comments:** what does the plot show? Compare the robust standard error for `prob_pct` with the one from `tidy(h3)`. Does your conclusion about `prob_pct` change?
+
+**8.** Find the most influential state:
+
+```r
+augment(h3, data = states) |>
+  mutate(row = row_number()) |>
+  arrange(desc(.cooksd)) |>
+  select(row, y, prob_pct, Po1, .fitted, .cooksd) |>
+  head(3)
+```
+
+Refit `h3` without that row. (The data have no state names, so drop it by row number with `slice()`.) **In comments:** what is unusual about that state? Which coefficients moved when you dropped it, and which stayed about the same?
+
+## Part 6: Present it
+
+**9.** Make one table of `h1`, `h2`, and `h3` with `modelsummary()`. Give the predictors labels a reader could understand, use robust (HC3) standard errors, and show the number of states and R-squared. Then make a predictions plot for `prob_pct` from `h3` with `plot_predictions()`, with axis labels a reader could understand.
+
+**10. In comments,** write two versions of your answer to the question at the top of this page:
+
+- two or three sentences for the results section of a journal article
+- two or three sentences for a state legislator who has never taken a statistics course
+
+Each version has to say what the data show and what they cannot show.
+
+## R4DS Exercises (required)
+
+From [*R for Data Science*](https://r4ds.hadley.nz/) Ch. 1, 2, and 3. Read the chapters first. Work these in the **same `.R` script**, under a `# ---- R4DS ----` header. They are graded on effort. You need two more packages loaded: `palmerpenguins` and `nycflights13`.
+
+The full text of each exercise is in the book. The numbers below are the section and the exercise within it.
+
+- **1.2.5**, exercise **10**: two versions of the same plot, one with the aesthetics set for the whole plot and one with them set inside each geom. Will the two look different? Run them and explain.
+- **1.5.5**, exercise **5**: the scatterplot of bill depth against bill length, colored by species. After you answer the book's question, add one more comment: which idea from this week's lecture does this plot show?
+- **2.5**, exercise **1**: why does the code not work?
+- **3.2.5**, exercise **3**: sort `flights` to find the fastest flights.
+- **3.3.5**, exercise **7**: why does the pipeline fail, and what does the error mean?
+- **3.5.7**, exercise **1**: which carrier has the worst average delays? Answer the challenge part in a comment. It is the same problem as question 2 above.
+
+Chapters 1 to 3 have more exercises than these. You do not have to do the others.

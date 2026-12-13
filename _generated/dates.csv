@@ -1,0 +1,13 @@
+n,slug,kind,date
+1,regression,content,2027-01-11
+2,logistic,content,2027-01-25
+3,counts,content,2027-02-01
+4,missing-data,content,2027-02-08
+5,mapping,content,2027-02-15
+6,forecasting,content,2027-02-22
+7,midterm,exam,2027-03-01
+8,prediction,content,2027-03-15
+9,grouped-data,content,2027-03-22
+10,policy-evaluation,content,2027-03-29
+11,workshop,workshop,2027-04-05
+12,presentations,presentations,2027-04-26

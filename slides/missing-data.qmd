@@ -1,0 +1,687 @@
+---
+title: "Missing Data and Imputation"
+subtitle: "CRJU 816 · {{< var s.missing-data.label >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(broom)
+library(mice)
+library(modelsummary)
+library(naniar)
+source(here::here("R/setup.R"))
+theme_set(theme_minimal(base_size = 18))
+set.seed(816)
+
+# ---- Arrests: complete data, values deleted by us (same draw as the lab) ----
+arrests <- read_csv(here::here("data/toronto-arrests.csv"), show_col_types = FALSE) |>
+  transmute(
+    checks,
+    age10 = age / 10,
+    employed = if_else(employed == "Yes", 1, 0),
+    white = if_else(colour == "White", 1, 0),
+    male = if_else(sex == "Male", 1, 0)
+  )
+n <- nrow(arrests)
+
+lost_random <- runif(n) < 0.33
+lost_byage <- runif(n) < if_else(arrests$age10 < 2.1, 0.60, 0.15)
+lost_bychecks <- runif(n) < if_else(arrests$checks >= 3, 0.70, 0.15)
+
+arr_random <- arrests |> mutate(employed = if_else(lost_random, NA, employed))
+arr_byage <- arrests |> mutate(employed = if_else(lost_byage, NA, employed))
+arr_bychecks <- arrests |> mutate(employed = if_else(lost_bychecks, NA, employed))
+arr_nochecks <- arrests |> mutate(checks = if_else(lost_bychecks, NA, checks))
+
+m_full <- lm(checks ~ age10 + employed + white + male, data = arrests)
+m_random <- lm(checks ~ age10 + employed + white + male, data = arr_random)
+m_byage <- lm(checks ~ age10 + employed + white + male, data = arr_byage)
+m_bychecks <- lm(checks ~ age10 + employed + white + male, data = arr_bychecks)
+m_nochecks <- lm(checks ~ age10 + employed + white + male, data = arr_nochecks)
+
+# Mean imputation, regression imputation, multiple imputation (rule 3 data)
+fill_mean <- function(d) {
+  d |> mutate(employed = if_else(is.na(employed), mean(employed, na.rm = TRUE), employed))
+}
+fill_regression <- function(d) {
+  fill_model <- glm(employed ~ checks + age10 + white + male, family = binomial, data = d)
+  d |> mutate(employed = if_else(is.na(employed), predict(fill_model, newdata = d, type = "response"), employed))
+}
+arr_mean <- fill_mean(arr_bychecks)
+arr_reg <- fill_regression(arr_bychecks)
+m_mean <- lm(checks ~ age10 + employed + white + male, data = arr_mean)
+m_reg <- lm(checks ~ age10 + employed + white + male, data = arr_reg)
+
+imp <- mice(arr_bychecks, m = 20, seed = 816, printFlag = FALSE)
+fit_mi <- with(imp, lm(checks ~ age10 + employed + white + male))
+pooled <- pool(fit_mi)
+
+# ---- Slow results are cached in _fits/ (gitignored) and recomputed if absent ----
+cached <- function(file, compute) {
+  path <- here::here("_fits", file)
+  if (file.exists(path)) return(readRDS(path))
+  dir.create(dirname(path), showWarnings = FALSE)
+  out <- compute()
+  saveRDS(out, path)
+  out
+}
+
+# 500 draws of the deletion. Multiple imputation inside the loop uses m = 5 and
+# one iteration (one incomplete variable needs no more), to keep it to minutes.
+rows <- function(fit, method) tidy(fit) |> transmute(method, term, estimate, std.error)
+pool_rows <- function(d, method, drop_outcome = FALSE) {
+  pred <- make.predictorMatrix(d)
+  if (drop_outcome) pred["employed", "checks"] <- 0
+  imp_i <- mice(d, m = 5, maxit = 1, predictorMatrix = pred, printFlag = FALSE)
+  summary(pool(with(imp_i, lm(checks ~ age10 + employed + white + male)))) |>
+    transmute(method, term = as.character(term), estimate, std.error)
+}
+one_draw <- function(i) {
+  lost_1 <- runif(n) < 0.33
+  lost_2 <- runif(n) < if_else(arrests$age10 < 2.1, 0.60, 0.15)
+  lost_3 <- runif(n) < if_else(arrests$checks >= 3, 0.70, 0.15)
+  d <- arrests |> mutate(employed = if_else(lost_3, NA, employed))
+  d_out <- arrests |> mutate(checks = if_else(lost_3, NA, checks))
+  bind_rows(
+    rows(lm(checks ~ age10 + employed + white + male, data = arrests[!lost_1, ]), "cc_random"),
+    rows(lm(checks ~ age10 + employed + white + male, data = arrests[!lost_2, ]), "cc_byage"),
+    rows(lm(checks ~ age10 + employed + white + male, data = d), "cc_bychecks"),
+    rows(lm(checks ~ age10 + employed + white + male, data = fill_mean(d)), "mean"),
+    rows(lm(checks ~ age10 + employed + white + male, data = fill_regression(d)), "regression"),
+    pool_rows(d, "mi"),
+    pool_rows(d, "mi_no_outcome", drop_outcome = TRUE),
+    pool_rows(d_out, "mi_outcome_missing")
+  ) |>
+    mutate(draw = i)
+}
+reps <- cached("missing-data-replications.rds", function() {
+  set.seed(816)
+  map_dfr(1:500, one_draw)
+})
+n_draws <- n_distinct(reps$draw)
+
+# Simulated data with a known slope, to check standard errors and coverage.
+# y = 1 + 0.5 x + 0.3 z + e. x is deleted with probability 0.6 when y is above
+# its median and 0.1 otherwise. 500 datasets of 2,000 cases; m = 5.
+true_slope <- 0.5
+one_sim <- function(i) {
+  z <- rnorm(2000)
+  x <- 0.5 * z + rnorm(2000, sd = sqrt(0.75))
+  y <- 1 + true_slope * x + 0.3 * z + rnorm(2000)
+  lost <- runif(2000) < if_else(y > median(y), 0.60, 0.10)
+  d <- tibble(y, x = if_else(lost, NA, x), z)
+  fill_model <- lm(x ~ y + z, data = d)
+  pred_x <- predict(fill_model, newdata = d)
+  slope <- function(fit, method) {
+    ci <- confint(fit)["x", ]
+    tibble(method, estimate = coef(fit)[["x"]], std.error = sqrt(vcov(fit)["x", "x"]), low = ci[[1]], high = ci[[2]])
+  }
+  imp_i <- mice(d, m = 5, maxit = 1, printFlag = FALSE)
+  mi_i <- summary(pool(with(imp_i, lm(y ~ x + z))), conf.int = TRUE) |> filter(term == "x")
+  bind_rows(
+    slope(lm(y ~ x + z, data = d), "cc"),
+    slope(lm(y ~ x + z, data = d |> mutate(x = if_else(is.na(x), mean(x, na.rm = TRUE), x))), "mean"),
+    slope(lm(y ~ x + z, data = d |> mutate(x = if_else(is.na(x), pred_x, x))), "regression"),
+    slope(lm(y ~ x + z, data = d |> mutate(x = if_else(is.na(x), pred_x + rnorm(2000, sd = sigma(fill_model)), x))), "regression_noise"),
+    tibble(method = "mi", estimate = mi_i$estimate, std.error = mi_i$std.error, low = mi_i$`2.5 %`, high = mi_i$`97.5 %`)
+  ) |>
+    mutate(sim = i)
+}
+coverage <- cached("missing-data-coverage.rds", function() {
+  set.seed(816)
+  map_dfr(1:500, one_sim)
+})
+
+# ---- General Social Survey 2024: real nonresponse (same as the lab) ----------
+gss <- read_csv(here::here("data/gss-2024.csv"), show_col_types = FALSE)
+fear_data <- gss |>
+  filter(!is.na(fear)) |>
+  transmute(
+    afraid = if_else(fear == "yes", 1, 0),
+    male = if_else(sex == "male", 1, 0),
+    age10 = age / 10,
+    educ,
+    income = coninc / 10000
+  )
+cc_fear <- glm(afraid ~ male + age10 + educ + income, family = binomial, data = fear_data)
+imp_fear <- mice(fear_data, m = 20, seed = 816, printFlag = FALSE)
+pooled_fear <- pool(with(imp_fear, glm(afraid ~ male + age10 + educ + income, family = binomial)))
+
+# ---- Numbers used in the text ------------------------------------------------
+r2 <- function(x) format(round(x, 2), nsmall = 2)
+big <- function(x) format(x, big.mark = ",")
+b_full <- coef(m_full)
+avg <- reps |>
+  summarize(spread = sd(estimate), estimate = mean(estimate), std.error = mean(std.error), .by = c(method, term))
+a <- function(method, term = "employed", what = "estimate") avg[[what]][avg$method == method & avg$term == term]
+pct_off <- function(method, term) 100 * (a(method, term) - b_full[[term]]) / b_full[[term]]
+emp <- reps |> filter(term == "employed") |> select(method, draw, estimate) |> pivot_wider(names_from = method, values_from = estimate)
+slopes_only <- c("age10", "employed", "white", "male")
+worst_random <- max(abs(sapply(slopes_only, \(t) pct_off("cc_random", t))))
+worst_byage <- max(abs(sapply(slopes_only, \(t) pct_off("cc_byage", t))))
+
+# The slides say these things. Stop the render if the numbers stop supporting them.
+stopifnot(
+  all(emp$cc_bychecks > b_full[["employed"]]),            # every rule 3 draw is closer to zero
+  worst_random < 2, worst_byage < 10,
+  abs(pct_off("mi", "employed")) < 2,
+  abs(a("mean") - b_full[["employed"]]) >= abs(a("cc_bychecks") - b_full[["employed"]]),
+  a("mi", what = "std.error") > a("regression", what = "std.error"),
+  pct_off("regression", "employed") > 40,
+  abs(a("mi_outcome_missing") - a("cc_bychecks")) < 0.05,
+  abs(a("mi_no_outcome")) < abs(a("cc_bychecks"))
+)
+
+term_labels <- c(
+  "age10" = "Age (decades)",
+  "employed" = "Employed",
+  "white" = "White",
+  "male" = "Male"
+)
+
+# One table style for the whole deck: modelsummary() with readable labels
+show_models <- function(models, labels = term_labels, ...) {
+  modelsummary(
+    models,
+    coef_rename = labels,
+    coef_omit = "Intercept",
+    gof_map = list(list(raw = "nobs", clean = "N", fmt = 0)),
+    fmt = 2,
+    ...
+  )
+}
+```
+
+## Today
+
+**Topic:** missing data
+
+- What a regression does with a missing value
+- When dropping incomplete cases biases the estimates
+- Three ways to fill in missing values
+- Real nonresponse in a survey
+
+**Goal:** know what dropping incomplete cases assumes, use multiple imputation, and report what you did.
+
+## How Today Works
+
+:::: columns
+::: {.column width="50%"}
+**Lecture**
+
+Concepts, with output from `r big(n)` arrest records. The file has no missing values. We delete some, so we know the right answer.
+:::
+
+::: {.column width="50%"}
+**Lab**
+
+You write the code. Then different deletion rules on your own, and a survey with real nonresponse.
+:::
+::::
+
+Every step I show is written out in the [lab](../labs/missing-data.qmd). You do not need to copy code from the slides.
+
+## Where We End Up: a Table {.smaller}
+
+```{r}
+#| label: finished-table
+#| echo: false
+show_models(list(
+  "Full data" = m_full,
+  "Complete cases" = m_bychecks,
+  "Mean imputation" = m_mean,
+  "Regression imputation" = m_reg,
+  "Multiple imputation" = pooled
+))
+```
+
+One model, estimated five ways. The first column is the answer. For the others, a third of the employment values were deleted.
+
+## Where We End Up: a Figure
+
+```{r}
+#| label: finished-figure
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+method_names <- c(
+  cc_bychecks = "Complete\ncases",
+  mean = "Mean\nimputation",
+  regression = "Regression\nimputation",
+  mi = "Multiple\nimputation"
+)
+reps |>
+  filter(term == "employed", method %in% names(method_names)) |>
+  mutate(method = factor(method_names[method], levels = method_names)) |>
+  ggplot(aes(method, estimate)) +
+  geom_hline(yintercept = b_full[["employed"]], color = crju_colors[["garnet"]], linewidth = 1.2) +
+  geom_boxplot(fill = crju_colors[["blue"]], width = 0.5, outlier.size = 1) +
+  labs(x = NULL, y = "Coefficient for employed")
+```
+
+The same comparison repeated `r n_draws` times, with different values deleted each time. The line is the full-data coefficient, `r r2(b_full[["employed"]])`. Only multiple imputation is centered on it.
+
+# Missing Values in a Regression {background-color="#73000A"}
+
+## What `lm()` Does With a Missing Value
+
+```{r}
+#| label: lm-drops
+m_full <- lm(checks ~ age10 + employed + white + male, data = arrests)
+m_cc <- lm(checks ~ age10 + employed + white + male, data = arr_bychecks)
+c(full = nobs(m_full), with_missing_values = nobs(m_cc))
+```
+
+- `lm()` drops every row with a missing value in any variable in the model
+- It does not warn you. The only sign is N.
+- This is a **complete-case analysis**, also called listwise deletion
+
+## Why a Value Is Missing
+
+Three standard names:
+
+- **Missing completely at random (MCAR).** Every case has the same chance of being missing.
+- **Missing at random (MAR).** The chance depends only on values that were observed.
+- **Missing not at random (MNAR).** The chance depends on something that was not observed, such as the missing value itself.
+
+"Missing at random" does not mean random. It means that what was observed accounts for who is missing.
+
+## When Complete Cases Are Biased
+
+The three names do not settle whether dropping incomplete cases biases a regression. This does:
+
+> Among cases with the same values of the predictors, is being missing related to the outcome?
+
+- **No:** the complete-case coefficients are unbiased. You lose precision.
+- **Yes:** they are generally biased.
+
+The next slides test this on data where the answer is known.
+
+# An Experiment With a Known Answer {background-color="#1B2A4A"}
+
+## The Full-Data Model
+
+```{r}
+#| label: full-model
+m_full <- lm(checks ~ age10 + employed + white + male, data = arrests)
+tidy(m_full)
+```
+
+`r big(n)` arrests for marijuana possession in Toronto. `checks` is the number of police databases, 0 to 6, in which the arrestee's name appeared.
+
+## Four Ways to Delete Values
+
+| Rule | Deleted | The chance of deletion depends on | Name |
+|:--|:--|:--|:--|
+| 1 | `employed` | nothing | MCAR |
+| 2 | `employed` | age, a predictor | MAR |
+| 3 | `employed` | `checks`, the outcome | MAR |
+| 4 | `checks` | `checks`, its own value | MNAR |
+
+Each rule deletes `r round(100 * min(mean(lost_random), mean(lost_byage), mean(lost_bychecks)))` to `r round(100 * max(mean(lost_random), mean(lost_byage), mean(lost_bychecks)))` percent of the values. Rules 3 and 4 delete from the same arrests.
+
+## Complete Cases, One Draw {.smaller}
+
+```{r}
+#| label: cc-one-draw
+#| echo: false
+show_models(list(
+  "Full data" = m_full,
+  "1. At random" = m_random,
+  "2. By age" = m_byage,
+  "3. By checks" = m_bychecks,
+  "4. Checks missing" = m_nochecks
+))
+```
+
+Rules 3 and 4 leave the same rows, so the last two columns are identical.
+
+## Complete Cases, `r n_draws` Draws
+
+```{r}
+#| label: cc-many-draws
+#| echo: false
+#| fig-height: 4.2
+#| fig-width: 10
+rule_names <- c(
+  cc_random = "1. At random",
+  cc_byage = "2. By age\n(a predictor)",
+  cc_bychecks = "3 and 4. By checks\n(the outcome)"
+)
+reps |>
+  filter(term == "employed", method %in% names(rule_names)) |>
+  mutate(method = factor(rule_names[method], levels = rule_names)) |>
+  ggplot(aes(method, estimate)) +
+  geom_hline(yintercept = b_full[["employed"]], color = crju_colors[["garnet"]], linewidth = 1.2) +
+  geom_boxplot(fill = crju_colors[["blue"]], width = 0.5, outlier.size = 1) +
+  labs(x = NULL, y = "Coefficient for employed")
+```
+
+Averages: `r r2(a("cc_random"))`, `r r2(a("cc_byage"))`, and `r r2(a("cc_bychecks"))`. Under rules 3 and 4, every one of the `r n_draws` draws is closer to zero than the full-data value.
+
+## Rules 2 and 3 Compared
+
+- **Rule 2:** missingness depends on age, and age is in the model. Among arrestees of the same age, the dropped cases are like the kept ones.
+- **Rule 3:** missingness depends on `checks`. Among arrestees with the same predictors, those with more checks are more often dropped.
+- Both are "missing at random". The name did not decide it.
+
+Rule 2 is safe only if the model is right for the dropped cases too. Its average coefficients are within `r ceiling(worst_byage)` percent of the full-data values, not exactly on them.
+
+## What You Can Check {.smaller}
+
+```{r}
+#| label: audit
+#| echo: false
+audit_row <- function(d, rule) {
+  glm(is.na(employed) ~ checks + age10 + white + male, family = binomial, data = d) |>
+    tidy() |>
+    filter(term == "checks") |>
+    mutate(rule = rule)
+}
+audit_tab <- bind_rows(
+  audit_row(arr_random, "1. At random"),
+  audit_row(arr_byage, "2. By age"),
+  audit_row(arr_bychecks, "3. By checks")
+)
+stopifnot(audit_tab$p.value[1:2] > 0.10, audit_tab$p.value[3] < 0.001)
+audit_tab |>
+  transmute(
+    Rule = rule, `Coefficient for checks` = round(estimate, 2), `Standard error` = round(std.error, 2),
+    `p` = if_else(p.value < 0.001, "< 0.001", format(round(p.value, 2), nsmall = 2))
+  ) |>
+  knitr::kable(align = "lccc")
+```
+
+Logistic regression of "employment status is missing" on the outcome and the predictors.
+
+- Under rule 3 the outcome predicts who is missing, holding the predictors constant. Under rules 1 and 2 there is no evidence that it does.
+- You cannot check whether a value is missing because of what it is. Under rule 4 there is nothing to put in this regression.
+
+# Filling In the Missing Values {background-color="#73000A"}
+
+## Mean Imputation
+
+Fill every missing value with the mean of the observed values.
+
+```{r}
+#| label: mean-values
+#| include: false
+sd_full <- sd(arrests$employed)
+sd_mean <- sd(arr_mean$employed)
+r_full <- cor(arrests$employed, arrests$checks)
+r_mean <- cor(arr_mean$employed, arr_mean$checks)
+stopifnot(sd_mean < sd_full, abs(r_mean) < abs(r_full))
+```
+
+- All `r big(sum(lost_bychecks))` filled-in values are `r r2(mean(arr_bychecks$employed, na.rm = TRUE))`. The deleted values averaged `r r2(mean(arrests$employed[lost_bychecks]))`.
+- The variable now varies less (standard deviation `r r2(sd_mean)`, was `r r2(sd_full)`) and is less correlated with the outcome ($r$ = `r r2(r_mean)`, was `r r2(r_full)`)
+- Over `r n_draws` draws the `employed` coefficient averages `r r2(a("mean"))`, no closer to `r r2(b_full[["employed"]])` than complete cases
+- The age and `white` coefficients average `r round(pct_off("mean", "age10"))` and `r round(pct_off("mean", "white"))` percent too large
+
+## Regression Imputation
+
+Predict each missing value from the other variables, the outcome included, and fill in the prediction.
+
+- The filled-in values now differ from case to case. Their average is `r r2(mean(arr_reg$employed[lost_bychecks]))`, and the deleted values averaged `r r2(mean(arrests$employed[lost_bychecks]))`.
+- Every one sits exactly on the fitted curve. Real cases scatter around it.
+- With the scatter gone, the relationship looks stronger than it is: over `r n_draws` draws the coefficient averages `r r2(a("regression"))`
+- The analysis treats filled-in values as observed. Its standard error averages `r r2(a("regression", what = "std.error"))`. Multiple imputation reports `r r2(a("mi", what = "std.error"))`.
+
+## What Each Method Filled In
+
+```{r}
+#| label: filled-in
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+tibble(
+  `Deleted values` = arrests$employed[lost_bychecks],
+  `Mean imputation` = arr_mean$employed[lost_bychecks],
+  `Regression imputation` = arr_reg$employed[lost_bychecks],
+  `One multiple-imputation\ndataset` = complete(imp, 1)$employed[lost_bychecks]
+) |>
+  pivot_longer(everything()) |>
+  mutate(name = fct_inorder(name)) |>
+  ggplot(aes(value)) +
+  geom_histogram(binwidth = 0.05, boundary = -0.025, fill = crju_colors[["navy"]], color = "white") +
+  facet_wrap(~name, nrow = 1) +
+  scale_x_continuous(breaks = c(0, 0.5, 1), labels = c("0", "0.5", "1")) +
+  labs(x = "Value of employed (0 = no, 1 = yes)", y = "Arrests")
+```
+
+The `r big(sum(lost_bychecks))` arrests whose employment status was deleted under rule 3. Only the multiple-imputation dataset looks like the values that were deleted.
+
+## Multiple Imputation
+
+1. **Impute.** Fill in each missing value with a random draw from a model that predicts it from the other variables. Do this $m$ times to make $m$ completed datasets.
+2. **Analyze.** Fit the same model to each dataset.
+3. **Pool.** Average the $m$ estimates, and combine their standard errors.
+
+The filled-in values are draws, not predictions, so they scatter the way observed values do. They differ from one dataset to the next, and that difference measures the uncertainty that comes from the missing values.
+
+## Pooling: Rubin's Rules
+
+$$\bar{b} = \frac{1}{m}\sum_{j=1}^{m} b_j \qquad\qquad T = \bar{U} + \left(1 + \frac{1}{m}\right)B$$
+
+- $\bar{b}$: the average of the $m$ coefficients
+- $\bar{U}$: the average of their squared standard errors
+- $B$: the variance of the $m$ coefficients across datasets
+- The pooled standard error is $\sqrt{T}$
+
+```{r}
+#| label: rubin-values
+#| include: false
+pe <- pooled$pooled |> filter(term == "employed")
+```
+
+For `employed`: $\bar{U}$ = `r signif(pe$ubar, 2)`, $B$ = `r signif(pe$b, 2)`, and $\sqrt{T}$ = `r r2(sqrt(pe$t))`. Ignoring $B$ would give `r r2(sqrt(pe$ubar))`.
+
+## The Code
+
+```{r}
+#| label: mice-code
+imp <- mice(arr_bychecks, m = 20, seed = 816, printFlag = FALSE)
+fit_mi <- with(imp, lm(checks ~ age10 + employed + white + male))
+pool(fit_mi) |> summary()
+```
+
+`mice()` imputes, `with()` analyzes, `pool()` pools. Each missing value is predicted from every other column in the data frame.
+
+## Five Estimates, `r n_draws` Draws {.smaller}
+
+```{r}
+#| label: averages-table
+#| echo: false
+avg |>
+  filter(term %in% slopes_only, method %in% c("cc_bychecks", "mean", "regression", "mi")) |>
+  select(term, method, estimate) |>
+  pivot_wider(names_from = method, values_from = estimate) |>
+  mutate(full = b_full[term], term = term_labels[term]) |>
+  select(
+    ` ` = term, `Full data` = full, `Complete cases` = cc_bychecks, `Mean imputation` = mean,
+    `Regression imputation` = regression, `Multiple imputation` = mi
+  ) |>
+  knitr::kable(digits = 2, align = "lccccc")
+```
+
+Average coefficient over `r n_draws` deletions under rule 3. Inside the loop, multiple imputation used $m = 5$ and one iteration.
+
+Multiple imputation is within `r ceiling(max(abs(sapply(slopes_only, \(t) pct_off("mi", t)))))` percent of the full-data value on every coefficient. It was closer than complete cases on `employed` in `r round(100 * mean(abs(emp$mi - b_full[["employed"]]) < abs(emp$cc_bychecks - b_full[["employed"]])))` percent of the draws.
+
+## Standard Errors and Coverage {.smaller}
+
+```{r}
+#| label: coverage-table
+#| echo: false
+cov_names <- c(
+  cc = "Complete cases", mean = "Mean imputation", regression = "Regression imputation",
+  regression_noise = "Regression imputation plus noise", mi = "Multiple imputation"
+)
+cov_tab <- coverage |>
+  summarize(
+    se_ratio = mean(std.error) / sd(estimate),
+    covered = 100 * mean(low <= true_slope & high >= true_slope),
+    estimate = mean(estimate),
+    .by = method
+  )
+cov_tab |>
+  mutate(method = cov_names[method]) |>
+  transmute(
+    ` ` = method, `Average estimate` = round(estimate, 2),
+    `Reported SE / actual spread` = round(se_ratio, 2),
+    `95% intervals that contain 0.5` = paste0(round(covered), "%")
+  ) |>
+  knitr::kable(align = "lccc")
+```
+
+```{r}
+#| label: coverage-values
+#| include: false
+cv <- function(method, what) cov_tab[[what]][cov_tab$method == method]
+stopifnot(
+  cv("regression", "se_ratio") < 0.85, cv("regression_noise", "se_ratio") < 0.85,
+  abs(cv("regression_noise", "estimate") - true_slope) < 0.01,
+  cv("regression_noise", "covered") < 92, cv("mi", "covered") > 92, cv("mi", "covered") < 98
+)
+```
+
+**Simulated data**, so the true slope is known: `r n_distinct(coverage$sim)` datasets of 2,000 cases, true slope 0.5, a predictor deleted depending on the outcome.
+
+Adding random noise to the regression predictions removes the bias. The standard error is still too small, because one filled-in dataset is treated as if it had been observed. Imputing several times and pooling is what corrects it.
+
+## The Imputation Model Needs the Outcome
+
+- `mice()` uses every column to predict the missing values. Leave the outcome in.
+- Without it, the filled-in values are unrelated to the outcome once the other predictors are held constant, and the coefficient is pulled toward zero
+- Over `r n_draws` draws with `checks` left out, the `employed` coefficient averages `r r2(a("mi_no_outcome"))`. With it: `r r2(a("mi"))`. Full data: `r r2(b_full[["employed"]])`.
+
+Using the outcome to fill in a predictor does not create a relationship. Leaving it out removes one.
+
+## What Multiple Imputation Cannot Fix
+
+Under rule 4 the outcome is missing, depending on its own value.
+
+- Complete cases average `r r2(a("cc_bychecks"))`. Multiple imputation averages `r r2(a("mi_outcome_missing"))`. Full data: `r r2(b_full[["employed"]])`.
+- The imputation model learns from the complete cases, and they are already distorted
+- Multiple imputation assumes that missingness depends only on what was observed. No test of that assumption uses the data alone.
+
+# Real Nonresponse {background-color="#1B2A4A"}
+
+## Two Kinds of Missing in One Survey {.smaller}
+
+```{r}
+#| label: gss-ballot
+#| echo: false
+ballot_tab <- gss |> count(ballot, answered = if_else(is.na(fear), "No answer", "Answered"))
+ballot_tab |>
+  pivot_wider(names_from = answered, values_from = n, values_fill = 0) |>
+  rename(Ballot = ballot) |>
+  knitr::kable(format.args = list(big.mark = ","), align = "lcc")
+```
+
+```{r}
+#| label: gss-values
+#| include: false
+inc <- gss |> count(income_answer) |> deframe()
+n_b <- sum(gss$ballot == "B")
+n_cc <- sum(complete.cases(fear_data))
+n_fear <- nrow(fear_data)
+stopifnot(all(is.na(gss$fear[gss$ballot == "B"])))
+```
+
+2024 General Social Survey: "afraid to walk alone at night" within a mile of home.
+
+- **By design:** the `r big(n_b)` respondents on ballot B were never asked. Ballots are assigned at random, so leaving them out costs only sample size.
+- **Nonresponse:** family income is missing for `r big(sum(is.na(gss$coninc)))` respondents who were asked. `r inc[["don't know"]]` did not know, `r inc[["refused"]]` refused, `r inc[["skipped on web"]]` skipped it on the web.
+
+## How Much Is Missing, and for Whom {.smaller}
+
+```{r}
+#| label: gss-audit
+#| echo: false
+audit <- fear_data |>
+  group_by(miss = is.na(income)) |>
+  summarize(
+    n = n(), afraid = 100 * mean(afraid), male = 100 * mean(male, na.rm = TRUE),
+    educ = mean(educ, na.rm = TRUE)
+  )
+audit |>
+  transmute(
+    `Family income` = if_else(miss, "Not reported", "Reported"),
+    Respondents = n, `Afraid (%)` = afraid, `Men (%)` = male, `Years of schooling` = educ
+  ) |>
+  knitr::kable(digits = 1, format.args = list(big.mark = ","), align = "lcccc")
+```
+
+```{r}
+#| label: gss-audit-values
+#| include: false
+miss_model <- tidy(glm(is.na(income) ~ afraid + male + age10 + educ, family = binomial, data = fear_data))
+p_afraid <- miss_model$p.value[miss_model$term == "afraid"]
+stopifnot(p_afraid > 0.10)
+```
+
+- Of the `r big(n_fear)` who answered the fear question, `r big(n_cc)` have every predictor. Complete cases drop `r round(100 * (n_fear - n_cc) / n_fear)` percent.
+- Nonresponse is related to sex and schooling, which are in the model
+- Holding sex, age, and schooling constant, there is no evidence that it is related to fear ($p$ = `r round(p_afraid, 2)`)
+
+## Complete Cases and Multiple Imputation {.smaller}
+
+```{r}
+#| label: fear-table
+#| echo: false
+modelsummary(
+  list("Complete cases" = cc_fear, "Multiple imputation" = pooled_fear),
+  coef_rename = c(
+    "male" = "Male", "age10" = "Age (decades)",
+    "educ" = "Years of schooling", "income" = "Family income ($10,000s)"
+  ),
+  coef_omit = "Intercept",
+  gof_map = list(list(raw = "nobs", clean = "N", fmt = 0)),
+  fmt = 3
+)
+```
+
+Outcome: afraid to walk alone at night nearby. Logistic regression coefficients (log odds), standard errors in parentheses.
+
+## Reading the Comparison
+
+```{r}
+#| label: fear-values
+#| include: false
+cc_t <- tidy(cc_fear)
+mi_t <- summary(pooled_fear)
+max_shift <- max(abs(mi_t$estimate - cc_t$estimate) / cc_t$std.error)
+stopifnot(max_shift < 0.5)
+```
+
+- N goes from `r big(n_cc)` to `r big(n_fear)`. No coefficient moves by more than `r round(max_shift, 1)` of a standard error.
+- The two analyses agree, as the check of who is missing led us to expect. Agreement does not show that either is right.
+- Complete cases assume that nonresponse is unrelated to fear, given the predictors
+- Multiple imputation assumes that nonresponse is unrelated to income, given everything observed
+- Neither can be checked here. With real data there is no "Full data" column.
+
+# Reporting {background-color="#73000A"}
+
+## What to Report
+
+- How much was missing, by variable, and N in the sample against N in the model
+- What missingness was related to, the outcome included
+- What you did: the method, the number of imputations, what was in the imputation model
+- Whether the conclusions change under a complete-case analysis
+
+The lab walkthrough ends with a paragraph you can use as a model.
+
+## From Now On
+
+- **Article worksheet.** The sample-size question is where you apply this: N in the sample against N in the model, and what the authors did about the difference.
+- **Project workshop.** You audit the missing values in your own data.
+- **Final report.** It must state how much was missing and how you handled it.
+
+## Lab and Homework
+
+- **Lab:** [Missing Data and Imputation](../labs/missing-data.qmd). Submit your script before you leave.
+- **Homework:** [the problem set](../homework/missing-data.qmd), which includes R4DS exercises from Ch. 10 and 19. Due {{< var s.missing-data.due >}}.
+- **Before {{< var s.mapping.label >}}:** check that session's page for the reading and the article worksheet.

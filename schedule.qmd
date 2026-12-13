@@ -1,0 +1,12 @@
+---
+title: "Schedule"
+toc: false
+---
+
+We meet {{< var course.meets >}}. Homework is due {{< var course.due_rule >}} before the next session, through Canvas.
+
+{{< include _generated/schedule-table.md >}}
+
+The R4DS column lists the chapters of [*R for Data Science*](https://r4ds.hadley.nz/) whose exercises are part of that session's homework. Read those chapters after the session and before you start the homework. The project workshop is the exception: read its two chapters before class, and no exercises from them are graded.
+
+Readings and topics may change with the pace of the class. Any change will be announced in class and on Canvas.

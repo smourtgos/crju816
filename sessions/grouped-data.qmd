@@ -1,0 +1,54 @@
+---
+title: "Grouped Data"
+subtitle: "{{< var s.grouped-data.label >}} · {{< var s.grouped-data.date >}}"
+---
+
+::: {.callout-tip appearance="simple"}
+**[Slides](../slides/grouped-data.qmd)** · **[Lab](../labs/grouped-data.qmd)** · **[Homework](../homework/grouped-data.qmd)**
+:::
+
+Most data in this field come in groups: incidents in neighborhoods, people in courts or prisons, states measured year after year. Cases in the same group share whatever the model does not measure about the group, and the regression models of the earlier sessions assume that cases are independent. This session covers two ways to put the groups into the model. A multilevel model gives each group its own intercept, treats those intercepts as draws from a distribution, and estimates how much the groups differ. A fixed effects model gives each group its own intercept and compares each group only with itself. The session starts from a finished table and a finished figure and works backward to the models behind them.
+
+The first part uses the violent incidents reported to Chicago police in 2025. The [logistic regression](logistic.qmd) session modeled whether an incident ended in an arrest and clustered the standard errors by community area. Here the 77 community areas go into the model. The second part uses a panel of 48 states from 1982 to 1988, with traffic death rates and laws on alcohol and drunk driving. Those are not crime data. They are used because the sign of the coefficient on the beer tax reverses once each state is compared with itself, which shows the difference between a comparison between groups and a comparison within groups.
+
+The session builds on [multiple linear regression](regression.qmd) and [logistic regression](logistic.qmd). Fixed effects for units and for time come back in [policy evaluation](policy-evaluation.qmd).
+
+## Learning objectives
+
+By the end of this session you can:
+
+- say why grouped data break the independence that the usual standard errors assume, and name three ways to handle groups: ignore them, correct the standard errors, or model them
+- fit a random intercept model with `lmer()` or `glmer()`, and read the standard deviation of the group intercepts
+- compute an intraclass correlation and say what it is a share of
+- explain partial pooling: why the estimate for a small group is closer to the typical group than its raw proportion is, and why a large group's estimate stays near its raw proportion
+- add a predictor measured on the group, and say why what you learn about it depends on the number of groups
+- fit unit and time fixed effects with `feols()`, cluster the standard errors, and say what fixed effects remove and what they cannot estimate
+- tell a comparison between groups from a comparison within groups, and choose the model that answers your question
+- present both kinds of model with `modelsummary()`, for a research reader and for a practitioner, and say what the results do not support
+
+## Before class
+
+- Read Roback and Legler, *Beyond Multiple Linear Regression*, Ch. 8 (Introduction to Multilevel Models). The book is [free online](https://bookdown.org/roback/bookdown-BeyondMLR/ch-multilevelintro.html). One case study runs through the chapter: diary data from 37 music majors on anxiety before performances. The chapter fits its models with `lmer()`, which the lab also uses. Read 8.5.2 (Random vs. Fixed Effects), 8.6.2 (An Initial Model: Random Intercepts), and 8.7.1 (Random Slopes and Intercepts Model) most closely.
+- Read Huntington-Klein, *The Effect*, Ch. 16 (Fixed Effects): sections 16.1 and 16.2, and 16.3.1 (Clustered Standard Errors). The book is [free online](https://theeffectbook.net/ch-FixedEffects.html). Its code uses `fixest`, the package the lab uses.
+- The two readings use the words "fixed effects" for different things. In the multilevel chapter, the fixed effects of a model are its coefficients, as opposed to the parts that vary from group to group. In *The Effect*, and in the second half of this session, fixed effects are a separate intercept for each group. Keep the two apart as you read.
+- Install two packages:
+
+  ```r
+  install.packages(c("lme4", "fixest"))
+  ```
+
+- Read the article posted on Canvas for this session and complete the [article worksheet](../worksheet.qmd).
+
+## In class
+
+- Discussion of the article
+- **Lecture:** groups and independence; the random intercept model, the standard deviation of the group intercepts, and partial pooling; a predictor measured on the group; one look at a random slope; fixed effects for units and for time; clustered standard errors; choosing between the two kinds of model; presenting both
+- **Lab:** the full sequence in R on arrests in Chicago's community areas and on the panel of states, then property incidents and the unemployment rate on your own
+
+Missed class? The [lab page](../labs/grouped-data.qmd) has every step, with output.
+
+## Homework
+
+- **[Homework](../homework/grouped-data.qmd):** the same sequence on new data. A random intercept model for vehicle searches in Minneapolis traffic stops, grouped by neighborhood, and fixed effects models for mandatory jail laws in the panel of states. Submit one `.R` script through Canvas. Due {{< var s.grouped-data.due >}}.
+- The homework includes the first checkpoint of your final project: your question and your data. The instructions are on the [Final Project page](../project.qmd#checkpoint-1).
+- There are no R4DS exercises this week.

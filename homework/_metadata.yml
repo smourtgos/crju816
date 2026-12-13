@@ -1,0 +1,5 @@
+# Every homework page renders to HTML and to a Word file students can download.
+format:
+  html: default
+  docx: default
+format-links: [docx]

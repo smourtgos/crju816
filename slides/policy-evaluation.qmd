@@ -1,0 +1,800 @@
+---
+title: "Policy Evaluation"
+subtitle: "CRJU 816 · {{< var s.policy-evaluation.label >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(did)
+library(fable)
+library(fixest)
+library(lmtest)
+library(modelsummary)
+library(sandwich)
+library(tsibble)
+source(here::here("R/setup.R"))
+theme_set(theme_minimal(base_size = 18))
+set.seed(816)
+
+castle <- read_csv(here::here("data/castle-doctrine.csv"), show_col_types = FALSE)
+monthly <- read_csv(here::here("data/chicago-monthly.csv"), show_col_types = FALSE)
+
+# Numbers used in the text
+num <- function(x, digits = 3) formatC(x, format = "f", digits = digits)
+sgn <- function(x, digits = 3) formatC(x, format = "f", digits = digits, flag = "+")
+big <- function(x) format(round(x), big.mark = ",")
+sbig <- function(x) paste0(if_else(x >= 0, "+", "-"), formatC(abs(round(x)), format = "d", big.mark = ","))
+pct_log <- function(b, digits = 1) formatC(100 * (exp(b) - 1), format = "f", digits = digits)
+garnet <- crju_colors[["garnet"]]
+navy <- crju_colors[["navy"]]
+gray <- crju_colors[["gray"]]
+
+# ---- The state data ------------------------------------------------------------
+castle <- castle |>
+  mutate(
+    l_homicide = log(homicide),
+    id = as.integer(factor(state)),
+    first_year = if_else(is.na(effyear), 0, effyear)
+  )
+adopt_counts <- castle |> filter(!is.na(effyear)) |> distinct(state, effyear) |> count(effyear)
+n_adopt <- sum(adopt_counts$n)
+n_never <- n_distinct(castle$state) - n_adopt
+stopifnot(
+  nrow(castle) == 550, n_adopt == 21, n_never == 29,
+  identical(as.integer(adopt_counts$n), c(1L, 13L, 4L, 2L, 1L)),
+  all(castle$post == as.integer(!is.na(castle$effyear) & castle$year >= castle$effyear))
+)
+
+# ---- Two groups: the 13 states of 2006 and the 29 that did not adopt ------------
+two <- castle |>
+  filter(is.na(effyear) | effyear == 2006) |>
+  mutate(adopter = as.integer(!is.na(effyear)), after = as.integer(year >= 2006))
+means <- two |>
+  summarize(log_rate = mean(l_homicide), rate = mean(homicide), .by = c(adopter, after))
+cell <- function(a, p, col = "log_rate") means[[col]][means$adopter == a & means$after == p]
+ba_adopters <- cell(1, 1) - cell(1, 0)
+ba_never <- cell(0, 1) - cell(0, 0)
+gap_before <- cell(1, 0) - cell(0, 0)
+gap_after <- cell(1, 1) - cell(0, 1)
+dd <- ba_adopters - ba_never
+four_means <- tibble(
+  Group = c("Adopted in 2006 (13 states)", "Did not adopt (29 states)", "Difference"),
+  `2000 to 2005` = c(cell(1, 0), cell(0, 0), gap_before),
+  `2006 to 2010` = c(cell(1, 1), cell(0, 1), gap_after),
+  Change = c(ba_adopters, ba_never, dd)
+) |>
+  mutate(across(where(is.numeric), \(x) sgn(x)), across(2:3, \(x) str_remove(x, "^\\+")))
+four_means$`2000 to 2005`[3] <- sgn(gap_before)
+four_means$`2006 to 2010`[3] <- sgn(gap_after)
+
+m_2x2 <- feols(l_homicide ~ adopter * after, data = two, cluster = ~state)
+m_fe <- feols(l_homicide ~ post | state + year, data = two, cluster = ~state)
+m_rate <- feols(homicide ~ post | state + year, data = two, cluster = ~state)
+se_fe <- se(m_fe)[["post"]]
+ci_fe <- dd + c(-1.96, 1.96) * se_fe
+stopifnot(
+  abs(dd - 0.068) < 0.001, ba_adopters > 0, ba_never < 0, gap_before > 0.4,
+  abs(coef(m_2x2)[["adopter:after"]] - dd) < 1e-8, abs(coef(m_fe)[["post"]] - dd) < 1e-8,
+  ci_fe[1] < 0, ci_fe[2] > 0,
+  abs(coef(m_rate)[["post"]]) < 0.05, se(m_rate)[["post"]] > 0.2
+)
+
+# The path of the adopting states under parallel trends: their mean before 2006
+# plus the other states' change from their own mean before 2006
+by_year <- two |> summarize(log_rate = mean(l_homicide), .by = c(adopter, year))
+never_path <- by_year |> filter(adopter == 0) |> arrange(year)
+counterfactual <- never_path |>
+  filter(year >= 2006) |>
+  transmute(year, log_rate = cell(1, 0) + (log_rate - cell(0, 0)))
+actual_after <- by_year |> filter(adopter == 1, year >= 2006) |> arrange(year)
+stopifnot(abs(mean(actual_after$log_rate - counterfactual$log_rate) - dd) < 1e-8)
+
+# Event study for the two groups, reference year 2005
+es <- feols(l_homicide ~ i(year, adopter, ref = 2005) | state + year, data = two, cluster = ~state)
+es_tidy <- broom::tidy(es, conf.int = TRUE) |>
+  mutate(year = parse_number(term)) |>
+  select(year, estimate, conf.low, conf.high)
+pre <- es_tidy |> filter(year < 2005)
+post <- es_tidy |> filter(year > 2005)
+post_mean <- mean(post$estimate)
+stopifnot(
+  all(pre$conf.low < 0 & pre$conf.high > 0), all(pre$estimate > 0), all(post$estimate > 0),
+  abs((post_mean - mean(c(pre$estimate, 0))) - dd) < 1e-8
+)
+
+# ---- All states: two-way fixed effects and its decomposition ----------------------
+twfe <- feols(l_homicide ~ post | state + year, data = castle, cluster = ~state)
+b_twfe <- coef(twfe)[["post"]]
+se_twfe <- se(twfe)[["post"]]
+ci_twfe <- b_twfe + c(-1.96, 1.96) * se_twfe
+stopifnot(abs(b_twfe - 0.0818) < 0.0005, ci_twfe[1] < 0, ci_twfe[2] > 0)
+
+# The Goodman-Bacon decomposition, from the bacondecomp package. Students do
+# not install it. Its output is used for one table.
+invisible(capture.output(
+  bacon_out <- bacondecomp::bacon(
+    l_homicide ~ post,
+    data = as.data.frame(select(castle, state, year, l_homicide, post)),
+    id_var = "state", time_var = "year"
+  )
+))
+bacon_types <- bacon_out |>
+  summarize(estimate = weighted.mean(estimate, weight), weight = sum(weight), comparisons = n(), .by = type)
+bt <- function(type, col) bacon_types[[col]][bacon_types$type == type]
+later_rows <- bacon_out |> filter(type == "Later vs Earlier Treated")
+earlier_rows <- bacon_out |> filter(type == "Earlier vs Later Treated")
+stopifnot(
+  abs(sum(bacon_out$weight) - 1) < 1e-8,
+  abs(sum(bacon_out$weight * bacon_out$estimate) - b_twfe) < 1e-6,     # the weighted sum is the coefficient
+  setequal(bacon_types$type, c("Treated vs Untreated", "Earlier vs Later Treated", "Later vs Earlier Treated")),
+  all(later_rows$treated > later_rows$untreated),     # the comparison group adopted earlier
+  all(earlier_rows$treated < earlier_rows$untreated), # the comparison group adopts later
+  bt("Later vs Earlier Treated", "weight") < 0.05
+)
+bacon_table <- tibble(
+  `States compared` = c(
+    "Adopters with states that never adopted",
+    "Earlier adopters with states that had not yet adopted",
+    "Later adopters with states that had already adopted"
+  ),
+  type = c("Treated vs Untreated", "Earlier vs Later Treated", "Later vs Earlier Treated")
+) |>
+  mutate(
+    Comparisons = map_int(type, \(x) as.integer(bt(x, "comparisons"))),
+    `Share of the weight` = map_chr(type, \(x) paste0(formatC(100 * bt(x, "weight"), format = "f", digits = 1), "%")),
+    `Average estimate` = map_chr(type, \(x) sgn(bt(x, "estimate")))
+  ) |>
+  select(-type)
+
+# ---- A simulation with a known answer ------------------------------------------------
+# 300 units, 12 periods. 100 units are treated from period 4, 100 from period 8,
+# and 100 never. The effect is 1 in the first treated period and grows by 1 each period.
+simulate_panel <- function(growing = TRUE) {
+  set.seed(816)
+  units <- tibble(id = 1:300, first = rep(c(4, 8, 0), each = 100), a = rnorm(300, 0, 2))
+  expand_grid(id = 1:300, t = 1:12) |>
+    left_join(units, by = "id") |>
+    mutate(
+      treated = as.integer(first > 0 & t >= first),
+      effect = case_when(treated == 0 ~ 0, growing ~ t - first + 1, TRUE ~ 3),
+      y = a + 0.5 * t + effect + rnorm(n())
+    )
+}
+estimate_both <- function(d) {
+  cs_sim <- suppressWarnings(att_gt(yname = "y", tname = "t", idname = "id", gname = "first", data = d, bstrap = FALSE, cband = FALSE))
+  c(
+    truth = mean(d$effect[d$treated == 1]),
+    twfe = coef(feols(y ~ treated | id + t, data = d))[["treated"]],
+    cs = aggte(cs_sim, type = "simple", bstrap = FALSE, cband = FALSE)$overall.att
+  )
+}
+sim_grow <- simulate_panel(TRUE)
+sim_flat <- simulate_panel(FALSE)
+res_grow <- estimate_both(sim_grow)
+res_flat <- estimate_both(sim_flat)
+stopifnot(
+  abs(res_grow[["truth"]] - 60 / 14) < 1e-8,
+  res_grow[["twfe"]] < 0.7 * res_grow[["truth"]],            # far below the truth
+  abs(res_grow[["cs"]] - res_grow[["truth"]]) < 0.2,
+  abs(res_flat[["twfe"]] - 3) < 0.15, abs(res_flat[["cs"]] - 3) < 0.15
+)
+
+# ---- Group-time estimates for the state data -------------------------------------------
+w_msgs <- character()
+set.seed(816)
+cs <- withCallingHandlers(
+  att_gt(yname = "l_homicide", tname = "year", idname = "id", gname = "first_year", data = castle),
+  warning = function(w) {
+    w_msgs <<- c(w_msgs, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  }
+)
+set.seed(816)
+cs_simple <- aggte(cs, type = "simple")
+set.seed(816)
+cs_group <- aggte(cs, type = "group")
+set.seed(816)
+cs_dynamic <- aggte(cs, type = "dynamic", min_e = -5)
+b_cs <- cs_simple$overall.att
+se_cs <- cs_simple$overall.se
+ci_cs <- b_cs + c(-1.96, 1.96) * se_cs
+se_by_seed <- map_dbl(c(1, 2, 3), \(s) {
+  set.seed(s)
+  fit <- suppressWarnings(att_gt(yname = "l_homicide", tname = "year", idname = "id", gname = "first_year", data = castle))
+  set.seed(s)
+  aggte(fit, type = "simple")$overall.se
+})
+by_group <- map_dfr(2005:2009, \(g) {
+  d <- castle |> filter(first_year %in% c(0, g))
+  tibble(g = g, est = coef(feols(l_homicide ~ post | state + year, data = d))[["post"]], cells = sum(d$post))
+})
+b_clean <- weighted.mean(by_group$est, by_group$cells)
+gap_by_year <- two |>
+  summarize(m = mean(l_homicide), .by = c(adopter, year)) |>
+  pivot_wider(names_from = adopter, values_from = m, names_prefix = "g") |>
+  mutate(gap = g1 - g0) |>
+  arrange(year)
+grp <- broom::tidy(cs_group) |> filter(group != "Average")
+dyn <- broom::tidy(cs_dynamic)
+montana <- castle |> filter(state == "Montana") |> mutate(count = round(homicide * population / 1e5))
+stopifnot(
+  any(str_detect(w_msgs, "small groups")), any(str_detect(w_msgs, "pre-test Wald")),
+  abs(b_cs - 0.1104) < 0.0005,
+  b_cs - 1.96 * max(c(se_cs, se_by_seed)) > 0,          # the interval excludes zero at four seeds
+  abs(b_clean - b_twfe) < 0.01, (b_cs - b_clean) > 3 * abs(b_clean - b_twfe),
+  which.min(gap_by_year$gap[gap_by_year$year <= 2005]) == 6,
+  identical(grp$group, as.character(2005:2009)),
+  grp$std.error[1] < grp$std.error[2], grp$std.error[5] < grp$std.error[2],
+  all(dyn$conf.low[dyn$event.time >= 0] < 0),
+  cs_dynamic$overall.att - 1.96 * cs_dynamic$overall.se > 0,
+  min(montana$count) >= 10, max(montana$count) <= 40
+)
+compare_table <- tibble(
+  Estimator = c("Two-way fixed effects", "Fixed effects, one adoption group at a time", "`att_gt()` and `aggte()`"),
+  `Comparison states` = c("Never, not yet, and already adopted", "Never adopted", "Never adopted"),
+  Baseline = c("All earlier years", "All earlier years", "The year before adoption"),
+  Estimate = sgn(c(b_twfe, b_clean, b_cs))
+)
+# One state at a time: each estimate again without one state
+leave_one_out <- map_dfr(unique(castle$state), \(st) {
+  tibble(left_out = st, estimate = coef(feols(l_homicide ~ post | state + year, data = filter(castle, state != st)))[["post"]])
+}) |>
+  mutate(move = estimate - b_twfe) |>
+  arrange(desc(abs(move)))
+b_twfe_nosd <- leave_one_out$estimate[leave_one_out$left_out == "South Dakota"]
+no_sd <- castle |> filter(state != "South Dakota")
+dd_nosd <- coef(feols(l_homicide ~ post | state + year, data = filter(two, state != "South Dakota")))[["post"]]
+cs_nosd <- map_dfr(c(816, 1, 2, 3), \(sd) {
+  set.seed(sd)
+  fit <- suppressWarnings(att_gt(yname = "l_homicide", tname = "year", idname = "id", gname = "first_year", data = no_sd))
+  set.seed(sd)
+  a <- aggte(fit, type = "simple")
+  tibble(seed = sd, estimate = a$overall.att, se = a$overall.se)
+})
+b_cs_nosd <- cs_nosd$estimate[1]
+south_dakota <- castle |> filter(state == "South Dakota") |> mutate(count = round(homicide * population / 1e5))
+sd_count <- function(y) south_dakota$count[south_dakota$year %in% y]
+stopifnot(
+  leave_one_out$left_out[1] == "South Dakota",
+  b_twfe_nosd > 0, b_twfe_nosd < 0.5 * b_twfe,
+  abs(leave_one_out$move[2]) < 0.02,
+  unique(south_dakota$effyear) == 2006, "South Dakota" %in% two$state,
+  sd_count(2000) == sd_count(2001), sd_count(2000) < 10, min(sd_count(2006:2008)) > 25, max(south_dakota$count) < 40,
+  abs(dd_nosd) < 0.02,
+  max(abs(cs_nosd$estimate - b_cs_nosd)) < 1e-8, b_cs_nosd < b_cs,
+  all(cs_nosd$estimate - 1.96 * cs_nosd$se > 0)
+)
+one_state_table <- tibble(
+  Estimate = c("2006 adopters against states that did not adopt", "Two-way fixed effects, all states", "`att_gt()` and `aggte()`, all states"),
+  `With South Dakota` = sgn(c(dd, b_twfe, b_cs)),
+  `Without it` = sgn(c(dd_nosd, b_twfe_nosd, b_cs_nosd))
+)
+group_table <- grp |>
+  transmute(
+    `Adoption year` = group,
+    States = adopt_counts$n,
+    Estimate = sgn(estimate),
+    `Standard error` = num(std.error)
+  )
+
+# ---- Chicago: one series and one date ------------------------------------------------------
+violent <- monthly |>
+  filter(crime_category == "Violent", year(month) >= 2010) |>
+  summarize(n = sum(n), .by = month) |>
+  arrange(month)
+windows <- violent |>
+  filter(month >= as.Date("2022-09-01"), month != as.Date("2023-09-01")) |>
+  mutate(window = case_when(
+    month <= as.Date("2023-08-01") ~ "September 2022 to August 2023 (before)",
+    month <= as.Date("2024-09-01") ~ "October 2023 to September 2024",
+    month <= as.Date("2025-09-01") ~ "October 2024 to September 2025",
+    TRUE ~ "October 2025 to September 2026"
+  )) |>
+  summarize(months = n(), crimes = sum(n), .by = window) |>
+  mutate(change = crimes - crimes[1])
+m22 <- violent$n[year(violent$month) == 2022][1:8]
+m23 <- violent$n[year(violent$month) == 2023][1:8]
+stopifnot(all(windows$months == 12), windows$change[2] > 0, windows$change[3] < 0, windows$change[4] < 0, all(m23 > m22))
+windows_table <- windows |>
+  transmute(
+    `12 months` = window,
+    `Reported violent crimes` = big(crimes),
+    `Change from before` = if_else(row_number() == 1, "", sbig(change))
+  )
+
+violent_ts <- violent |> mutate(month = yearmonth(month)) |> as_tsibble(index = month)
+fc <- violent_ts |>
+  filter(month <= yearmonth("2023 Aug")) |>
+  model(ets = ETS(n ~ error("A") + trend("N") + season("A"))) |>
+  forecast(h = 37) |>
+  hilo(level = 95) |>
+  as_tibble() |>
+  transmute(month = as.Date(month), forecast = .mean, low = `95%`$lower, high = `95%`$upper) |>
+  left_join(violent, by = "month")
+fc_years <- fc |>
+  filter(month >= as.Date("2023-10-01")) |>
+  mutate(year_after = rep(1:3, each = 12)) |>
+  summarize(difference = sum(n) - sum(forecast), .by = year_after)
+inside_95 <- sum(fc$n >= fc$low & fc$n <= fc$high)
+stopifnot(
+  nrow(fc) == 37, inside_95 == 37,
+  fc_years$difference[1] > 0, fc_years$difference[2] < 0, fc_years$difference[3] < 0
+)
+
+seg <- violent |>
+  filter(month != as.Date("2023-09-01")) |>
+  mutate(
+    t = (year(month) - 2023) * 12 + month(month) - 10,
+    after = as.integer(month >= as.Date("2023-10-01")),
+    mon = factor(month(month))
+  )
+seg_2015 <- seg |> filter(year(month) >= 2015)
+m_seg <- lm(n ~ t + after + t:after + mon, data = seg_2015)
+b_seg <- coef(m_seg)
+se_ols <- coef(summary(m_seg))[, "Std. Error"]
+nw <- sqrt(diag(NeweyWest(m_seg, lag = 12, prewhite = FALSE)))
+acf1 <- acf(resid(m_seg), plot = FALSE)$acf[2]
+# The series with the seasonal pattern removed, and the two fitted lines
+mon_effect <- c(0, b_seg[paste0("mon", 2:12)])
+seg_plot <- seg_2015 |>
+  mutate(
+    adjusted = n - (mon_effect[as.integer(mon)] - mean(mon_effect)),
+    line_before = b_seg[["(Intercept)"]] + mean(mon_effect) + b_seg[["t"]] * t,
+    line_after = line_before + b_seg[["after"]] + b_seg[["t:after"]] * t
+  )
+its_window <- function(data, label) {
+  m <- lm(n ~ t + after + t:after + mon, data = data)
+  b <- coef(m)
+  tibble(
+    label = label, slope_before = b[["t"]], level_change = b[["after"]], slope_change = b[["t:after"]],
+    sum_36 = 36 * b[["after"]] + b[["t:after"]] * sum(0:35)
+  )
+}
+pandemic <- seg$month >= as.Date("2020-03-01") & seg$month <= as.Date("2021-12-01")
+its_choices <- bind_rows(
+  its_window(seg, "January 2010"),
+  its_window(filter(seg, year(month) >= 2015), "January 2015"),
+  its_window(filter(seg, year(month) >= 2015, !pandemic), "January 2015, without March 2020 to December 2021"),
+  its_window(filter(seg, year(month) >= 2022), "January 2022")
+)
+stopifnot(
+  b_seg[["after"]] > 0, b_seg[["t:after"]] < 0, acf1 > 0.5, nw[["after"]] > se_ols[["after"]],
+  all(its_choices$level_change > 0), all(its_choices$slope_change < 0),
+  its_choices$sum_36[1] > 20000, its_choices$sum_36[2] > 10000, abs(its_choices$sum_36[3]) < 3000, its_choices$sum_36[4] < -30000,
+  all(its_choices$slope_before[1:3] < 0), its_choices$slope_before[4] > 0
+)
+choices_table <- its_choices |>
+  transmute(
+    `Months before, starting` = label,
+    `Slope before` = sgn(slope_before, 1),
+    `Level change` = sbig(level_change),
+    `Slope change` = sgn(slope_change, 1),
+    `Sum over 36 months` = sbig(sum_36)
+  )
+```
+
+## Today
+
+**Topic:** policy evaluation
+
+- The comparison a policy evaluation needs
+- Difference-in-differences and parallel trends
+- Many units: two-way fixed effects, event studies, staggered adoption
+- One unit: interrupted time series
+- Writing an estimate under a named assumption
+
+**Goal:** estimate what followed a policy against a stated comparison, and write the result as an estimate under a named assumption.
+
+## Where We End Up {.smaller}
+
+```{r}
+#| label: finished-figure
+#| echo: false
+#| fig-height: 4
+#| fig-width: 10
+event_plot <- function(d) {
+  d |>
+    mutate(period = if_else(event.time < 0, "Before adoption", "From adoption on")) |>
+    ggplot(aes(event.time, estimate, color = period)) +
+    geom_hline(yintercept = 0, color = gray) +
+    geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = 0.15, linewidth = 0.8) +
+    geom_point(size = 3.5) +
+    scale_x_continuous(breaks = -5:5) +
+    scale_color_manual(values = c("Before adoption" = navy, "From adoption on" = garnet)) +
+    labs(x = "Years since the state's law took effect", y = "Estimate (log homicide rate)", color = NULL) +
+    theme(legend.position = "top")
+}
+event_plot(dyn)
+```
+
+> Under the assumption that adopting states would otherwise have followed the same proportional path as the others, the estimated average change in the homicide rate after adoption is `r pct_log(b_cs)` percent (95% interval `r pct_log(ci_cs[1])` to `r pct_log(ci_cs[2])`), measured against the year before adoption.
+
+# The Comparison {background-color="#73000A"}
+
+## What Would Have Happened Without the Policy
+
+- This is the third question of the course: why, and did it work
+- "Did it work" compares what happened with what would have happened without the policy
+- The second quantity is never observed. No state has a law and does not have it in the same year.
+- A design supplies a substitute for it, and an assumption that says why the substitute is a good one
+- The estimate is only as good as that assumption. So the assumption is part of the result.
+
+## The Example: Castle Doctrine Laws {.smaller}
+
+- `r n_adopt` states changed their self-defense law between 2005 and 2009. `r n_never` did not in these years.
+- 50 states, 2000 to 2010, from the R package bacondecomp, which credits Cheng and Hoekstra (2013)
+- Outcome: homicides per 100,000 residents, on the log scale
+- `post` is 1 from the adoption year on. The law was in effect for only part of that first year.
+- Start with two groups: the `r adopt_counts$n[2]` states that adopted in 2006 and the `r n_never` that did not adopt
+
+Today's estimates are not a replication. In their abstract, Cheng and Hoekstra report a "statistically significant 8 percent net increase" in reported murders and nonnegligent manslaughters. The full article was not consulted for these slides.
+
+## Two Comparisons That Fall Short {.smaller}
+
+```{r}
+#| label: four-means-a
+#| echo: false
+knitr::kable(four_means[1:2, ], align = "lrrr")
+```
+
+Mean log homicide rate.
+
+- **Before and after, adopters only:** `r sgn(ba_adopters)`. The other states changed by `r sgn(ba_never)` over the same years, with no new law. Something else was changing.
+- **Adopters against the others, after only:** `r sgn(gap_after)`. The gap was already `r sgn(gap_before)` before any law. The groups differed to begin with.
+
+# Difference-in-Differences {background-color="#1B2A4A"}
+
+## Four Means {.smaller}
+
+```{r}
+#| label: four-means-b
+#| echo: false
+knitr::kable(four_means, align = "lrrr")
+```
+
+- The adopters' change minus the other states' change: `r sgn(ba_adopters)` minus `r sgn(ba_never)` is `r sgn(dd)`
+- The same number is the gap after minus the gap before
+- About `r pct_log(dd)` percent, as an estimate of what the laws did **if** the adopters would otherwise have changed as the other states did
+
+## The Same Number from a Regression {.smaller}
+
+```{r}
+#| label: did-regression
+#| eval: false
+feols(l_homicide ~ adopter * after, data = two, cluster = ~state)
+feols(l_homicide ~ post | state + year, data = two, cluster = ~state)
+```
+
+```{r}
+#| label: did-table
+#| echo: false
+modelsummary(
+  list("Two indicators and their interaction" = m_2x2, "State and year fixed effects" = m_fe),
+  coef_map = c("adopter:after" = "Difference in differences", "post" = "Difference in differences"),
+  gof_map = list(list(raw = "nobs", clean = "State-years", fmt = 0))
+)
+```
+
+Standard errors clustered by state. The 95% interval runs from `r pct_log(ci_fe[1])` to `r pct_log(ci_fe[2])` percent.
+
+## Parallel Trends
+
+```{r}
+#| label: parallel-trends
+#| echo: false
+#| fig-height: 4.2
+#| fig-width: 10
+by_year |>
+  mutate(group = if_else(adopter == 1, "Adopted in 2006", "Did not adopt")) |>
+  ggplot(aes(year, log_rate)) +
+  geom_vline(xintercept = 2005.5, linetype = "dotted", color = gray) +
+  geom_line(aes(color = group), linewidth = 1.1) +
+  geom_point(aes(color = group), size = 2.5) +
+  geom_line(data = bind_rows(tibble(year = 2005.5, log_rate = cell(1, 0)), counterfactual), linetype = "dashed", color = garnet, linewidth = 1) +
+  scale_x_continuous(breaks = 2000:2010) +
+  scale_color_manual(values = c("Adopted in 2006" = garnet, "Did not adopt" = navy)) +
+  labs(x = NULL, y = "Mean log homicide rate", color = NULL) +
+  theme(legend.position = "top")
+```
+
+Dashed: the adopters' mean before 2006 plus the other states' change. Under parallel trends that is their path without the laws. It was never observed, so the assumption cannot be tested.
+
+## What the Years Before Can Show
+
+```{r}
+#| label: event-study
+#| echo: false
+#| fig-height: 3.8
+#| fig-width: 10
+es_tidy |>
+  add_row(year = 2005, estimate = 0) |>
+  mutate(period = if_else(year <= 2005, "Before adoption", "From adoption on")) |>
+  ggplot(aes(year, estimate, color = period)) +
+  geom_hline(yintercept = 0, color = gray) +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = 0.15, linewidth = 0.8) +
+  geom_point(size = 3.5) +
+  scale_x_continuous(breaks = 2000:2010) +
+  scale_color_manual(values = c("Before adoption" = navy, "From adoption on" = garnet)) +
+  labs(x = NULL, y = "Gap relative to 2005", color = NULL) +
+  theme(legend.position = "none")
+```
+
+- An event study: the gap in each year minus the gap in 2005. The years before are leads and the years after are lags.
+- A drift before adoption is evidence against the assumption. No drift is not evidence for it.
+
+## The Scale of the Outcome
+
+- A coefficient $b$ on a log outcome is a change of about $100 \times b$ percent. Exactly, $100 \times (e^b - 1)$: here `r pct_log(dd)` percent.
+- The same model on the rate itself gives `r sgn(coef(m_rate)[["post"]])` homicides per 100,000 (standard error `r num(se(m_rate)[["post"]], 2)`)
+- Parallel trends in logs means the same proportional change. Parallel trends in rates means the same change per 100,000.
+- When the groups start at different levels and the comparison group changes, both cannot hold
+- Choose the scale for a reason, and report it
+
+# Many Units and Staggered Adoption {background-color="#73000A"}
+
+## Two-Way Fixed Effects {.smaller}
+
+```{r}
+#| label: twfe-code
+#| eval: false
+feols(l_homicide ~ post | state + year, data = castle, cluster = ~state)
+```
+
+- The model from the session on grouped data, on all 50 states
+- State effects absorb what is fixed about a state. Year effects absorb what changed in every state.
+- Coefficient on `post`: `r sgn(b_twfe)` (standard error `r num(se_twfe)`), about `r pct_log(b_twfe)` percent
+- 95% interval: `r pct_log(ci_twfe[1])` to `r pct_log(ci_twfe[2])` percent
+- With two groups and one adoption year, this is the four means. Here the states adopted in five different years.
+
+## What the Coefficient Averages Over {.smaller}
+
+```{r}
+#| label: bacon-table
+#| echo: false
+knitr::kable(bacon_table, align = "lrrr")
+```
+
+- The coefficient is the weighted sum of `r nrow(bacon_out)` two-group comparisons: `r sgn(b_twfe)` (Goodman-Bacon 2021)
+- In the third row the comparison group is already treated. If what a law does changes over the years, that change is subtracted from the estimate.
+- Here that row has `r formatC(100 * bt("Later vs Earlier Treated", "weight"), format = "f", digits = 1)` percent of the weight. In other data it can have much more.
+
+## A Simulation with a Known Answer
+
+```{r}
+#| label: simulation-figure
+#| echo: false
+#| fig-height: 3.8
+#| fig-width: 10
+sim_grow |>
+  summarize(y = mean(y), .by = c(first, t)) |>
+  mutate(group = case_when(first == 4 ~ "Treated from period 4", first == 8 ~ "Treated from period 8", TRUE ~ "Never treated")) |>
+  ggplot(aes(t, y, color = group)) +
+  geom_line(linewidth = 1.1) +
+  geom_point(size = 2.5) +
+  scale_x_continuous(breaks = 1:12) +
+  scale_color_manual(values = c("Treated from period 4" = garnet, "Treated from period 8" = crju_colors[["gold"]], "Never treated" = navy)) +
+  labs(x = "Period", y = "Mean outcome", color = NULL) +
+  theme(legend.position = "top")
+```
+
+The effect grows by 1 each period, and its true average is `r num(res_grow[["truth"]], 2)`. Two-way fixed effects returns `r num(res_grow[["twfe"]], 2)`. `att_gt()` with `aggte()` returns `r num(res_grow[["cs"]], 2)`. With a constant effect of 3, both are close: `r num(res_flat[["twfe"]], 2)` and `r num(res_flat[["cs"]], 2)`.
+
+## Group-Time Estimates {.smaller}
+
+```{r}
+#| label: att-gt-code
+#| eval: false
+set.seed(816)
+cs <- att_gt(yname = "l_homicide", tname = "year", idname = "id",
+             gname = "first_year", data = castle)
+aggte(cs, type = "simple")
+```
+
+- One difference in differences for each adoption group and year: the group's change since the year before it adopted, minus the never-adopters' change
+- No state that has already adopted is used as a comparison
+- `aggte()` averages them: `r sgn(b_cs)` (standard error `r num(se_cs)`), about `r pct_log(b_cs)` percent, 95% interval `r pct_log(ci_cs[1])` to `r pct_log(ci_cs[2])`
+- Callaway and Sant'Anna (2021), in the did package
+
+## Two Estimates of One Quantity {.smaller}
+
+```{r}
+#| label: compare-table
+#| echo: false
+knitr::kable(compare_table, align = "lllr")
+```
+
+- Removing the already-adopted comparisons moves the estimate from `r sgn(b_twfe)` to `r sgn(b_clean)`
+- Changing the baseline moves it to `r sgn(b_cs)`. For the 13 states of 2006, the gap in 2005 was the smallest of the six earlier years.
+- The data cannot say which baseline is right. Report both.
+
+## Small Groups {.smaller}
+
+```{r}
+#| label: group-table
+#| echo: false
+knitr::kable(group_table, align = "rrrr")
+```
+
+- `att_gt()` warns: "Be aware that there are some small groups in your dataset."
+- The one-state groups have the smallest standard errors. That is not precision: with one treated state, the standard error reflects only the comparison states.
+- The 2009 group is Montana, with `r min(montana$count)` to `r max(montana$count)` homicides a year
+
+## Estimates by Years Since Adoption
+
+```{r}
+#| label: dynamic-figure
+#| echo: false
+#| fig-height: 4.2
+#| fig-width: 10
+event_plot(dyn)
+```
+
+All `r n_adopt` adopting states, with simultaneous 95% bands. Each band from adoption on includes zero. Their average, `r sgn(cs_dynamic$overall.att)` (standard error `r num(cs_dynamic$overall.se)`), is more precise than any one year.
+
+## One State at a Time {.smaller}
+
+```{r}
+#| label: one-state-table
+#| echo: false
+knitr::kable(one_state_table, align = "lrr")
+```
+
+- Fit each model again without one state, 50 times. No state but South Dakota moves the fixed effects coefficient by more than `r num(abs(leave_one_out$move[2]))`.
+- South Dakota adopted in 2006: `r sd_count(2000)` homicides in 2000 and in 2001, `r min(sd_count(2006:2008))` to `r max(sd_count(2006:2008))` a year in 2006 to 2008
+- Every state counts the same in these models, so one small state can move an average over `r n_adopt` states this far
+- A result that changes without a state is not a reason to drop the state. Report the check.
+
+# One Unit: Interrupted Time Series {background-color="#1B2A4A"}
+
+## One Date and One Series {.smaller}
+
+- **September 18, 2023:** monetary bail ended in Illinois courts, under the pretrial release provisions of the SAFE-T Act, often called the Pretrial Fairness Act
+- **Three dates:** signed in 2021. Statutory effective date January 1, 2023, which was stayed. In effect in the courts on September 18, 2023, after *Rowe v. Raoul*, 2023 IL 129248.
+- The whole state changed on one date, so there is no Illinois city without the change
+- The comparison has to come from the same series before the date
+- **The series:** reported violent crimes in Chicago, by month. The series is a choice made for this session. These slides do not say what the law was expected to do or whether it was a good law.
+
+## The Series
+
+```{r}
+#| label: series-figure
+#| echo: false
+#| fig-height: 4.2
+#| fig-width: 10
+ggplot(violent, aes(month, n)) +
+  geom_line(color = navy, linewidth = 0.8) +
+  geom_vline(xintercept = as.Date("2023-09-18"), linetype = "dashed", color = garnet, linewidth = 1) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(x = NULL, y = "Reported violent crimes\nper month")
+```
+
+The portal says its data "should not be used for comparison purposes over time." September 2023 is partly before and partly after, and it is left out of both sides.
+
+## Before and After {.smaller}
+
+```{r}
+#| label: windows-table
+#| echo: false
+knitr::kable(windows_table, align = "lrr")
+```
+
+- The sign depends on which year after you choose
+- The series was already rising. Each month from January to August 2023 had more reported violent crimes than the same month of 2022.
+- A before-and-after difference contains everything else that changed
+
+## A Forecast as the Comparison
+
+```{r}
+#| label: forecast-figure
+#| echo: false
+#| fig-height: 4
+#| fig-width: 10
+ggplot(fc, aes(month)) +
+  geom_ribbon(aes(ymin = low, ymax = high), fill = garnet, alpha = 0.15) +
+  geom_line(aes(y = forecast), color = garnet, linetype = "dashed", linewidth = 0.9) +
+  geom_line(data = filter(violent, month >= as.Date("2021-01-01")), aes(y = n), color = navy, linewidth = 0.9) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(x = NULL, y = "Reported violent crimes\nper month")
+```
+
+An ETS model fit to January 2010 through August 2023. Recorded minus forecast in the three years after: `r sbig(fc_years$difference[1])`, `r sbig(fc_years$difference[2])`, `r sbig(fc_years$difference[3])`. All `r inside_95` months are inside the 95% interval.
+
+## Segmented Regression
+
+$$
+y_t = \beta_0 + \beta_1 t + \beta_2 \text{After}_t + \beta_3 (t \times \text{After}_t) + \varepsilon_t
+$$
+
+- $\beta_1$: the slope before the date
+- $\beta_2$: the **level change** at the date
+- $\beta_3$: the **slope change** after it
+- The comparison is the line before the date, extended
+- With monthly data, add month indicators for the seasonal pattern: `lm(n ~ t + after + t:after + mon)`
+
+## The Two Lines
+
+```{r}
+#| label: segmented-figure
+#| echo: false
+#| fig-height: 4
+#| fig-width: 10
+ggplot(seg_plot, aes(month)) +
+  geom_line(aes(y = adjusted), color = gray, linewidth = 0.6) +
+  geom_line(data = filter(seg_plot, after == 0), aes(y = line_before), color = navy, linewidth = 1.2) +
+  geom_line(data = filter(seg_plot, after == 1), aes(y = line_before), color = navy, linewidth = 1, linetype = "dashed") +
+  geom_line(data = filter(seg_plot, after == 1), aes(y = line_after), color = garnet, linewidth = 1.2) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(x = NULL, y = "Violent crimes per month,\nseason removed")
+```
+
+Months from January 2015. Level change `r sbig(b_seg[["after"]])` a month. Slope change `r sgn(b_seg[["t:after"]], 1)` a month, each month. Dashed: the earlier line, extended.
+
+## Autocorrelation in the Residuals {.smaller}
+
+```{r}
+#| label: newey-west-code
+#| eval: false
+coeftest(m, vcov = NeweyWest(m, lag = 12, prewhite = FALSE))
+```
+
+- A month above the line tends to be followed by another. The correlation between one residual and the next is `r num(acf1, 2)`.
+- The usual standard errors treat the months as independent, so they are too small
+- Newey-West standard errors allow residuals up to `lag` months apart to be correlated
+- Level change `r sbig(b_seg[["after"]])`: standard error `r num(se_ols[["after"]], 0)` from the usual formula, `r num(nw[["after"]], 0)` from Newey-West
+
+## The Months Before Change the Answer {.smaller}
+
+```{r}
+#| label: choices-table
+#| echo: false
+knitr::kable(choices_table, align = "lrrrr")
+```
+
+- The last column is the fitted line after the date minus the earlier line, extended, added up over 36 months
+- Its sign depends on which months before are used, because the slope before does
+- Whether 2020 and 2021 belong in the line is a judgment. The data cannot make it.
+
+## What One Series Cannot Show
+
+- No one observed Chicago without the change. The comparison is a line or a forecast.
+- Everything else that changed around September 2023 is in the same numbers
+- A wide forecast interval cannot detect a modest change
+- A series from a place with no change would add a comparison group. The design would then be difference-in-differences.
+
+# Writing the Result {background-color="#73000A"}
+
+## What Each Design Assumes {.smaller}
+
+| Design | The substitute for "without the policy" | The assumption |
+|---|---|---|
+| Before and after | The same unit, earlier | Nothing else changed |
+| Treated and untreated | Other units, afterward | The groups would have been alike |
+| Difference-in-differences | The treated units before, plus the other units' change | Parallel trends |
+| Interrupted time series | The series' own past, extended | The extension is what would have happened |
+
+Write the result as an estimate under the named assumption, with its interval. Then say how far the estimate moves under another defensible choice.
+
+## The Same Result for Two Readers {.smaller}
+
+**For a journal:**
+
+> With never-adopting states as the comparison group and the year before adoption as the baseline (Callaway and Sant'Anna 2021), the estimated average change in the log homicide rate after adoption is `r num(b_cs)` (SE `r num(se_cs)`), about `r pct_log(b_cs)` percent, under parallel trends in log rates. A two-way fixed effects model gives `r num(b_twfe)` (SE `r num(se_twfe)`). Without South Dakota the two estimates are `r num(b_cs_nosd)` and `r num(b_twfe_nosd)`.
+
+**For a legislative staff member:**
+
+> In the `r n_adopt` states that changed their self-defense law, homicide rates afterward were roughly `r pct_log(b_twfe, 0)` to `r pct_log(b_cs, 0)` percent higher than the other states' experience would suggest. The figure depends on which earlier years are the baseline, and the lower figure cannot be told apart from no change. It also depends on one small state: without South Dakota the range is `r pct_log(b_twfe_nosd, 0)` to `r pct_log(b_cs_nosd, 0)` percent. The comparison assumes these states would otherwise have moved with the rest, which cannot be checked.
+
+## What These Designs Do Not Show {.smaller}
+
+- "The laws raised homicide by `r pct_log(b_cs, 0)` percent." That is an estimate under an assumption, with an interval and a second estimate beside it.
+- "The trends before adoption are parallel, so the assumption holds." The assumption is about the years after.
+- "Violent crime fell after cash bail ended, so the law reduced it," or the same sentence with "rose." One series supports neither.
+- A finding about one state from a one-state group
+- A statement that a policy was good or bad. These designs estimate a change in one outcome.
+
+## Lab and Homework
+
+- **Lab:** [Difference-in-Differences and Interrupted Time Series](../labs/policy-evaluation.qmd). Submit your script before you leave.
+- **Homework:** [the problem set](../homework/policy-evaluation.qmd), on procedural justice training in the Chicago Police Department. It includes checkpoint 2 of the final project. Due {{< var s.policy-evaluation.due >}}.

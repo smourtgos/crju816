@@ -1,0 +1,37 @@
+---
+title: "Article Worksheet"
+subtitle: "One page, completed before class for each assigned article"
+format:
+  html: default
+  docx: default
+format-links: [docx]
+toc: false
+---
+
+Most weeks you will read one published article that uses the method for that session. Fill in this worksheet before class and submit it through Canvas. Keep each answer short. One page is enough.
+
+The purpose is to practice working out, from the article alone, what the authors did.
+
+1. **Citation.**
+
+2. **Research question.** One sentence.
+
+3. **Unit of analysis.** What is one row of the data? A person, an incident, a neighborhood, a state in a given year?
+
+4. **Sample size.** How many cases are in the sample described in the data section? How many are in the main model? If the two numbers differ, what do the authors say happened to the rest?
+
+5. **Outcome.** What is it, and how is it measured? Give the units or the categories.
+
+6. **Key predictor.** What is it, and how is it measured?
+
+7. **The model.** Name it (linear regression, logistic regression, negative binomial, and so on). Then write the R call you would use to fit the main model, with variable names you make up:
+
+   ```r
+   lm(violent_rate ~ income + vacancy + renters, data = areas)
+   ```
+
+8. **The main result.** Which table, and which row? Write one sentence that states the main coefficient in plain words, with units.
+
+9. **What has to be true.** Name one thing that must hold for the authors' reading of that coefficient to be right.
+
+10. **One thing to check.** If you had the data, what is the first thing you would look at?

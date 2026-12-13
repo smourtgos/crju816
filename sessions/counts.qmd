@@ -1,0 +1,45 @@
+---
+title: "Counts and Rates"
+subtitle: "{{< var s.counts.label >}} · {{< var s.counts.date >}}"
+---
+
+::: {.callout-tip appearance="simple"}
+**[Slides](../slides/counts.qmd)** · **[Lab](../labs/counts.qmd)** · **[Homework](../homework/counts.qmd)**
+:::
+
+Many outcomes in criminology are counts: crimes in an area, arrests of a person, stops in a neighborhood. This session covers models for counts and for the rates built from them. It starts from a table of rate ratios and a figure of predicted crime rates and works backward: what was run to produce them, what each number means, and what can and cannot be said from them. The data are counts of violent crimes in Chicago's 77 community areas in 2025, the same areas you modeled with linear regression in {{< var s.regression.label >}}.
+
+## Learning objectives
+
+By the end of this session you can:
+
+- say what an exposure is and why the choice of exposure matters
+- fit a Poisson model with an offset using `glm()` and state each coefficient as a rate ratio
+- check a Poisson model for overdispersion and say what overdispersion does to the standard errors
+- fit a negative binomial model with `MASS::glm.nb()` and compare it with the Poisson model
+- get predicted counts and predicted rates with the marginaleffects package
+- present a count model as a table of rate ratios and a plot of predicted rates, for a research reader and for a practitioner
+
+## Before class
+
+- Read *Regression and Other Stories*, Ch. 15 (the sections on Poisson and negative binomial regression). The chapter is titled "Other generalized linear models". The authors post a [free PDF](https://avehtari.github.io/ROS-Examples/). The book fits its models with `stan_glm()` and we use `glm()` and `MASS::glm.nb()`. Read it for what the coefficients mean, not for the code.
+- Install one new package:
+
+  ```r
+  install.packages("performance")
+  ```
+
+- Read the article posted on Canvas for this session and complete the [article worksheet](../worksheet.qmd).
+
+## In class
+
+- Article discussion
+- **Lecture:** counts, exposures, and rates; the Poisson model and the offset; overdispersion and the negative binomial model; predicted rates; presenting rate ratios
+- **Lab:** the full sequence in R on violent crime counts in the Chicago community areas, then the same sequence on property crime on your own
+
+Missed class? The [lab page](../labs/counts.qmd) has every step, with output.
+
+## Homework
+
+- **[Homework](../homework/counts.qmd):** the same sequence on a different dataset, police stops in 84 Minneapolis neighborhoods in 2017, plus five exercises from R4DS Ch. 13 and 18. Submit one `.R` script through Canvas. Due {{< var s.counts.due >}}.
+- Read R4DS Ch. 13 and 18 before you start the R4DS exercises. Ch. 18, on missing values, also prepares you for {{< var s.missing-data.label >}}.

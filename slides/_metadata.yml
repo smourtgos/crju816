@@ -1,0 +1,15 @@
+# Shared header for every slide deck. A deck's own front matter sets only
+# title and subtitle.
+author: "Scott M. Mourtgos"
+format:
+  revealjs:
+    slide-number: true
+    preview-links: auto
+    chalkboard: true
+    footer: "CRJU 816 · Spring 2027"
+    theme: [default, custom-slides.scss]
+    fig-align: center
+execute:
+  echo: true
+  warning: false
+  message: false

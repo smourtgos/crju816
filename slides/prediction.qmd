@@ -1,0 +1,854 @@
+---
+title: "Predictive Models"
+subtitle: "CRJU 816 · {{< var s.prediction.label >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(rpart.plot)
+library(tidymodels)
+source(here::here("R/setup.R"))
+theme_set(theme_minimal(base_size = 18))
+set.seed(816)
+
+# Number formats for inline text
+pct <- function(x, digits = 1) formatC(100 * x, format = "f", digits = digits)
+f2 <- function(x, digits = 2) formatC(x, format = "f", digits = digits)
+big <- function(x) format(x, big.mark = ",")
+garnet <- crju_colors[["garnet"]]
+navy <- crju_colors[["navy"]]
+
+# ---- Data: ProPublica's Broward County file and its filter ---------------------
+raw <- read_csv(here::here("data/compas-broward.csv"), show_col_types = FALSE)
+compas <- raw |>
+  filter(
+    days_b_screening_arrest <= 30, days_b_screening_arrest >= -30,
+    is_recid != -1, c_charge_degree != "O", score_text != "N/A"
+  ) |>
+  mutate(
+    # yardstick treats the first level as the event, so "yes" comes first
+    rearrest = factor(if_else(two_year_recid == 1, "yes", "no"), levels = c("yes", "no")),
+    higher_risk = factor(if_else(score_text == "Low", "no", "yes"), levels = c("yes", "no"))
+  )
+stopifnot(
+  all(raw$screening_year %in% 2013:2014),
+  # the slide "The Data" says which decile scores carry which label
+  all(raw$score_text[raw$decile_score <= 4] == "Low"),
+  all(raw$score_text[raw$decile_score %in% 5:7] == "Medium"),
+  all(raw$score_text[raw$decile_score >= 8] == "High")
+)
+n_all <- nrow(compas)
+base <- mean(compas$rearrest == "yes")
+
+# Every measure at a cutoff, from its definition
+rates <- function(d, estimate = higher_risk) {
+  d |>
+    summarize(
+      n = n(),
+      base = mean(rearrest == "yes"),
+      share_high = mean({{ estimate }} == "yes"),
+      accuracy = mean({{ estimate }} == rearrest),
+      sens = mean({{ estimate }}[rearrest == "yes"] == "yes"),
+      spec = mean({{ estimate }}[rearrest == "no"] == "no"),
+      ppv = mean(rearrest[{{ estimate }} == "yes"] == "yes"),
+      npv = mean(rearrest[{{ estimate }} == "no"] == "no"),
+      fpr = 1 - spec,
+      fnr = 1 - sens,
+      rate_low = mean(rearrest[score_text == "Low"] == "yes"),
+      rate_medium = mean(rearrest[score_text == "Medium"] == "yes"),
+      rate_high = mean(rearrest[score_text == "High"] == "yes")
+    )
+}
+
+# ---- The existing score ----------------------------------------------------------
+by_decile <- compas |>
+  summarize(n = n(), rate = mean(rearrest == "yes"), .by = decile_score) |>
+  arrange(decile_score)
+dec <- function(k) by_decile$rate[by_decile$decile_score == k]
+stopifnot(all(diff(by_decile$rate[1:8]) > 0), dec(9) < dec(8), dec(10) > dec(8))
+
+roc <- roc_curve(compas, rearrest, decile_score)
+auc_score <- roc_auc(compas, rearrest, decile_score)$.estimate
+score_yes <- compas$decile_score[compas$rearrest == "yes"]
+score_no <- compas$decile_score[compas$rearrest == "no"]
+pair_diff <- outer(score_yes, score_no, "-")
+pair_higher <- mean(pair_diff > 0)
+pair_tie <- mean(pair_diff == 0)
+pair_lower <- mean(pair_diff < 0)
+rm(pair_diff)
+# the pairwise reading of AUC on the slide "AUC"
+stopifnot(abs(pair_higher + pair_tie / 2 - auc_score) < 1e-10)
+
+cm <- conf_mat(compas, truth = rearrest, estimate = higher_risk)
+cell <- function(pred, truth) cm$table[pred, truth]
+r_all <- rates(compas)
+five <- metric_set(accuracy, sens, spec, ppv, npv)
+five_all <- five(compas, truth = rearrest, estimate = higher_risk)
+# yardstick and the definitions agree
+stopifnot(all(abs(five_all$.estimate - c(r_all$accuracy, r_all$sens, r_all$spec, r_all$ppv, r_all$npv)) < 1e-12))
+stopifnot(r_all$accuracy > 1 - base)
+
+# The homework's outcome, for the slide "The Benchmark"
+violent <- read_csv(here::here("data/compas-broward-violent.csv"), show_col_types = FALSE) |>
+  filter(
+    days_b_screening_arrest <= 30, days_b_screening_arrest >= -30,
+    is_recid != -1, c_charge_degree != "O", v_score_text != "N/A"
+  )
+v_base <- mean(violent$two_year_violent_recid)
+v_acc <- mean((violent$v_score_text != "Low") == (violent$two_year_violent_recid == 1))
+stopifnot(v_acc < 1 - v_base)
+
+# ---- Training and test data --------------------------------------------------------
+set.seed(816)
+split <- initial_split(compas, prop = 0.75, strata = rearrest)
+train <- training(split)
+test <- testing(split)
+stopifnot(pct(mean(train$rearrest == "yes")) == pct(mean(test$rearrest == "yes")))
+set.seed(816)
+folds <- vfold_cv(train, v = 10, strata = rearrest)
+
+six <- rearrest ~ age + priors_count + c_charge_degree + juv_fel_count + juv_misd_count + juv_other_count
+many <- rearrest ~ (age + priors_count + c_charge_degree + juv_fel_count + juv_misd_count + juv_other_count)^2 +
+  I(age^2) + I(priors_count^2)
+
+logit_spec <- logistic_reg() |> set_engine("glm")
+tree_spec <- decision_tree() |> set_engine("rpart") |> set_mode("classification")
+deep_spec <- decision_tree(cost_complexity = 0, min_n = 2, tree_depth = 30) |>
+  set_engine("rpart") |>
+  set_mode("classification")
+penalized_spec <- logistic_reg(penalty = tune(), mixture = 1) |> set_engine("glmnet")
+
+wf_two <- workflow() |> add_formula(rearrest ~ age + priors_count) |> add_model(logit_spec)
+wf_six <- workflow() |> add_formula(six) |> add_model(logit_spec)
+wf_tree <- workflow() |> add_formula(six) |> add_model(tree_spec)
+wf_deep <- workflow() |> add_formula(six) |> add_model(deep_spec)
+wf_pen <- workflow() |> add_formula(many) |> add_model(penalized_spec)
+
+glm_two <- glm(two_year_recid ~ age + priors_count, family = binomial, data = train)
+
+both <- metric_set(roc_auc, brier_class)
+penalty_grid <- tibble(penalty = 10^seq(-4, -1, length.out = 10))
+tuned <- tune_grid(wf_pen, resamples = folds, grid = penalty_grid, metrics = both)
+tune_auc <- collect_metrics(tuned) |> filter(.metric == "roc_auc") |> arrange(penalty)
+best <- select_best(tuned, metric = "roc_auc")
+wf_pen_final <- finalize_workflow(wf_pen, best)
+
+workflows_all <- list(
+  "Logistic regression, 2 predictors" = wf_two,
+  "Logistic regression, 6 predictors" = wf_six,
+  "Penalized logistic regression, 23 terms" = wf_pen_final,
+  "Classification tree" = wf_tree,
+  "Deep tree" = wf_deep
+)
+fits <- map(workflows_all, \(w) fit(w, data = train))
+cv <- map(workflows_all, \(w) fit_resamples(w, resamples = folds, metrics = both))
+
+auc_on <- function(f, d) roc_auc(augment(f, new_data = d), rearrest, .pred_yes)$.estimate
+brier_on <- function(f, d) brier_class(augment(f, new_data = d), rearrest, .pred_yes)$.estimate
+acc_on <- function(f, d) accuracy(augment(f, new_data = d), rearrest, .pred_class)$.estimate
+cv_get <- function(r, metric, what = "mean") {
+  m <- collect_metrics(r)
+  m[[what]][m$.metric == metric]
+}
+compare <- tibble(
+  model = names(fits),
+  train_auc = map_dbl(fits, auc_on, d = train),
+  cv_auc = map_dbl(cv, cv_get, metric = "roc_auc"),
+  cv_se = map_dbl(cv, cv_get, metric = "roc_auc", what = "std_err"),
+  test_auc = map_dbl(fits, auc_on, d = test),
+  test_brier = map_dbl(fits, brier_on, d = test)
+)
+cmp <- function(model, col) compare[[col]][compare$model == model]
+two <- "Logistic regression, 2 predictors"
+
+# The existing score on the same rows. It was not fit to these data.
+score_fold <- map_dbl(folds$splits, \(s) roc_auc(assessment(s), rearrest, decile_score)$.estimate)
+two_fold <- collect_metrics(cv[[two]], summarize = FALSE) |> filter(.metric == "roc_auc") |> pull(.estimate)
+score_rate <- train |> summarize(p_score = mean(rearrest == "yes"), .by = decile_score)
+test_score <- test |> left_join(score_rate, by = "decile_score")
+score_row <- tibble(
+  model = "COMPAS decile score",
+  train_auc = roc_auc(train, rearrest, decile_score)$.estimate,
+  cv_auc = mean(score_fold), cv_se = sd(score_fold) / sqrt(length(score_fold)),
+  test_auc = roc_auc(test, rearrest, decile_score)$.estimate,
+  test_brier = brier_class(test_score, rearrest, p_score)$.estimate
+)
+brier_base <- mean((mean(train$rearrest == "yes") - (test$rearrest == "yes"))^2)
+
+# Guards for the sentences on the comparison slides
+# "keeps splitting the training data until it cannot split any further": the deep tree's
+# training accuracy is the most any rule based on the six predictors could reach
+same_values <- train |>
+  count(age, priors_count, c_charge_degree, juv_fel_count, juv_misd_count, juv_other_count, rearrest) |>
+  summarize(
+    most = max(n), all = sum(n),
+    .by = c(age, priors_count, c_charge_degree, juv_fel_count, juv_misd_count, juv_other_count)
+  )
+stopifnot(
+  abs(acc_on(fits[["Deep tree"]], train) - sum(same_values$most) / sum(same_values$all)) < 1e-12,
+  length(coef(glm_two)) == 3, # "three coefficients"
+  all(roc$.threshold[is.finite(roc$.threshold) & roc$.threshold > 1] == 2:10) # the ROC slide's nine cutoffs
+)
+deep_engine <- extract_fit_engine(fits[["Deep tree"]])
+deep_leaves <- sum(deep_engine$frame$var == "<leaf>")
+tree_engine <- extract_fit_engine(fits[["Classification tree"]])
+tree_leaves <- sum(tree_engine$frame$var == "<leaf>")
+tree_vars <- setdiff(unique(as.character(tree_engine$frame$var)), "<leaf>")
+pen_engine <- extract_fit_engine(fits[["Penalized logistic regression, 23 terms"]])
+nonzero <- map_int(penalty_grid$penalty, \(s) sum(coef(pen_engine, s = s)[-1] != 0))
+kept_at <- function(i) setdiff(rownames(coef(pen_engine))[as.vector(coef(pen_engine, s = penalty_grid$penalty[i]) != 0)], "(Intercept)")
+stopifnot(
+  length(coef(pen_engine, s = 0)) - 1 == 23,
+  best$penalty == min(penalty_grid$penalty), nonzero[1] == 23,
+  setequal(kept_at(9), c("age", "priors_count")),
+  abs(tune_auc$mean[9] - tune_auc$mean[1]) < 0.005,
+  setequal(tree_vars, c("priors_count", "age")),
+  # "about as well as every other model, and about as well as the score"
+  max(compare$test_auc[compare$model != "Deep tree"]) - cmp(two, "test_auc") < 0.01,
+  cmp(two, "test_auc") - cmp("Classification tree", "test_auc") > 0.01,
+  abs(cmp(two, "test_auc") - score_row$test_auc) < 0.03, cmp(two, "test_auc") > score_row$test_auc,
+  cmp("Deep tree", "train_auc") - cmp("Deep tree", "test_auc") > 0.15,
+  abs(cmp(two, "train_auc") - cmp(two, "test_auc")) < 0.01,
+  cmp("Deep tree", "test_brier") > brier_base
+)
+
+# Calibration of the two-predictor model on the test data
+test_two <- augment(fits[[two]], new_data = test)
+cal_two <- test_two |>
+  mutate(bin = ntile(.pred_yes, 10)) |>
+  summarize(predicted = mean(.pred_yes), observed = mean(rearrest == "yes"), n = n(), .by = bin) |>
+  arrange(bin)
+
+# ---- When the penalty matters: AUC on held-back people, by size of the training data ----
+# About a minute and a half. The result is cached in _fits/ (gitignored) and
+# recomputed if the file is absent or was computed from other data.
+cached <- function(file, check, compute) {
+  path <- here::here("_fits", file)
+  if (file.exists(path)) {
+    saved <- readRDS(path)
+    if (identical(saved$check, check)) return(saved$result)
+  }
+  dir.create(dirname(path), showWarnings = FALSE)
+  result <- compute()
+  saveRDS(list(check = check, result = result), path)
+  result
+}
+rank_auc <- function(p, y) {
+  r <- rank(p)
+  n1 <- sum(y == 1)
+  n0 <- sum(y == 0)
+  (sum(r[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
+}
+sizes <- c(100, 200, 400, 800, 1600, 3200)
+size_reps <- 40
+by_size <- cached(
+  "prediction-penalty-by-size.rds",
+  # The test data are not used here. Each draw is fit to n people from the training
+  # data and measured on the training people who were not drawn.
+  check = c(nrow(train), sum(train$age), sum(train$priors_count), sizes, size_reps, held_back = 1),
+  compute = function() {
+    set.seed(816)
+    many_01 <- update(many, two_year_recid ~ .)
+    x_all <- model.matrix(many_01, train)[, -1]
+    one <- function(n) {
+      drawn <- sample(nrow(train), n)
+      d <- train[drawn, ]
+      rest <- train[-drawn, ]
+      y_rest <- rest$two_year_recid
+      g_two <- suppressWarnings(glm(two_year_recid ~ age + priors_count, family = binomial, data = d))
+      g_many <- suppressWarnings(glm(many_01, family = binomial, data = d))
+      g_pen <- glmnet::cv.glmnet(x_all[drawn, ], d$two_year_recid, family = "binomial", alpha = 1, nfolds = 10)
+      tibble(
+        n = n,
+        `Two predictors` = rank_auc(predict(g_two, newdata = rest, type = "response"), y_rest),
+        `23 terms, no penalty` = rank_auc(suppressWarnings(predict(g_many, newdata = rest, type = "response")), y_rest),
+        `23 terms, penalty chosen by cross-validation` = rank_auc(as.numeric(predict(g_pen, newx = x_all[-drawn, ], s = "lambda.min", type = "response")), y_rest)
+      )
+    }
+    map(rep(sizes, each = size_reps), one) |> list_rbind()
+  }
+)
+size_mean <- by_size |>
+  pivot_longer(-n, names_to = "model", values_to = "auc") |>
+  summarize(auc = mean(auc), .by = c(n, model))
+sz <- function(n_train, model_name) size_mean$auc[size_mean$n == n_train & size_mean$model == model_name]
+stopifnot(
+  sz(100, "23 terms, no penalty") < sz(100, "23 terms, penalty chosen by cross-validation"),
+  sz(100, "23 terms, penalty chosen by cross-validation") < sz(100, "Two predictors"),
+  diff(range(size_mean$auc[size_mean$n == 3200])) < 0.01
+)
+
+# ---- The two largest groups ---------------------------------------------------------
+grp <- compas |>
+  filter(race %in% c("African-American", "Caucasian")) |>
+  mutate(group = if_else(race == "African-American", "Black defendants", "White defendants"))
+others <- compas |> filter(!race %in% c("African-American", "Caucasian")) |> count(race)
+r_grp <- grp |> group_by(group) |> rates()
+rg <- function(g, col) r_grp[[col]][r_grp$group == paste(g, "defendants")]
+auc_grp <- grp |> group_by(group) |> roc_auc(rearrest, decile_score)
+ag <- function(g) auc_grp$.estimate[auc_grp$group == paste(g, "defendants")]
+by_decile_grp <- grp |>
+  summarize(n = n(), rate = mean(rearrest == "yes"), .by = c(group, decile_score)) |>
+  mutate(se = sqrt(rate * (1 - rate) / n))
+gap <- by_decile_grp |>
+  select(group, decile_score, rate) |>
+  pivot_wider(names_from = group, values_from = rate) |>
+  mutate(gap = `Black defendants` - `White defendants`)
+n_white_10 <- by_decile_grp$n[by_decile_grp$group == "White defendants" & by_decile_grp$decile_score == 10]
+by_text <- grp |> summarize(rate = mean(rearrest == "yes"), .by = c(group, score_text))
+bt <- function(g, s) by_text$rate[by_text$group == paste(g, "defendants") & by_text$score_text == s]
+
+# All 7,214 rows, the sample behind ProPublica's published tables of counts
+full_grp <- raw |>
+  mutate(high = score_text != "Low") |>
+  summarize(
+    fp = sum(high & two_year_recid == 0), tn = sum(!high & two_year_recid == 0),
+    fn = sum(!high & two_year_recid == 1), tp = sum(high & two_year_recid == 1), .by = race
+  )
+fg <- function(r) full_grp[full_grp$race == r, ]
+stopifnot(
+  # ProPublica's published counts, typed from its methodology
+  fg("African-American")$tn == 990, fg("African-American")$fp == 805,
+  fg("African-American")$fn == 532, fg("African-American")$tp == 1369,
+  fg("Caucasian")$tn == 1139, fg("Caucasian")$fp == 349,
+  fg("Caucasian")$fn == 461, fg("Caucasian")$tp == 505,
+  # the slide rounds its two percentages to 45 and 23
+  round(100 * 805 / (805 + 990)) == 45, round(100 * 349 / (349 + 1139)) == 23,
+  # the identity on the slide "Why the Measures Come Apart"
+  all(abs(r_grp$fpr - r_grp$base / (1 - r_grp$base) * (1 - r_grp$ppv) / r_grp$ppv * (1 - r_grp$fnr)) < 1e-12),
+  rg("Black", "fpr") > rg("White", "fpr"), rg("Black", "fnr") < rg("White", "fnr"),
+  rg("Black", "base") > rg("White", "base"),
+  # "about twice as often" on the slide "The Same Result for Two Readers"
+  rg("Black", "fpr") / rg("White", "fpr") > 1.8, rg("Black", "fpr") / rg("White", "fpr") < 2.1,
+  # "the two largest groups"
+  all(others$n < rg("White", "n"))
+)
+
+# ---- A simulation: a score that equals each person's probability -------------------
+set.seed(816)
+n_sim <- 100000
+sim <- bind_rows(
+  tibble(group = "Group A", p = rbeta(n_sim, 2.6, 2.4)),
+  tibble(group = "Group B", p = rbeta(n_sim, 2.0, 3.1))
+) |>
+  mutate(y = rbinom(n(), 1, p))
+sim_rates <- function(d) {
+  d |>
+    summarize(
+      base = mean(y), fpr = mean(high[y == 0]), fnr = mean(!high[y == 1]),
+      ppv = mean(y[high]), npv = mean(1 - y[!high]), .by = group
+    )
+}
+sim_one <- sim |> mutate(high = p >= 0.5) |> sim_rates()
+fpr_at <- function(d, cut) mean(d$p[d$y == 0] >= cut)
+sim_a <- filter(sim, group == "Group A")
+sim_b <- filter(sim, group == "Group B")
+# The cutoff the lab uses. It is close to the value that makes the two false positive rates equal.
+cut_a <- 0.62
+stopifnot(abs(uniroot(\(cut) fpr_at(sim_a, cut) - fpr_at(sim_b, 0.5), c(0.3, 0.9))$root - cut_a) < 0.01)
+sim_two <- sim |> mutate(high = p >= if_else(group == "Group A", cut_a, 0.5)) |> sim_rates()
+so <- function(d, g, col) d[[col]][d$group == paste("Group", g)]
+stopifnot(
+  so(sim_one, "A", "fpr") > so(sim_one, "B", "fpr") + 0.1,
+  so(sim_one, "A", "fnr") < so(sim_one, "B", "fnr") - 0.1,
+  abs(so(sim_two, "A", "fpr") - so(sim_two, "B", "fpr")) < 0.005,
+  abs(so(sim_two, "A", "fnr") - so(sim_two, "B", "fnr")) < 0.005,
+  so(sim_two, "A", "ppv") - so(sim_two, "B", "ppv") > 0.08
+)
+
+# ---- The finished table ---------------------------------------------------------------
+validation_table <- function() {
+  three <- bind_rows(
+    "All defendants" = rates(compas),
+    "Black defendants" = rates(filter(grp, group == "Black defendants")),
+    "White defendants" = rates(filter(grp, group == "White defendants")),
+    .id = "group"
+  ) |>
+    mutate(auc = c(auc_score, ag("Black"), ag("White")))
+  three |>
+    transmute(
+      group,
+      Defendants = big(n),
+      `Rearrested within two years (%)` = pct(base),
+      `AUC of the decile score` = f2(auc),
+      `Rearrested, of those scored Low (%)` = pct(rate_low),
+      `Rearrested, of those scored Medium (%)` = pct(rate_medium),
+      `Rearrested, of those scored High (%)` = pct(rate_high),
+      `Scored Medium or High (%)` = pct(share_high),
+      `Accuracy (%)` = pct(accuracy),
+      `False positive rate (%)` = pct(fpr),
+      `False negative rate (%)` = pct(fnr),
+      `Positive predictive value (%)` = pct(ppv),
+      `Negative predictive value (%)` = pct(npv)
+    ) |>
+    pivot_longer(-group, names_to = " ") |>
+    pivot_wider(names_from = group, values_from = value)
+}
+```
+
+## Today
+
+**Topic:** predictive models
+
+- Explaining and predicting
+- Validating a risk score: calibration, discrimination, error rates at a cutoff
+- Training and test data, overfitting, cross-validation
+- Regularization and trees
+- Error rates by group
+
+**Goal:** produce a validation table for a risk score, and say what it shows and what it does not.
+
+## Where We End Up: a Validation Table {.smaller}
+
+::: {style="font-size: 0.8em;"}
+```{r}
+#| label: finished-table
+#| echo: false
+knitr::kable(validation_table(), align = "lccc")
+```
+:::
+
+The COMPAS risk of recidivism score in Broward County, Florida, for defendants screened in 2013 and 2014. Error rates and predictive values are at the cutoff between Low and Medium.
+
+# Explaining and Predicting {background-color="#73000A"}
+
+## Two Uses of One Model
+
+```{r}
+#| label: one-model
+#| eval: false
+glm(two_year_recid ~ age + priors_count, family = binomial, data = train)
+```
+
+:::: columns
+::: {.column width="50%"}
+**Explaining**
+
+You read the coefficients. The model is judged by the comparison it makes and by its standard errors.
+:::
+
+::: {.column width="50%"}
+**Predicting**
+
+You use the fitted probabilities for people the model has not seen. The model is judged by its errors on them.
+:::
+::::
+
+In the regression sessions you judged a model by its coefficients. Today you judge it by its errors, as you did a forecast.
+
+## The Data
+
+- `r big(nrow(raw))` people scored with COMPAS in Broward County, Florida, in 2013 and 2014
+- Put together by ProPublica from county records for a 2016 story, and published
+- The score is a number from 1 to 10. COMPAS labels 1 to 4 Low, 5 to 7 Medium, and 8 to 10 High.
+- ProPublica's filter leaves `r big(n_all)`: people screened within 30 days of the arrest their score was matched to
+- One county, two years. Nothing today describes another place or another time.
+
+## The Outcome Is a Recorded Arrest
+
+- ProPublica defined recidivism as a new arrest within two years of the screening, taken from Broward County records
+- It is not reoffending. A person who committed an offense and was not arrested is counted as not recidivating.
+- It is not a conviction
+- An arrest depends on what police do as well as on what a person does. The data cannot separate the two.
+- `r pct(base)` percent of the `r big(n_all)` were rearrested. That is the **base rate**.
+
+# Validating an Existing Score {background-color="#1B2A4A"}
+
+## Calibration: the Rearrest Rate by Score
+
+```{r}
+#| label: calibration-score
+#| echo: false
+#| fig-height: 4.2
+#| fig-width: 10
+ggplot(by_decile, aes(decile_score, rate)) +
+  geom_hline(yintercept = base, linetype = 2, color = crju_colors[["gray"]]) +
+  geom_line(color = navy, linewidth = 1) +
+  geom_point(color = navy, size = 3.5) +
+  annotate("text", x = 1, y = base + 0.05, label = "Base rate", hjust = 0, size = 6, color = crju_colors[["gray"]]) +
+  scale_x_continuous(breaks = 1:10) +
+  scale_y_continuous(labels = scales::label_percent(), limits = c(0, 1)) +
+  labs(x = "COMPAS decile score", y = "Rearrested within two years")
+```
+
+Do people with the same score have the outcome at the same rate? The rate is `r pct(dec(1), 0)` percent at a score of 1 and `r pct(dec(10), 0)` percent at 10. It rises at every step but one, from 8 to 9.
+
+## Discrimination: the ROC Curve
+
+```{r}
+#| label: roc
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+roc_points <- roc |> filter(is.finite(.threshold), .threshold > 1)
+ggplot(roc, aes(1 - specificity, sensitivity)) +
+  geom_abline(linetype = 2, color = crju_colors[["gray"]]) +
+  geom_line(color = navy, linewidth = 1) +
+  geom_point(data = roc_points, color = navy, size = 3) +
+  geom_point(data = filter(roc_points, .threshold == 5), color = garnet, size = 5) +
+  annotate("text",
+    x = 1 - r_all$spec + 0.03, y = r_all$sens - 0.03, hjust = 0, size = 6, color = garnet,
+    label = "Cutoff at 5: Low against Medium or High"
+  ) +
+  labs(
+    x = "Share of people not rearrested who are at or above the cutoff",
+    y = "Share of people rearrested\nwho are at or above the cutoff"
+  )
+```
+
+One point for each cutoff, from 2 at the upper right to 10 at the lower left. A score that ranked people no better than chance would follow the dashed line.
+
+## AUC
+
+The area under the ROC curve is `r f2(auc_score, 3)`.
+
+Take one person who was rearrested and one who was not. The AUC is the share of such pairs in which the rearrested person has the higher score, with a tie counted as one half.
+
+- Higher score: `r pct(pair_higher)` percent of pairs
+- Tied: `r pct(pair_tie)` percent
+- Lower score: `r pct(pair_lower)` percent
+
+`r f2(pair_higher, 3)` + `r f2(pair_tie, 3)` / 2 = `r f2(pair_higher + pair_tie / 2, 3)`
+
+An AUC of 0.5 is chance and 1 is a perfect ranking. The AUC needs no cutoff, and it does not check calibration.
+
+## A Cutoff and a Confusion Matrix
+
+```{r}
+#| label: confusion
+#| echo: false
+tibble(
+  ` ` = c("Scored Medium or High", "Scored Low"),
+  Rearrested = big(c(cell("yes", "yes"), cell("no", "yes"))),
+  `Not rearrested` = big(c(cell("yes", "no"), cell("no", "no")))
+) |>
+  knitr::kable(align = "lcc")
+```
+
+- **True positives:** scored Medium or High, rearrested (`r big(cell("yes", "yes"))`)
+- **False positives:** scored Medium or High, not rearrested (`r big(cell("yes", "no"))`)
+- **False negatives:** scored Low, rearrested (`r big(cell("no", "yes"))`)
+- **True negatives:** scored Low, not rearrested (`r big(cell("no", "no"))`)
+
+## Five Measures from One Table {.smaller}
+
+```{r}
+#| label: five-measures
+#| echo: false
+tibble(
+  Measure = c("Accuracy", "Sensitivity", "Specificity", "Positive predictive value", "Negative predictive value"),
+  `The share of` = c(
+    "all defendants", "those rearrested", "those not rearrested",
+    "those scored Medium or High", "those scored Low"
+  ),
+  `who were` = c(
+    "classified correctly", "scored Medium or High", "scored Low",
+    "rearrested", "not rearrested"
+  ),
+  Percent = pct(c(r_all$accuracy, r_all$sens, r_all$spec, r_all$ppv, r_all$npv))
+) |>
+  knitr::kable(align = "lllc")
+```
+
+- The **false positive rate** is 100 minus the specificity: `r pct(r_all$fpr)` percent
+- The **false negative rate** is 100 minus the sensitivity: `r pct(r_all$fnr)` percent
+- Sensitivity and specificity start from what happened. The predictive values start from the score.
+
+## The Benchmark
+
+- `r pct(base)` percent were rearrested, so `r pct(1 - base)` percent were not
+- Predict that no one is rearrested, and you are right about `r pct(1 - base)` percent of people
+- The score at its cutoff is right about `r pct(r_all$accuracy)` percent
+- In the forecasting session a model had to beat the naive forecast. This is the same test.
+
+When the outcome is rare, the benchmark is hard to beat on accuracy. The homework's outcome has a base rate of `r pct(v_base, 0)` percent, and there the score's cutoff is right less often than predicting no one.
+
+# Training and Test Data {background-color="#73000A"}
+
+## Training and Test Data
+
+```{r}
+#| label: split-code
+#| eval: false
+split <- initial_split(compas, prop = 0.75, strata = rearrest)
+train <- training(split)
+test <- testing(split)
+```
+
+- `r big(nrow(train))` people in the training data and `r big(nrow(test))` in the test data, chosen at random
+- `strata` keeps the base rate the same in both parts, `r pct(mean(train$rearrest == "yes"))` percent
+- Every model is fit to the training data
+- The test data stand for people the model has not seen
+
+## Overfitting {.smaller}
+
+```{r}
+#| label: overfit
+#| echo: false
+compare |>
+  filter(model %in% c(two, "Deep tree")) |>
+  transmute(
+    Model = c("Logistic regression, 2 predictors", paste0("Deep tree, ", deep_leaves, " leaves")),
+    `AUC, training data` = f2(train_auc, 3),
+    `AUC, test data` = f2(test_auc, 3)
+  ) |>
+  knitr::kable(align = "lcc")
+```
+
+- The deep tree keeps splitting the training data until it cannot split any further
+- It has learned the training cases, including what is particular to them. On new cases that does not help.
+- The logistic regression has three coefficients. Its AUC is about the same on both sets of people.
+- Fit to the training data is not evidence about new cases
+
+## The Test Set Is Used Once
+
+- If you look at the test results and then change the model, the test data have helped choose the model
+- After that, the test error is too low a guide to error on new cases
+- Make every choice with the training data
+- Open the test data at the end, once, and report what you find
+- A choice still needs an estimate of error on unseen cases. Cross-validation gets one from the training data alone.
+
+## Cross-Validation
+
+```{r}
+#| label: cv-diagram
+#| echo: false
+#| fig-height: 3.6
+#| fig-width: 10
+expand_grid(Fit = 1:10, Fold = 1:10) |>
+  mutate(use = if_else(Fit == Fold, "Predicted", "Used to fit the model")) |>
+  ggplot(aes(Fold, Fit, fill = use)) +
+  geom_tile(color = "white", linewidth = 1.5) +
+  scale_fill_manual(values = c("Predicted" = garnet, "Used to fit the model" = crju_colors[["blue"]])) +
+  scale_x_continuous(breaks = 1:10) +
+  scale_y_reverse(breaks = 1:10) +
+  labs(x = "Fold of the training data", y = "Fit", fill = NULL) +
+  theme(legend.position = "top", panel.grid = element_blank())
+```
+
+Cut the training data into 10 folds at random. Fit the model to 9 of them and predict the tenth. Do this 10 times, so that every person is predicted once by a model that did not see them.
+
+## The Mean and the Spread
+
+```{r}
+#| label: cv-folds
+#| echo: false
+#| fig-height: 2.6
+#| fig-width: 10
+fold_auc <- bind_rows(
+  collect_metrics(cv[[two]], summarize = FALSE) |> mutate(model = "Logistic regression, 2 predictors"),
+  collect_metrics(cv[["Deep tree"]], summarize = FALSE) |> mutate(model = "Deep tree")
+) |>
+  filter(.metric == "roc_auc")
+ggplot(fold_auc, aes(.estimate, model)) +
+  geom_point(size = 4, alpha = 0.6, color = navy) +
+  stat_summary(fun = mean, geom = "point", shape = 18, size = 9, color = garnet) +
+  labs(x = "AUC in each of the 10 folds (diamond: the mean)", y = NULL)
+```
+
+- Logistic regression: mean `r f2(cmp(two, "cv_auc"), 3)`, standard error `r f2(cmp(two, "cv_se"), 3)`. Deep tree: mean `r f2(cmp("Deep tree", "cv_auc"), 3)`.
+- In forecasting the folds followed the calendar: fit to the past, predict what came next
+- Here one person is not the next value of a series, so the folds are random
+
+# Regularization and Trees {background-color="#1B2A4A"}
+
+## A Penalty on the Coefficients
+
+Logistic regression chooses the coefficients that make the log likelihood $\ell(\beta)$ as large as possible. A penalized regression (the lasso) chooses them to make this as large as possible:
+
+$$\frac{1}{n}\,\ell(\beta)-\lambda\sum_{j}|\beta_j|$$
+
+- $\lambda = 0$ is ordinary logistic regression
+- A larger $\lambda$ pulls the coefficients toward zero, and some become exactly zero
+- $\lambda$ is chosen by cross-validation
+
+## Choosing the Penalty
+
+```{r}
+#| label: penalty-plot
+#| echo: false
+#| fig-height: 4
+#| fig-width: 10
+tune_auc |>
+  mutate(terms = nonzero) |>
+  ggplot(aes(penalty, mean)) +
+  geom_errorbar(aes(ymin = mean - std_err, ymax = mean + std_err), width = 0.06, color = crju_colors[["gray"]]) +
+  geom_line(color = navy, linewidth = 1) +
+  geom_point(color = navy, size = 3) +
+  geom_text(aes(y = mean + std_err + 0.004, label = terms), size = 6) +
+  scale_x_log10(breaks = c(0.0001, 0.001, 0.01, 0.1), labels = c("0.0001", "0.001", "0.01", "0.1")) +
+  labs(x = expression(paste("Penalty ", lambda)), y = "Cross-validated AUC")
+```
+
+A model with 23 terms. The number above each point is how many coefficients are not zero. With all 23 the AUC is `r f2(tune_auc$mean[1], 3)`. At a penalty of `r f2(penalty_grid$penalty[9], 3)` two are left, age and the number of priors, and the AUC is `r f2(tune_auc$mean[9], 3)`.
+
+## When the Penalty Matters
+
+```{r}
+#| label: penalty-size
+#| echo: false
+#| fig-height: 4
+#| fig-width: 10
+size_mean |>
+  mutate(model = factor(model, levels = c("Two predictors", "23 terms, penalty chosen by cross-validation", "23 terms, no penalty"))) |>
+  ggplot(aes(n, auc, color = model)) +
+  geom_line(linewidth = 1.2) +
+  geom_point(size = 3) +
+  scale_x_log10(breaks = sizes, labels = scales::comma) +
+  scale_color_manual(values = unname(crju_colors[c("navy", "garnet", "gold")])) +
+  labs(x = "People the model was fit to", y = "AUC on people held back", color = NULL) +
+  theme(legend.position = "inside", legend.position.inside = c(0.7, 0.25))
+```
+
+Each point is the mean over `r size_reps` random draws from the training data, measured on the training people not drawn. With 100 people, the 23 terms reach `r f2(sz(100, "23 terms, no penalty"))` without a penalty and `r f2(sz(100, "23 terms, penalty chosen by cross-validation"))` with one, and two predictors reach `r f2(sz(100, "Two predictors"))`. With 3,200 the three are within 0.01.
+
+## A Classification Tree
+
+```{r}
+#| label: tree-plot
+#| echo: false
+#| fig-height: 4.6
+#| fig-width: 10
+rpart.plot(tree_engine, extra = 104, yesno = 0, roundint = FALSE, box.palette = "Blues", tweak = 1.15)
+```
+
+People who meet a condition go left. A box shows the predicted class, the shares rearrested and not rearrested, and the box's share of the training data. Given six predictors, the tree used two.
+
+# Comparing the Models {background-color="#73000A"}
+
+## The Comparison {.smaller}
+
+```{r}
+#| label: comparison
+#| echo: false
+bind_rows(score_row, compare) |>
+  transmute(
+    ` ` = model,
+    `Training data` = f2(train_auc, 3),
+    `Cross-validation` = paste0(f2(cv_auc, 3), " (", f2(cv_se, 3), ")"),
+    `Test data` = f2(test_auc, 3),
+    `Brier score, test data` = f2(test_brier, 3)
+  ) |>
+  knitr::kable(align = "lcccc")
+```
+
+The first three columns are AUC, with a standard error in parentheses. The score was assigned before these outcomes happened, so it was not fit to them. Its three numbers are the same measure on different people.
+
+A logistic regression with two predictors, age and the number of priors, does about as well as every other model and about as well as the score.
+
+## Calibration and the Brier Score
+
+```{r}
+#| label: calibration-model
+#| echo: false
+#| fig-height: 3.9
+#| fig-width: 10
+ggplot(cal_two, aes(predicted, observed)) +
+  geom_abline(linetype = 2) +
+  geom_point(size = 3.5, color = navy) +
+  scale_x_continuous(limits = c(0, 1)) +
+  scale_y_continuous(limits = c(0, 1)) +
+  labs(x = "Mean predicted probability", y = "Share rearrested")
+```
+
+The two-predictor model on the test data, in ten groups of about `r round(mean(cal_two$n))` people. The largest gap is `r pct(max(abs(cal_two$observed - cal_two$predicted)), 0)` points. The Brier score is the mean of $(\hat{p}_i-y_i)^2$: `r f2(cmp(two, "test_brier"), 3)` for the model, and `r f2(brier_base, 3)` if everyone is given the base rate.
+
+# Error Rates by Group {background-color="#1B2A4A"}
+
+## Calibration Within Each Group
+
+```{r}
+#| label: calibration-group
+#| echo: false
+#| fig-height: 4
+#| fig-width: 10
+ggplot(by_decile_grp, aes(decile_score, rate, color = group)) +
+  geom_errorbar(aes(ymin = rate - 2 * se, ymax = rate + 2 * se), width = 0.2, position = position_dodge(width = 0.3)) +
+  geom_point(size = 3, position = position_dodge(width = 0.3)) +
+  scale_color_manual(values = c("Black defendants" = navy, "White defendants" = garnet)) +
+  scale_x_continuous(breaks = 1:10) +
+  scale_y_continuous(labels = scales::label_percent(), limits = c(0, 1)) +
+  labs(x = "COMPAS decile score", y = "Rearrested within two years", color = NULL) +
+  theme(legend.position = "top")
+```
+
+Bars are two standard errors. At `r sum(abs(gap$gap) < 0.04)` of the 10 scores the two rates are within 4 points. The rate for Black defendants is the higher one at `r sum(gap$gap > 0)` of the 10.
+
+## Error Rates at the Cutoff {.smaller}
+
+```{r}
+#| label: group-rates
+#| echo: false
+tibble(
+  ` ` = c(
+    "Rearrested within two years (base rate)", "Scored Medium or High",
+    "False positive rate", "False negative rate",
+    "Positive predictive value", "Negative predictive value"
+  ),
+  `Black defendants` = pct(unlist(r_grp[r_grp$group == "Black defendants", c("base", "share_high", "fpr", "fnr", "ppv", "npv")])),
+  `White defendants` = pct(unlist(r_grp[r_grp$group == "White defendants", c("base", "share_high", "fpr", "fnr", "ppv", "npv")]))
+) |>
+  knitr::kable(align = "lcc")
+```
+
+Percent of `r big(rg("Black", "n"))` Black defendants and `r big(rg("White", "n"))` White defendants, the two largest groups. The next largest has `r max(others$n)` people. The file's labels are African-American and Caucasian.
+
+ProPublica reported the false positive rates as 45 and 23 percent. Its table counts all `r big(nrow(raw))` people in the file, and this one counts the `r big(n_all)` who pass its filter.
+
+## Why the Measures Come Apart
+
+For any score, any cutoff, and any group, with base rate $p$:
+
+$$\text{FPR}=\frac{p}{1-p}\times\frac{1-\text{PPV}}{\text{PPV}}\times(1-\text{FNR})$$
+
+- This is arithmetic on the four cells of the confusion matrix
+- The base rates here are `r pct(rg("Black", "base"))` and `r pct(rg("White", "base"))` percent
+- If two groups have different base rates and the same predictive value, their error rates cannot both be equal, unless the score has no false positives or no true positives
+- Equal predictive values and equal error rates are different criteria
+
+## A Simulation {.smaller}
+
+```{r}
+#| label: simulation
+#| echo: false
+bind_rows(
+  sim_one |> mutate(cutoff = "0.50 for both groups"),
+  sim_two |> mutate(cutoff = paste(f2(cut_a), "for group A, 0.50 for group B"))
+) |>
+  transmute(
+    Cutoff = cutoff, Group = sub("Group ", "", group),
+    `False positive rate` = pct(fpr), `False negative rate` = pct(fnr), `Positive predictive value` = pct(ppv)
+  ) |>
+  knitr::kable(align = "lcccc")
+```
+
+- Two simulated groups with base rates of `r pct(so(sim_one, "A", "base"), 0)` and `r pct(so(sim_one, "B", "base"), 0)` percent. The score is each person's own probability, so it is calibrated in both groups.
+- With one cutoff the error rates differ
+- Move group A's cutoff to `r f2(cut_a)` and, in this simulation, the error rates are within half a point of each other. Now the same score is treated differently in the two groups, and the predictive values are further apart.
+
+## What a Validation Table Does Not Show
+
+- **The outcome is an arrest.** If arrest is more likely for one group at the same behavior, that is in the outcome and in every number computed from it. These data cannot show whether it is.
+- **The cutoff is a policy choice.** The costs of the two kinds of error are not in the data.
+- **One county, 2013 and 2014.**
+- **The people screened are not everyone.** They were booked, scored, matched to a charge, and followed for two years.
+- **What the score changed.** The county used the score in decisions about pretrial release, and the file does not record those decisions.
+
+## The Same Result for Two Readers {.smaller}
+
+**For a journal:**
+
+> Among `r big(n_all)` defendants screened in Broward County, Florida, in 2013 and 2014, the COMPAS decile score had an AUC of `r f2(auc_score)` for rearrest within two years. At the cutoff between Low and Medium, the false positive rate was `r pct(rg("Black", "fpr"), 0)` percent for Black defendants and `r pct(rg("White", "fpr"), 0)` percent for White defendants, and the positive predictive values were `r pct(rg("Black", "ppv"), 0)` and `r pct(rg("White", "ppv"), 0)` percent. The base rates of rearrest were `r pct(rg("Black", "base"), 0)` and `r pct(rg("White", "base"), 0)` percent.
+
+**For a pretrial services director:**
+
+> Of every 100 people the tool scored Medium or High, about `r round(100 * r_all$ppv)` were rearrested within two years and about `r 100 - round(100 * r_all$ppv)` were not. Of every 100 it scored Low, about `r 100 - round(100 * r_all$npv)` were rearrested. Among people who were not rearrested, Black defendants had been scored Medium or High about twice as often as White defendants. These figures count arrests, not offenses, and they come from one county in 2013 and 2014.
+
+## Lab and Homework
+
+- **Lab:** [Predictive Models](../labs/prediction.qmd). Submit your script before you leave.
+- **Homework:** [the problem set](../homework/prediction.qmd), on the COMPAS score for violent recidivism. Due {{< var s.prediction.due >}}.
+- The R4DS exercises this week, from Ch. 25, are optional and not graded
+- **Before {{< var s.grouped-data.label >}}:** check that session's page for the reading and the article worksheet.

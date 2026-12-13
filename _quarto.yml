@@ -1,0 +1,44 @@
+project:
+  type: website
+  pre-render:
+    - Rscript R/build-course.R
+    - Rscript tools/lint-voice.R
+  post-render:
+    - Rscript tools/lint-voice.R --site
+  render:
+    - "*.qmd"
+    - "sessions/"
+    - "slides/"
+    - "labs/"
+    - "homework/"
+    - "!_private/"
+  resources:
+    - data/
+    - "!.claude/"
+
+# The navbar is generated from _course/schedule.yml by R/build-course.R.
+metadata-files:
+  - _nav.yml
+
+website:
+  title: "CRJU 816"
+  description: "Applied Quantitative Data Analysis, University of South Carolina"
+  page-footer:
+    center: "CRJU 816 · Spring 2027 · Scott M. Mourtgos · University of South Carolina"
+
+format:
+  html:
+    theme:
+      - cosmo
+      - custom.scss
+    toc: true
+    code-copy: true
+    code-link: true
+    df-print: default
+
+execute:
+  freeze: auto
+  warning: false
+  message: false
+
+editor: source

@@ -1,0 +1,97 @@
+# The course schedule. A session's number is its position in this list.
+# To move, cut, or add a session, edit the list and render.
+#
+# slug    permanent; it is the filename in sessions/, slides/, labs/, homework/
+# status  ready = the pages exist and get linked; planned = listed only
+# kind    content (default), exam, workshop, presentations
+sessions:
+  - slug: regression
+    status: ready
+    title: "Multiple Linear Regression"
+    nav: "Multiple Regression"
+    topics: "Controls, interactions, transformations, checking the model, presenting results"
+    read: "*Regression and Other Stories*, Ch. 10"
+    r4ds: "Ch. 1, 2, 3"
+    pages: [slides, lab, homework]
+
+  - slug: logistic
+    status: ready
+    title: "Logistic Regression"
+    topics: "Odds ratios, predicted probabilities, average marginal effects"
+    read: "*Regression and Other Stories*, Ch. 13"
+    r4ds: "Ch. 4, 12, 16"
+    pages: [slides, lab, homework]
+
+  - slug: counts
+    status: ready
+    title: "Counts and Rates"
+    topics: "Poisson and negative binomial models, exposure"
+    read: "*Regression and Other Stories*, Ch. 15 (the sections on Poisson and negative binomial regression)"
+    r4ds: "Ch. 13, 18"
+    pages: [slides, lab, homework]
+
+  - slug: missing-data
+    status: ready
+    title: "Missing Data and Imputation"
+    topics: "What dropping incomplete cases does to the estimates; imputation methods compared"
+    read: "van Buuren, *Flexible Imputation of Missing Data*, Ch. 1"
+    r4ds: "Ch. 10, 19"
+    pages: [slides, lab, homework]
+
+  - slug: mapping
+    status: ready
+    title: "Crime Mapping"
+    topics: "Spatial data, spatial joins, choropleth maps, kernel density hot spots, crime concentration"
+    read: "Ashby, *Learn Crime Mapping with R*, Ch. 6 and 9"
+    r4ds: "Ch. 5, 17"
+    pages: [slides, lab, homework]
+
+  - slug: forecasting
+    status: ready
+    title: "Time Series and Forecasting"
+    topics: "Trend, seasonality, ETS and ARIMA models, forecast intervals, checking accuracy"
+    read: "Hyndman and Athanasopoulos, *Forecasting: Principles and Practice* (3rd ed.), Ch. 1, 2, and 5"
+    r4ds: "Ch. 11"
+    pages: [slides, lab, homework]
+
+  - slug: midterm
+    kind: exam
+    status: ready
+    title: "Midterm Exam"
+    topics: "In class. One R script, printed notes allowed, no AI tools."
+
+  - slug: prediction
+    status: ready
+    title: "Predictive Models"
+    topics: "Training and test data, cross-validation, regularization, trees, calibration, risk assessment"
+    read: "Kuhn and Silge, *Tidy Modeling with R*, Ch. 5, 9, and 10"
+    r4ds: "Ch. 25 (optional)"
+    pages: [slides, lab, homework]
+
+  - slug: grouped-data
+    status: ready
+    title: "Grouped Data"
+    topics: "Random intercept models, partial pooling, fixed effects, clustered standard errors, comparisons between and within groups"
+    read: "Roback and Legler, *Beyond Multiple Linear Regression*, Ch. 8, and Huntington-Klein, *The Effect*, Ch. 16"
+    pages: [slides, lab, homework]
+
+  - slug: policy-evaluation
+    status: ready
+    title: "Policy Evaluation"
+    topics: "Difference-in-differences, event studies, staggered adoption, interrupted time series"
+    read: "Huntington-Klein, *The Effect*, Ch. 18 and section 17.2.2; Bernal, Cummins, and Gasparrini (2017), interrupted time series tutorial"
+    pages: [slides, lab, homework]
+
+  - slug: workshop
+    kind: workshop
+    status: ready
+    title: "Project Workshop"
+    topics: "Build the analysis file for your project: import, clean, join, audit what is missing, document"
+    r4ds: "Ch. 7, 20"
+    pages: [lab]
+
+  - slug: presentations
+    kind: presentations
+    status: ready
+    title: "Project Presentations"
+    topics: "In class. You present your final project and explain your code."

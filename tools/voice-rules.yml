@@ -1,0 +1,165 @@
+# Voice rules for everything a student reads. tools/lint-voice.R enforces them
+# before every render and again on the rendered site.
+#
+# The rule behind the list: plain declarative sentences, no metaphors, no coined
+# phrases, headings that name the topic. The model is Scott's own 2025 syllabus
+# and assignment text. When he strikes a phrase, add it here with the date.
+#
+# pattern   a regular expression, matched as a whole word, ignoring case
+# source    scott = he named or struck it; pattern = same family, added by Claude
+# say       what to do instead
+
+phrases:
+  - pattern: "honest(ly|y)?"
+    source: scott
+    added: 2026-11-14
+    say: "Name what you mean (accurate, plain, defensible) or cut the word."
+  - pattern: "pay[ -]?offs?|pays? off|paid off|paying off"
+    source: scott
+    added: 2026-11-14
+    say: "Say what the reader gets: the result, the reason, the use."
+  - pattern: "currency"
+    source: scott
+    added: "from the 705 notes, date not recorded"
+    say: "Struck from a 705 slide. Name the quantity."
+  - pattern: "vibes?"
+    source: scott
+    added: "from the 705 notes, date not recorded"
+    say: "Struck from 705 ('a ruler, not a vibe')."
+  - pattern: "outfits?"
+    source: scott
+    added: "from the 705 notes, date not recorded"
+    say: "Struck from 705 ('same quantity, new outfit')."
+  - pattern: "earn(s|ed|ing)? it slowly"
+    source: scott
+    added: "from the 705 notes, date not recorded"
+    say: "Struck from 705."
+  - pattern: "the real question"
+    source: pattern
+    added: 2026-11-14
+    say: "State the question."
+  - pattern: "spoilers?( alert)?"
+    source: pattern
+    added: 2026-11-14
+    say: "Cut it."
+  - pattern: "cash(es|ed|ing)? (that|this|it|them) in"
+    source: pattern
+    added: 2026-11-14
+    say: "Say what is used and how."
+  - pattern: "earn(s|ed|ing)? (its|their|your|his|her) keep"
+    source: pattern
+    added: 2026-11-14
+    say: "Say what the variable or step adds."
+  - pattern: "fine print"
+    source: pattern
+    added: 2026-11-14
+    say: "Name the condition or assumption."
+  - pattern: "IOUs?"
+    source: pattern
+    added: 2026-11-14
+    say: "Say what was deferred and where it is covered."
+  - pattern: "the whole point"
+    source: pattern
+    added: 2026-11-14
+    say: "State the point."
+  - pattern: "genuine(ly)?"
+    source: pattern
+    added: 2026-11-14
+    say: "Cut it."
+  - pattern: "worth your time"
+    source: pattern
+    added: 2026-11-14
+    say: "Cut it, or say why the item is assigned."
+  - pattern: "wall of output"
+    source: pattern
+    added: 2026-11-14
+    say: "Say 'the output'."
+  - pattern: "coattails"
+    source: pattern
+    added: 2026-11-14
+    say: "Say the variables are correlated."
+  - pattern: "wearing \\w+ clothes"
+    source: pattern
+    added: 2026-11-14
+    say: "Say what the two things have in common."
+  - pattern: "(like|pure|feels like) magic|magical(ly)?"
+    source: pattern
+    added: 2026-11-14
+    say: "Describe what happens."
+  - pattern: "humbl(e|es|ed|er|ing)|humility"
+    source: pattern
+    added: 2026-11-14
+    say: "State the limitation."
+  - pattern: "verdict machine|signature week|great traditions"
+    source: pattern
+    added: 2026-11-14
+    say: "Name the method or the session."
+  - pattern: "unpack(s|ed|ing)?"
+    source: pattern
+    added: 2026-11-14
+    say: "Use explain, go through, or break down."
+  - pattern: "deep[ -]dives?|dive(s)? in(to)?|diving in(to)?"
+    source: pattern
+    added: 2026-11-14
+    say: "Use cover, look at, or work through."
+  - pattern: "(key )?takeaways?"
+    source: pattern
+    added: 2026-11-14
+    say: "Use summary, or state the point."
+  - pattern: "bottom line"
+    source: pattern
+    added: 2026-11-14
+    say: "State the conclusion."
+  - pattern: "punch ?lines?"
+    source: pattern
+    added: 2026-11-14
+    say: "State the result."
+  - pattern: "here'?s the thing"
+    source: pattern
+    added: 2026-11-14
+    say: "Cut it."
+  - pattern: "the upshot"
+    source: pattern
+    added: 2026-11-14
+    say: "State the consequence."
+  - pattern: "the (good|bad) news"
+    source: pattern
+    added: 2026-11-14
+    say: "State the fact."
+  - pattern: "under the hood"
+    source: pattern
+    added: 2026-11-14
+    say: "Say what the function computes."
+  - pattern: "game[ -]changers?|superpowers?|secret sauce|heavy lifting|sweet spot"
+    source: pattern
+    added: 2026-11-14
+    say: "Describe the thing plainly."
+  - pattern: "delv(e|es|ed|ing)|journey|buckle up|plot twist|level up|sneak peek"
+    source: pattern
+    added: 2026-11-14
+    say: "Cut it."
+  - pattern: "in a nutshell|long story short|at the end of the day"
+    source: pattern
+    added: 2026-11-14
+    say: "Cut it and state the summary."
+
+# Text that contains a listed word and is allowed. Regular expressions, ignoring
+# case. Matching text is removed from the line before the phrases are checked.
+allow:
+  - "academic honesty"
+  - "HonestDiD"
+  - "honesty\\s*="
+  - "unpack\\("
+
+# Dashes. Students in an R course read a dash as a minus sign.
+#   unicode: em dash, en dash, figure dash, horizontal bar, and the Unicode
+#            minus sign are banned everywhere, including code.
+#   ascii:   in prose, "--" and "---" are banned because Quarto turns them into
+#            dashes, and so is a spaced hyphen used as a dash ("this - that").
+dashes:
+  unicode: true
+  ascii: true
+
+# Session numbers must come from _course/schedule.yml, never be typed:
+#   {{< var s.regression.label >}}  not  the word Session followed by a number
+numbering: true

@@ -1,0 +1,132 @@
+---
+title: "Final Project"
+subtitle: "One analysis, written up for two audiences"
+toc: true
+toc-depth: 2
+---
+
+::: {.callout-note appearance="simple"}
+**Due through Canvas by {{< var course.project_due >}}.** Presentations are in class on {{< var s.presentations.date >}}. Nothing is accepted after the due date. See the [syllabus](syllabus.qmd#final-project-information).
+:::
+
+The final project applies the methods from this course to a dataset you choose. You do one analysis and write it up twice: a methods and results section as it would appear in a journal article, and a one-page brief for an agency reader. Then you present it to the class and explain your code.
+
+The project is 30 percent of your course grade: 22 percent for the script and the two write-ups, and 8 percent for the presentation.
+
+## What you turn in
+
+Submit these through Canvas by the due date:
+
+- **One R script** that runs from top to bottom. It starts from the data as you received it and produces every number, table, and figure in your two write-ups.
+- **The data** the script reads. If the file is too large for Canvas, or you may not share it, put a comment at the top of the script that says where the data came from and how I can get it. Talk to me before the due date if this applies to you.
+- **The methods and results section**, as a Word or PDF file.
+- **The brief**, as a one-page Word or PDF file.
+
+Bring your slides to class on {{< var s.presentations.date >}}. You do not submit them ahead of time.
+
+## Choosing a question and data
+
+Pick a question you want to answer and data that can answer it. The requirements are:
+
+- **You can get the data now.** You load it in R for the first checkpoint. A dataset you have applied for and do not have yet is not a plan.
+- **The outcome fits a model from this course.** A continuous outcome, a yes or no outcome, a count, a series over time, or a prediction problem.
+- **There are enough cases.** If you have fewer than about 50 rows, talk to me first.
+- **You may show it.** You will present your results and your code to the class. Do not use data that you may not show to other students.
+
+Public data are fine: a city's open data portal, a public survey file, or a file from a published study. Data from your own research are fine if they meet the requirements above. You may use one of this course's data files only with an outcome and a question that no lab and no homework has used.
+
+The methods you use have to come from this course. The project is graded on whether the analysis is done correctly and reported accurately. It is not graded on whether the result is large or statistically significant. A careful analysis that finds no evidence of a difference earns full credit.
+
+## The methods and results section
+
+Write this the way it would appear in a journal article in criminology. Length: 1,200 to 2,000 words, not counting the table and the figure. It has these parts, in this order:
+
+- **Data.** Where the data came from, who collected them, and what one row is. The number of rows in the file, the number in your model, and what happened to the rest.
+- **Measures.** The outcome and each predictor: what it is, how it is measured, and its units or categories.
+- **Analytic strategy.** The model, and why it fits this outcome and this data structure. If the rows are grouped (people in neighborhoods, places measured in several years), say how the model accounts for it. Say what you did about missing data and why.
+- **Results.** One regression table made with `modelsummary()`, or the table that fits your method (a validation table, a forecast accuracy table). One figure. Sentences that state each main result as a comparison, with units and a confidence interval.
+- **Limitations.** What the data and the design cannot show. Be specific to your project.
+
+Use no causal language unless your design supports it. If it does, state what the design assumes.
+
+## The brief
+
+The brief is one page for a reader who works in an agency and has never taken a statistics course. Name the reader at the top: a police chief, a crime analysis supervisor, a city budget director, a pretrial services director, or another reader who fits your project.
+
+The brief says what was asked, what you found, and what the analysis does not show. It has one figure or one map. It gives the main result in plain numbers ("about 12 more burglaries a month", not "a coefficient of 12.3"). It does not use the words coefficient, significant, model, or regression. It reports the same result as your methods and results section.
+
+## Checkpoints
+
+There are three checkpoints. Each one is a part of the project done early, so that the analysis is not left to the last two weeks. Checkpoints 1 and 2 are submitted with the homework and count toward that homework's score. Checkpoint 3 is the work of the [project workshop](sessions/workshop.qmd). Each checkpoint is graded on completion: the script runs, and every question has a written answer that uses numbers from your own output.
+
+Submit each checkpoint as its own `.R` script, separate from the homework script, with the written answers as comments.
+
+### Checkpoint 1: question and data {#checkpoint-1}
+
+Due with the [grouped data homework](homework/grouped-data.qmd), {{< var s.grouped-data.due >}}.
+
+Your script loads your data and answers these in comments:
+
+- **The question.** One sentence.
+- **The data.** What the file is, who collected it, where you got it, and whether you may share it with me.
+- **The unit.** What one row is, and how many rows the file has. Print `nrow()` and `glimpse()`.
+- **The outcome and the main predictor.** Name each variable. Print a summary of each (`summary()` or `count()`), and say what the units or categories are.
+- **Groups.** Are the rows grouped? Rows are grouped when several of them belong to the same neighborhood, agency, person, or year. Name the group, and print how many groups there are and how many rows the smallest and largest groups have. If the rows are not grouped, say so.
+- **Missing data.** Run `naniar::miss_var_summary()` on the variables you plan to use. Report how many rows are complete on all of them.
+- **The model you plan to fit.** Name it, and write the R call with your variable names. You do not have to run it yet.
+
+### Checkpoint 2: first results {#checkpoint-2}
+
+Due with the [policy evaluation homework](homework/policy-evaluation.qmd), {{< var s.policy-evaluation.due >}}.
+
+Your script starts from your data and answers these in comments:
+
+- **Changes.** Anything about the question, the data, or the model that changed since Checkpoint 1, and why.
+- **A table of descriptive statistics** for the variables in your model, made with `datasummary_skim()` or `datasummary()`.
+- **One figure of the outcome**: its distribution, its path over time, or a map.
+- **A first model.** Fit it and print a `modelsummary()` table. Write one sentence that states the main coefficient as a comparison, with units.
+- **What the design supports.** Say whether your question is about describing, predicting, or the result of a policy or program. If it is about the result of a policy or program, name the comparison group and say what has to be true for the comparison to estimate that result. If it is not, write one sentence that your results will not support, so that you do not write it later.
+- **What is left.** A list of what you still have to do.
+
+### Checkpoint 3: the analysis file {#checkpoint-3}
+
+Done in class at the [project workshop](sessions/workshop.qmd) on {{< var s.workshop.date >}}. Submit it through Canvas by {{< var s.workshop.due >}}.
+
+You submit the script that builds your analysis file from the data as you received it, a codebook, and a short review of a classmate's script. The workshop page has the steps.
+
+## The presentation
+
+You present in class on {{< var s.presentations.date >}}. The time for each presentation depends on enrollment and will be announced. Plan for about 10 minutes and a few minutes of questions.
+
+Your presentation has to include:
+
+- the question and the data, including what one row is
+- the code for your main model, shown on the screen, with an explanation of what each part of the call does
+- the main result, stated as a comparison with units and a confidence interval
+- the figure from your brief, explained the way you would explain it to your agency reader
+- one thing the analysis cannot show
+
+You will be asked questions about your code. You should be able to explain every line you show. See the [AI policy](syllabus.qmd#use-of-artificial-intelligence-tools) in the syllabus.
+
+## How the project is graded
+
+### Script and write-ups (100 points, 22 percent of the course grade)
+
+| What | Points | What earns them |
+|:---|:-:|:------|
+| **Script** | 25 | It runs from top to bottom on my computer from the data you submitted (10). Every number, table, and figure in the two write-ups comes out of it (10). It is organized in sections with comments, uses relative paths, and has no `setwd()` (5). |
+| **Data and measures** | 15 | The unit of analysis, the source, and each measure are described accurately. The number of rows in the file and in the model are both reported, with what happened to the rest. |
+| **Model** | 15 | The model fits the outcome and the structure of the data, and the section says why. Missing data are handled with a method from the course, and the choice is explained. |
+| **Results** | 20 | The table and the figure are readable without the text. Each main result is stated as a comparison with units and a confidence interval. Nothing is stated that the output does not support. |
+| **Limitations** | 5 | Specific to your data and design. |
+| **Brief** | 20 | One page for a named reader. The finding is in plain numbers (8). The figure or map can be read by someone with no statistics (6). It says what the analysis does not show (3). It reports the same result as the methods and results section (3). |
+
+### Presentation (100 points, 8 percent of the course grade)
+
+| What | Points | What earns them |
+|:---|:-:|:------|
+| **Question and data** | 15 | A listener who has not read your paper knows what one row is and what the outcome is. |
+| **Code** | 30 | You show the code for the main model and explain what it does and why you wrote it that way. |
+| **Result** | 25 | Stated accurately, with units and uncertainty, and with what the analysis cannot show. |
+| **Questions** | 15 | You answer questions about your code and your choices. |
+| **Time** | 15 | You finish within your time. |

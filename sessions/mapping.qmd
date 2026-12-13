@@ -1,0 +1,49 @@
+---
+title: "Crime Mapping"
+subtitle: "{{< var s.mapping.label >}} · {{< var s.mapping.date >}}"
+---
+
+::: {.callout-tip appearance="simple"}
+**[Slides](../slides/mapping.qmd)** · **[Lab](../labs/mapping.qmd)** · **[Homework](../homework/mapping.qmd)**
+:::
+
+This session begins the part of the course on what a crime analyst in a police department produces. It covers maps. It starts from a finished hot spot map of the kind an analyst hands a district commander, with a title, a legend, and one sentence that says what it shows, and works backward: where the points come from, how they are counted by area, how a density is estimated, and how concentrated the incidents are. At each step the analyst makes a choice that changes the picture: a count or a rate, the class breaks, the bandwidth, the unit of analysis. The data are robberies reported in Chicago in 2025.
+
+The session builds on [counts and rates](counts.qmd): a rate needs an exposure, and the number of residents is the wrong exposure for some areas. It also uses one idea from [missing data](missing-data.qmd): an incident with no coordinates is left off a point map, and leaving it off is a complete-case analysis.
+
+## Learning objectives
+
+By the end of this session you can:
+
+- turn a table with latitude and longitude into spatial points with `st_as_sf()`, and say why the points have to be projected before you estimate a density
+- join points to areas with `st_join()`, count incidents by area, and check the result
+- map counts and rates by area, and say how the exposure and the class breaks change the map
+- estimate a kernel density with `MASS::kde2d()`, state its units, and say what the bandwidth does
+- compute how many places account for half of the incidents, and say which places are in the denominator
+- make a finished map with a title that states the finding, a legend with units, and a source note, and write what it shows for a research reader and for a practitioner
+- say what a map of reported incidents cannot show
+
+## Before class
+
+- Read Ashby, *Learn Crime Mapping with R*, Ch. 6 (Mapping crime patterns) and Ch. 9 (Mapping area data). The book is [free online](https://books.lesscrime.info/learncrimemapping/). Ch. 6 covers dot maps, density maps, projected coordinates, and bandwidth. Ch. 9 covers counting crimes by area, area maps, how boundaries can change the pattern, and crime rates. The book makes its maps with the `sfhotspot` package and we use `sf`, `ggplot2`, and `MASS::kde2d()`. Read it for the ideas, not for the code.
+- Optional: Medina and Solymosi, *Crime Mapping and Spatial Data Analysis using R*, Ch. 8 (Spatial point patterns of crime events), the part on kernel density estimation. It is also [free online](https://maczokni.github.io/crime_mapping/). It goes further into bandwidth than we do in class, with the `spatstat` package.
+- Install two packages:
+
+  ```r
+  install.packages(c("sf", "tmap"))
+  ```
+
+- Read the article posted on Canvas for this session and complete the [article worksheet](../worksheet.qmd).
+
+## In class
+
+- Article discussion
+- **Lecture:** spatial data and coordinate systems; spatial joins; counts, rates, and class breaks on an area map; kernel density and bandwidth; crime concentration; what a map cannot show
+- **Lab:** the full sequence in R on robbery in Chicago, then the same sequence on burglary on your own
+
+Missed class? The [lab page](../labs/mapping.qmd) has every step, with output.
+
+## Homework
+
+- **[Homework](../homework/mapping.qmd):** the same sequence on motor vehicle theft in Chicago, with the choices left to you, plus five exercises from R4DS Ch. 17. Submit one `.R` script through Canvas. Due {{< var s.mapping.due >}}.
+- Read R4DS Ch. 17 before you start the R4DS exercises, and read Ch. 5. Ch. 17, on dates and times, also prepares you for {{< var s.forecasting.label >}}.

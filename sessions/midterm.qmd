@@ -1,0 +1,185 @@
+---
+title: "Midterm Exam"
+subtitle: "{{< var s.midterm.label >}} · {{< var s.midterm.date >}}"
+---
+
+The midterm is in class on {{< var s.midterm.date >}}. It covers {{< var s.regression.label >}} through {{< var s.forecasting.label >}}: multiple linear regression, logistic regression, counts and rates, missing data and imputation, crime mapping, and time series and forecasting.
+
+The exam asks for what the labs and the homework asked for. You write the code for a model, you read the output, and you write sentences that say what the output shows and what it cannot show.
+
+## How the exam works
+
+- **One script.** You get one `.R` script with the questions in it. You write your code and your answers in the script, with the written answers as comments. When you finish, you turn the internet back on and submit the script through Canvas.
+- **Setup is run with the class.** The script starts with a Setup block: the `library()` lines and the lines that load the data from the course website, as in the Setup chunk of every lab. We run that block together when class starts, while the internet is on. The block has a few lines that check that the data loaded. After that you turn your internet off. No later line needs it.
+- **Printed notes are allowed.** You may use your printed notes, labs, and homework.
+- **No AI tools.** See the [AI policy](../syllabus.qmd#use-of-artificial-intelligence-tools) in the syllabus.
+- **What to bring.** Your laptop with R and RStudio, its charger, and your printed notes.
+- **Data.** The exam uses data files from earlier sessions. It asks about outcomes or predictors that we have not modeled in class, so the numbers are new. The steps are not.
+
+The exam uses these packages. All of them were installed for an earlier session. Before exam day, run these lines on the laptop you will bring. If a line fails, install that package with `install.packages()`.
+
+```r
+library(tidyverse)
+library(broom)
+library(fable)
+library(ggtime)
+library(lmtest)
+library(marginaleffects)
+library(mice)
+library(modelsummary)
+library(naniar)
+library(performance)
+library(sandwich)
+library(sf)
+library(tsibble)
+```
+
+As in the counts lab, you will call `MASS::glm.nb()` by its full name. Do not load MASS.
+
+## The six parts
+
+The exam has one part for each session, in the order we covered them.
+
+| Part | Topic | Points |
+|:-:|:---|:-:|
+| 1 | Multiple Linear Regression | 25 |
+| 2 | Logistic Regression | 20 |
+| 3 | Counts and Rates | 15 |
+| 4 | Missing Data and Imputation | 20 |
+| 5 | Crime Mapping | 10 |
+| 6 | Time Series and Forecasting | 10 |
+
+In Parts 1 to 4 you write the model code yourself. In Parts 5 and 6 most of the code is in the script, and the points are in what you write about the output. In every part, more of the points are for the written answers than for the code.
+
+## What you should be able to do
+
+### Part 1: Multiple linear regression
+
+- Fit a regression with `lm()` and state a coefficient as a comparison between cases, with the units and the direction
+- Explain why a coefficient changes when another predictor is added to the model
+- Read a confidence interval: what it rules out, what it does not rule out, and why an interval that includes zero is not evidence of no relationship
+- Fit an interaction and report the slope at values that occur in the data
+- Interpret a coefficient when the outcome is logged
+- Check a model for unequal variance and influential cases, and use robust standard errors
+- Build a regression table with `modelsummary()`
+- Say what a comparison between areas cannot show
+
+### Part 2: Logistic regression
+
+- Fit a logistic regression with `glm()` and state an odds ratio in a sentence
+- Tell an odds ratio from a ratio of probabilities and from a difference in probabilities
+- Say which category is the reference category and what each row of the table compares
+- Get predicted probabilities at values you choose, and explain why one odds ratio gives different differences in probability
+- Get an average marginal effect and state it in percentage points
+- Use clustered standard errors and say what changed
+- Say what a comparison between groups cannot show about why they differ
+
+### Part 3: Counts and rates
+
+- Tell a count, an exposure, and a rate apart
+- Fit a Poisson model with an offset and say what the offset does
+- State a rate ratio as a percent difference
+- Check for overdispersion and say what it does to the standard errors
+- Fit a negative binomial model and compare it with the Poisson model
+- Say when the number of residents is the wrong exposure, and what a better one would count
+- Say why a result for areas is not a result for the people in them
+
+### Part 4: Missing data and imputation
+
+- Find out what a missing value means: not asked, or asked and not answered
+- Report N in the sample against N in the model, and say what `lm()` and `glm()` do with an incomplete row
+- State what a complete-case analysis assumes
+- Decide from a description of a study whether dropping incomplete cases is expected to bias the coefficients, and whether multiple imputation is expected to help
+- Read a regression of "the value is missing" on the outcome and the predictors, and say what it cannot check
+- Run multiple imputation with `mice()`, `with()`, and `pool()`, and compare the result with the complete cases
+- Say what agreement between the two analyses does and does not show
+
+### Part 5: Crime mapping
+
+- Say what a map of counts shows and what a map of rates shows, and when each is the one to use
+- Say what projecting to meters is for, and what a spatial join does
+- Explain how class breaks and bandwidth change a map
+- Read a statement about crime concentration: how many places, which places are in the denominator, and how the figure compares with a chance benchmark
+- Say what a map cannot show
+
+### Part 6: Time series and forecasting
+
+- Describe a monthly series: trend, seasonal pattern, and what is left
+- Say what the mean, naive, and seasonal naive benchmarks are, and why a model has to beat them
+- Read an accuracy table: MAE, RMSE, MAPE, and MASE, with units
+- Say why one test year is weak evidence about a method
+- State a forecast and its interval for a reader who is not a statistician
+- Say what a forecast interval assumes and what it does not cover
+- Say why a forecast is not a target and a gap from the forecast is not an effect
+
+## The R you should be able to write without help
+
+These are the lines from the labs that you have written every week. Know what each argument does. The names `d`, `y`, `x1`, and so on stand for whatever data and variables the question uses.
+
+```r
+# Linear regression
+m <- lm(y ~ x1 + x2, data = d)
+m_int <- lm(y ~ x1 * x2, data = d)
+tidy(m, conf.int = TRUE)
+slopes(m_int, variables = "x2", newdata = datagrid(x1 = c(4, 7, 10)))
+coeftest(m, vcov = vcovHC(m, type = "HC3"))
+modelsummary(
+  list("(1)" = m, "(2)" = m_int),
+  vcov = "HC3",
+  gof_map = c("nobs", "r.squared"),
+  fmt = 2,
+  notes = "Outcome and kind of standard errors go here."
+)
+
+# Logistic regression
+g <- glm(y ~ x1 + x2, family = binomial, data = d)
+tidy(g, exponentiate = TRUE, conf.int = TRUE)
+predictions(g, newdata = datagrid(x1 = c("a", "b"), x2 = c(0, 4)))
+avg_comparisons(g)
+avg_comparisons(g, vcov = ~cluster)
+
+# Counts and rates
+p <- glm(count ~ x1 + offset(log(exposure)), family = poisson, data = d)
+check_overdispersion(p)
+nb <- MASS::glm.nb(count ~ x1 + offset(log(exposure)), data = d)
+tidy(nb, exponentiate = TRUE, conf.int = TRUE)
+
+# Missing data
+nrow(d)
+nobs(m)
+imp <- mice(d, m = 20, seed = 816, printFlag = FALSE)
+fit <- with(imp, lm(y ~ x1 + x2))
+pooled <- pool(fit)
+summary(pooled)
+
+# Mapping: change what a map shows
+ggplot(area_map) +
+  geom_sf(aes(fill = rate))
+
+# Forecasting
+fc <- fit |> forecast(h = 12)
+accuracy(fc, series)
+```
+
+Everyday data steps can also come up: `filter()`, `mutate()`, `count()`, `summarize()`, and `arrange()`.
+
+## What will be given to you
+
+Anything beyond the list above is written in the script, ready to run:
+
+- the Setup block, with any relabeling of the data
+- joins, and the code that builds an analysis file
+- the code that turns a table into a time series and fits the forecasting models
+- map code, apart from a line or two that you change
+- tables that take several steps to build, such as a table of forecast intervals
+- functions written for one task, such as the one that counts the blocks that hold half of the incidents
+
+Run the given lines as they are, in order. They do not depend on the code you write, so they run even if you are stuck on a question.
+
+## How to prepare
+
+- **Redo each lab's Your Turn tasks** without looking at your first script: [regression](../labs/regression.qmd#your-turn), [logistic](../labs/logistic.qmd#your-turn), [counts](../labs/counts.qmd#your-turn), [missing data](../labs/missing-data.qmd#your-turn), [mapping](../labs/mapping.qmd#your-turn), and [forecasting](../labs/forecasting.qmd#your-turn).
+- **Reread each homework and your graded answers:** [regression](../homework/regression.qmd), [logistic](../homework/logistic.qmd), [counts](../homework/counts.qmd), [missing data](../homework/missing-data.qmd), [mapping](../homework/mapping.qmd), and [forecasting](../homework/forecasting.qmd). The exam questions are written like the homework questions.
+- **Practice the sentences.** For each kind of number in the lists above, write one sentence that states it: the comparison, the units, and what is held constant. Then write one sentence about what the same output cannot show. The "Reading it" sentences in each lab are the model.
+- **Print what you want to have with you.** The lab pages show each line of code next to what it prints.
+- **Run the package lines above** on the laptop you will bring.

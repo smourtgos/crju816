@@ -1,0 +1,20 @@
+# Meeting pattern and dates. R/build-course.R turns this and schedule.yml into
+# the navbar, the schedule table, the syllabus outline, and every date on the site.
+# To lose a class day, add a blackout. Do not edit dates anywhere else.
+term: "Spring 2027"
+meets: "Mondays, 4:40 to 7:25 pm"
+room: null            # not set yet
+first_meeting: 2027-01-11
+last_meeting: 2027-04-26   # checked against the computed date of the final session
+blackouts:
+  - date: 2027-01-18
+    reason: "Martin Luther King Jr. Day"
+  - date: 2027-03-08
+    reason: "spring break"
+  - date: 2027-04-12
+    reason: "instructor travel"
+  - date: 2027-04-19
+    reason: "instructor travel"
+homework_due:
+  weekday: Sunday
+  time: "11:59 pm"

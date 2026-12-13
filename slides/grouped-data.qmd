@@ -1,0 +1,704 @@
+---
+title: "Grouped Data"
+subtitle: "CRJU 816 · {{< var s.grouped-data.label >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(broom)
+library(fixest)
+library(lme4)
+library(lmtest)
+library(modelsummary)
+library(sandwich)
+source(here::here("R/setup.R"))
+theme_set(theme_minimal(base_size = 18))
+set.seed(816)
+
+crimes <- read_csv(here::here("data/chicago-crimes-2025.csv"), show_col_types = FALSE)
+areas <- read_csv(here::here("data/chicago-areas.csv"), show_col_types = FALSE)
+deaths <- read_csv(here::here("data/traffic-deaths.csv"), show_col_types = FALSE)
+
+# Number formats for inline text
+pct <- function(x, digits = 1) formatC(100 * x, format = "f", digits = digits)
+f2 <- function(x, digits = 2) formatC(x, format = "f", digits = digits)
+big <- function(x) format(x, big.mark = ",")
+# What lme4 recorded about convergence. NULL means it recorded nothing.
+conv_msg <- function(m) m@optinfo$conv$lme4$messages
+sd_of <- function(m) as.data.frame(VarCorr(m))$sdcor[1]
+
+# ---- Part 1: violent incidents in community areas (the logistic session's data) ----
+violent <- crimes |>
+  filter(crime_category == "Violent") |>
+  left_join(select(areas, community_area, violent_rate), by = "community_area") |>
+  mutate(
+    offense = fct_infreq(str_to_title(primary_type)),
+    area_violent_10 = violent_rate / 10
+  )
+n_v <- nrow(violent)
+p_all <- mean(violent$arrest)
+by_area <- violent |>
+  summarize(incidents = n(), arrests = sum(arrest), raw = mean(arrest), .by = c(community_area, community)) |>
+  arrange(incidents)
+n_areas <- nrow(by_area)
+
+# Ignore the groups, or correct the standard errors
+m3 <- glm(arrest ~ domestic + offense + area_violent_10, family = binomial, data = violent)
+se_usual <- coeftest(m3)[, "Std. Error"]
+se_cl <- coeftest(m3, vcov = vcovCL(m3, cluster = ~community_area))[, "Std. Error"]
+
+# Random intercept models
+g0 <- glmer(arrest ~ 1 + (1 | community_area), family = binomial, data = violent)
+g1 <- glmer(arrest ~ domestic + offense + (1 | community_area), family = binomial, data = violent)
+g2 <- glmer(arrest ~ domestic + offense + area_violent_10 + (1 | community_area),
+  family = binomial, data = violent
+)
+g3 <- glmer(arrest ~ domestic + offense + area_violent_10 + (1 + domestic | community_area),
+  family = binomial, data = violent, control = glmerControl(optimizer = "bobyqa")
+)
+stopifnot(is.null(conv_msg(g0)), is.null(conv_msg(g1)), is.null(conv_msg(g2)), is.null(conv_msg(g3)))
+
+b0 <- fixef(g0)[["(Intercept)"]]
+sd_area <- sd_of(g0)
+p_typ <- plogis(b0)
+p_lo <- plogis(b0 - sd_area)
+p_hi <- plogis(b0 + sd_area)
+# The profile interval is computed on a copy. With lme4 1.1-38, profiling a
+# glmer() model changes what ranef() and coef() return for it afterward.
+ci_sd <- confint(update(g0), parm = "theta_")
+
+# Partial pooling
+pooled <- by_area |>
+  left_join(
+    coef(g0)$community_area |>
+      rownames_to_column("community_area") |>
+      transmute(community_area = as.numeric(community_area), estimate = plogis(`(Intercept)`)),
+    by = "community_area"
+  ) |>
+  mutate(share_moved = (raw - estimate) / (raw - p_typ))
+small10 <- slice_min(pooled, incidents, n = 10, with_ties = FALSE)
+large10 <- slice_max(pooled, incidents, n = 10, with_ties = FALSE)
+zero <- filter(pooled, arrests == 0)
+p_least <- slice_min(pooled, incidents, n = 1)
+p_most <- slice_max(pooled, incidents, n = 1)
+stopifnot(
+  nrow(p_least) == 1, nrow(p_most) == 1,
+  all(pooled$share_moved > 0 & pooled$share_moved < 1),
+  cor(pooled$incidents, pooled$share_moved, method = "spearman") < -0.95,
+  min(small10$share_moved) > max(large10$share_moved),
+  nrow(zero) == 2
+)
+
+# Areas outside the band that equal probabilities would give
+band <- function(n, z = qnorm(0.975)) z * sqrt(p_all * (1 - p_all) / n)
+n_outside <- sum(abs(by_area$raw - p_all) > band(by_area$incidents))
+stopifnot(n_outside > 2 * 0.05 * n_areas)
+
+# Predictors
+or_g2 <- exp(fixef(g2))
+ci_g2 <- exp(confint(g2, parm = "beta_", method = "Wald"))
+se_g2 <- summary(g2)$coefficients[, "Std. Error"]
+var_drop <- 1 - sd_of(g2)^2 / sd_of(g1)^2
+vc3 <- as.data.frame(VarCorr(g3))
+sd_slope <- vc3$sdcor[which(vc3$var1 == "domesticTRUE" & is.na(vc3$var2))]
+slopes <- coef(g3)$community_area[["domesticTRUE"]]
+p_lrt <- anova(g2, g3)[["Pr(>Chisq)"]][2]
+se_g3 <- summary(g3)$coefficients["domesticTRUE", "Std. Error"]
+stopifnot(
+  se_g2[["area_violent_10"]] > se_cl[["area_violent_10"]],
+  se_cl[["area_violent_10"]] > se_usual[["area_violent_10"]],
+  sd_of(g2) < sd_of(g1), p_lrt > 0.05, ci_g2["area_violent_10", 2] < 1
+)
+
+# Area fixed effects for the same outcome
+area_fe <- feglm(arrest ~ domestic + offense + area_violent_10 | community_area,
+  family = binomial, data = violent, cluster = ~community_area, notes = FALSE
+)
+stopifnot(
+  !"area_violent_10" %in% names(coef(area_fe)),
+  nrow(violent) - nobs(area_fe) == sum(zero$incidents)
+)
+
+# ---- Part 2: the state panel ----
+stopifnot(
+  nrow(deaths) == 336, n_distinct(deaths$state) == 48,
+  identical(range(deaths$year), c(1982, 1988)), all(count(deaths, state)$n == 7)
+)
+deaths <- deaths |>
+  group_by(state) |>
+  mutate(
+    rate_mean = mean(mrall), rate_dev = mrall - rate_mean,
+    tax_mean = mean(beertax), tax_dev = beertax - tax_mean
+  ) |>
+  ungroup()
+state_means <- distinct(deaths, state, rate_mean, tax_mean)
+
+fe_pooled <- feols(mrall ~ beertax, data = deaths, cluster = ~state)
+fe_state <- feols(mrall ~ beertax | state, data = deaths, cluster = ~state)
+fe_both <- feols(mrall ~ beertax | state + year, data = deaths, cluster = ~state)
+fe_models <- list("Pooled" = fe_pooled, "State fixed effects" = fe_state, "State and year fixed effects" = fe_both)
+b_pooled <- coef(fe_pooled)[["beertax"]]
+b_state <- coef(fe_state)[["beertax"]]
+b_both <- coef(fe_both)[["beertax"]]
+ci_pooled <- confint(fe_pooled)["beertax", ]
+ci_state <- confint(fe_state)["beertax", ]
+ci_both <- confint(fe_both)["beertax", ]
+b_between <- coef(lm(rate_mean ~ tax_mean, data = state_means))[["tax_mean"]]
+b_within <- coef(lm(rate_dev ~ tax_dev, data = deaths))[["tax_dev"]]
+tax_range <- deaths |> summarize(range = max(beertax) - min(beertax), .by = state)
+
+l0 <- lmer(mrall ~ 1 + (1 | state), data = deaths)
+vc0 <- as.data.frame(VarCorr(l0))
+var_state <- vc0$vcov[vc0$grp == "state"]
+var_resid <- vc0$vcov[vc0$grp == "Residual"]
+icc <- var_state / (var_state + var_resid)
+l1 <- lmer(mrall ~ beertax + (1 | state), data = deaths)
+b_ri <- fixef(l1)[["beertax"]]
+state_fe <- fixef(fe_state)$state
+r_fe <- cor(state_fe, state_means$tax_mean[match(names(state_fe), state_means$state)])
+
+se_table <- tibble(model = names(fe_models)) |>
+  mutate(
+    iid = map_dbl(fe_models, \(m) se(m, vcov = "iid")[["beertax"]]),
+    clustered = map_dbl(fe_models, \(m) se(m, cluster = ~state)[["beertax"]])
+  )
+r_lag <- deaths |>
+  mutate(resid = resid(fe_both)) |>
+  arrange(state, year) |>
+  group_by(state) |>
+  mutate(resid_before = lag(resid)) |>
+  ungroup() |>
+  summarize(r = cor(resid, resid_before, use = "complete.obs")) |>
+  pull(r)
+stopifnot(
+  isTRUE(all.equal(b_state, b_within)),
+  b_pooled > 0, b_state < 0, b_both < 0,
+  ci_pooled[[1]] > 0, ci_state[[2]] < 0, ci_both[[1]] < 0, ci_both[[2]] > 0,
+  b_ri < b_between, b_ri > b_within,
+  icc > 0.85, r_fe > 0.5, r_lag > 0.15,
+  all(se_table$clustered > 1.5 * se_table$iid)
+)
+
+# ---- A simulation: a predictor measured on the group, with no relation to the outcome ----
+# About 40 seconds. The result is cached in _fits/ (gitignored) and recomputed
+# if the file is absent or was computed with other settings.
+cached <- function(file, check, compute) {
+  path <- here::here("_fits", file)
+  if (file.exists(path)) {
+    saved <- readRDS(path)
+    if (identical(saved$check, check)) return(saved$result)
+  }
+  dir.create(dirname(path), showWarnings = FALSE)
+  result <- compute()
+  saveRDS(list(check = check, result = result), path)
+  result
+}
+sim_groups <- c(10, 48, 77, 200)
+sim_reps <- 2000
+sim_n <- 50
+sim_icc <- 0.1
+coverage <- cached(
+  "grouped-data-coverage.rds",
+  check = c(sim_groups, sim_reps, sim_n, sim_icc, seed = 816),
+  compute = function() {
+    set.seed(816)
+    one <- function(groups) {
+      g <- rep(seq_len(groups), each = sim_n)
+      d <- data.frame(
+        g = g,
+        x = rnorm(groups)[g],
+        y = rnorm(groups, 0, sqrt(sim_icc))[g] + rnorm(groups * sim_n, 0, sqrt(1 - sim_icc))
+      )
+      m <- feols(y ~ x, data = d, vcov = "iid")
+      ci_usual <- confint(m)["x", ]
+      ci_clustered <- confint(m, vcov = ~g)["x", ]
+      c(
+        usual = ci_usual[[1]] < 0 && ci_usual[[2]] > 0,
+        clustered = ci_clustered[[1]] < 0 && ci_clustered[[2]] > 0
+      )
+    }
+    map_dfr(sim_groups, \(groups) {
+      r <- replicate(sim_reps, one(groups))
+      tibble(groups = groups, usual = mean(r["usual", ]), clustered = mean(r["clustered", ]))
+    })
+  }
+)
+cov_at <- function(groups, col) coverage[[col]][coverage$groups == groups]
+stopifnot(
+  n_areas %in% sim_groups, n_distinct(deaths$state) %in% sim_groups,
+  # Each share is from 2,000 samples, so it carries Monte Carlo error of about
+  # half a percentage point. The checks allow for that.
+  all(coverage$usual < 0.7),
+  cov_at(10, "clustered") < 0.92,
+  cov_at(200, "clustered") > 0.94,
+  cov_at(10, "clustered") < cov_at(200, "clustered") - 0.03,
+  all(coverage$clustered[coverage$groups %in% c(48, 77)] > 0.90),
+  all(coverage$clustered[coverage$groups %in% c(48, 77)] < 0.95)
+)
+
+# One table style for the fixed effects models
+show_fe <- function(models, ...) {
+  modelsummary(
+    models,
+    coef_rename = c("beertax" = "Tax on a case of beer (dollars)"),
+    coef_omit = "Intercept",
+    gof_map = list(
+      list(raw = "nobs", clean = "State-years", fmt = 0),
+      list(raw = "FE: state", clean = "State fixed effects", fmt = 0),
+      list(raw = "FE: year", clean = "Year fixed effects", fmt = 0)
+    ),
+    fmt = 2,
+    ...
+  )
+}
+```
+
+## Today
+
+**Topic:** data that come in groups
+
+- What groups do to standard errors
+- Random intercept models and partial pooling
+- Fixed effects: comparing each group with itself
+- Choosing between the two
+- Presenting both
+
+**Goal:** fit and read a multilevel model and a fixed effects model, and say which comparison each one makes.
+
+## How Today Works
+
+:::: columns
+::: {.column width="50%"}
+**Lecture**
+
+Concepts, with output from two files: violent incidents in Chicago community areas, and a panel of states.
+:::
+
+::: {.column width="50%"}
+**Lab**
+
+You write the code. Same two files, and then property incidents and a different predictor on your own.
+:::
+::::
+
+Every step I show is written out in the [lab](../labs/grouped-data.qmd). You do not need to copy code from the slides.
+
+## Where We End Up: a Table {.smaller}
+
+```{r}
+#| label: finished-table
+#| echo: false
+show_fe(fe_models)
+```
+
+Outcome: traffic deaths per 10,000 residents in `r n_distinct(deaths$state)` states, 1982 to 1988. Standard errors in parentheses are clustered by state.
+
+By the end of today you can produce this table and say why the sign changes.
+
+## Where We End Up: a Figure
+
+```{r}
+#| label: finished-figure
+#| echo: false
+#| fig-height: 5
+#| fig-width: 10
+pooling_plot <- ggplot(pooled, aes(x = incidents)) +
+  geom_hline(yintercept = p_typ, linetype = 2) +
+  geom_segment(aes(xend = incidents, y = raw, yend = estimate), color = crju_colors[["gray"]]) +
+  geom_point(aes(y = raw), shape = 1, size = 3, color = crju_colors[["navy"]]) +
+  geom_point(aes(y = estimate), size = 3, color = crju_colors[["garnet"]]) +
+  scale_x_log10() +
+  labs(x = "Violent incidents in the community area (log scale)", y = "Proportion with an arrest")
+pooling_plot
+```
+
+# Grouped Data {background-color="#73000A"}
+
+## Groups and Independence
+
+Most data in this field come in groups: incidents in neighborhoods, people in courts or prisons, states measured year after year.
+
+- The usual standard errors assume that the cases are independent
+- Incidents in the same area share whatever the model does not measure about that area
+- A predictor measured on the area has `r n_areas` values, not `r big(n_v)`
+- Simulated data, `r n_areas` groups, no true relationship: the usual 95% interval includes zero in `r pct(cov_at(n_areas, "usual"), 0)` percent of samples
+
+## Three Ways to Handle Groups
+
+1. **Ignore them.** The logistic session's model 3: standard error of the area rate `r f2(se_usual[["area_violent_10"]], 4)`
+2. **Correct the standard errors.** Cluster by area: `r f2(se_cl[["area_violent_10"]], 4)`. The model itself does not change.
+3. **Model them.** Give each group its own intercept.
+    - **Random intercepts:** the intercepts are draws from a distribution
+    - **Fixed effects:** each intercept is estimated separately
+
+The two versions of the third way answer different questions.
+
+# The Random Intercept Model {background-color="#1B2A4A"}
+
+## Arrests by Community Area
+
+```{r}
+#| label: funnel
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+tibble(incidents = exp(seq(log(6), log(600), length.out = 200))) |>
+  mutate(lo = pmax(0, p_all - band(incidents)), hi = p_all + band(incidents)) |>
+  ggplot(aes(x = incidents)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = crju_colors[["gold"]], alpha = 0.45) +
+  geom_hline(yintercept = p_all, linetype = 2) +
+  geom_point(data = by_area, aes(y = raw), size = 3, color = crju_colors[["navy"]]) +
+  scale_x_log10() +
+  labs(x = "Violent incidents in the community area (log scale)", y = "Proportion with an arrest")
+```
+
+The band is where about 95 percent of areas would fall if all areas had the same probability of arrest. `r n_outside` of `r n_areas` are outside it, where about `r round(0.05 * n_areas)` would be expected.
+
+## The Model
+
+For incident $i$ in area $j$:
+
+$$\log\left(\frac{p_{ij}}{1 - p_{ij}}\right) = \beta_0 + u_j \qquad u_j \sim N(0, \sigma_u^2)$$
+
+- $\beta_0$: the log odds of an arrest in a typical area
+- $u_j$: how far area $j$ is above or below it
+- The model estimates one number for the `r n_areas` intercepts: their standard deviation, $\sigma_u$
+- $\sigma_u$ answers the question "how much do areas differ?"
+
+## Fitting It
+
+```{r}
+#| label: g0-fit
+g0 <- glmer(arrest ~ 1 + (1 | community_area),
+  family = binomial, data = violent
+)
+VarCorr(g0)
+fixef(g0)
+```
+
+- `(1 | community_area)`: an intercept that varies by community area
+- `glmer()` for the families `glm()` takes, `lmer()` for a numeric outcome. Both are in `lme4`.
+
+## How Much Areas Differ
+
+$\hat\beta_0 = `r f2(b0)`$ and $\hat\sigma_u = `r f2(sd_area)`$, both in log odds. In probabilities:
+
+- a typical area: $\text{plogis}(`r f2(b0)`) = `r f2(p_typ, 3)`$
+- one standard deviation below: `r f2(p_lo, 3)`
+- one standard deviation above: `r f2(p_hi, 3)`
+
+The raw proportions ran from 0 to `r f2(max(by_area$raw), 2)`.
+
+The 95% interval for $\sigma_u$ is `r f2(ci_sd[1, 1])` to `r f2(ci_sd[1, 2])`. A standard deviation estimated from `r n_areas` groups is not precise.
+
+## Partial Pooling
+
+```{r}
+#| label: pooling-figure
+#| echo: false
+#| fig-height: 4.2
+#| fig-width: 10
+pooling_plot
+```
+
+Open circles: raw proportions. Filled circles: the model's estimates. Dashed line: a typical area. `r p_least$community` (`r p_least$incidents` incidents) moved `r pct(p_least$share_moved, 0)` percent of the way to the line. `r p_most$community` (`r p_most$incidents`) moved `r pct(p_most$share_moved, 0)` percent.
+
+## Adding Predictors
+
+```{r}
+#| label: g2-code
+#| eval: false
+g2 <- glmer(
+  arrest ~ domestic + offense + area_violent_10 + (1 | community_area),
+  family = binomial, data = violent
+)
+```
+
+- `domestic` and `offense` describe the incident. `area_violent_10` describes the area.
+- Domestic: odds ratio `r f2(or_g2[["domesticTRUE"]])`, a comparison of incidents in the same area
+- Area rate, 10 more per 1,000: odds ratio `r f2(or_g2[["area_violent_10"]])`, a comparison between areas
+- $\hat\sigma_u$ is `r f2(sd_of(g1), 3)` without the area rate and `r f2(sd_of(g2), 3)` with it
+
+## A Predictor Measured on the Area {.smaller}
+
+```{r}
+#| label: se-table
+#| echo: false
+tibble(
+  term = c("domesticTRUE", "area_violent_10"),
+  Coefficient = c("Domestic incident", "Area violent crime rate"),
+) |>
+  transmute(
+    Coefficient,
+    `Usual, from glm()` = f2(se_usual[term], 4),
+    `Clustered by area` = f2(se_cl[term], 4),
+    `Random intercept model` = f2(se_g2[term], 4)
+  ) |>
+  knitr::kable(align = "lccc")
+```
+
+Standard errors of the two coefficients, in log odds.
+
+- For the area rate, both methods that take the areas into account give a larger standard error than `glm()` does
+- The information about an area-level predictor comes from `r n_areas` areas
+- The variance of the area intercepts is `r pct(var_drop, 0)` percent smaller with the area rate in the model
+
+## One Look at a Random Slope
+
+```{r}
+#| label: g3-code
+#| eval: false
+(1 + domestic | community_area)
+```
+
+The `domestic` coefficient may now differ by area.
+
+- Its estimated standard deviation across areas is `r f2(sd_slope)`, around an average of `r f2(fixef(g3)[["domesticTRUE"]])`
+- Likelihood ratio test against the random intercept model: p = `r f2(p_lrt)`. No clear evidence that it differs.
+- Two standard deviations and a correlation, estimated from `r n_areas` areas
+- `glmer()` warns when its search has trouble. Rescale the predictors, refit, and compare. Never hide the warning.
+
+# Fixed Effects {background-color="#73000A"}
+
+## A Panel of States
+
+- `r n_distinct(deaths$state)` states, each measured in every year from 1982 to 1988
+- **Outcome:** traffic deaths per 10,000 residents
+- **Predictor:** the tax on a case of beer, in dollars
+- From Christopher Ruhm. The example in Stock and Watson's econometrics textbook.
+- Not crime data. Used because the sign of the coefficient reverses once each state is compared with itself.
+
+## The Pooled Regression
+
+```{r}
+#| label: pooled-figure
+#| echo: false
+#| fig-height: 4.4
+#| fig-width: 10
+ggplot(deaths, aes(beertax, mrall)) +
+  geom_point(color = crju_colors[["navy"]], alpha = 0.5, size = 2.5) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, color = crju_colors[["garnet"]], linewidth = 1.3) +
+  labs(x = "Tax on a case of beer (dollars)", y = "Traffic deaths\nper 10,000 residents")
+```
+
+All `r nrow(deaths)` state-years in one regression. Coefficient: `r f2(b_pooled)`. State-years with a higher beer tax have more traffic deaths per resident.
+
+## Between States and Within States
+
+A random intercept model with no predictors splits the variance:
+
+$$\text{ICC} = \frac{\sigma_u^2}{\sigma_u^2 + \sigma_e^2} = \frac{`r f2(var_state, 3)`}{`r f2(var_state, 3)` + `r f2(var_resid, 3)`} = `r f2(icc)`$$
+
+- The **intraclass correlation**: the share of the variance between groups
+- `r pct(icc, 0)` percent of the variance in the death rate is between states
+- The beer tax also varies mostly between states: its standard deviation is `r f2(sd(deaths$beertax))` over all state-years and `r f2(sd(deaths$tax_dev), 3)` within states
+
+## Two Comparisons
+
+```{r}
+#| label: between-within
+#| echo: false
+#| fig-height: 4.2
+#| fig-width: 10
+bind_rows(
+  state_means |> transmute(comparison = "Between states: state means", tax = tax_mean, rate = rate_mean),
+  deaths |> transmute(comparison = "Within states: deviations from the state mean", tax = tax_dev, rate = rate_dev)
+) |>
+  ggplot(aes(tax, rate)) +
+  geom_point(color = crju_colors[["navy"]], alpha = 0.5, size = 2.5) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, color = crju_colors[["garnet"]], linewidth = 1.3) +
+  facet_wrap(~comparison, scales = "free") +
+  labs(x = "Tax on a case of beer (dollars)", y = "Traffic deaths\nper 10,000 residents")
+```
+
+Between states the slope is `r f2(b_between)`. Within states it is `r f2(b_within)`. The pooled coefficient is close to the first because that is where the variation is.
+
+## Comparing Each State with Itself
+
+$$y_{jt} = \alpha_j + \beta x_{jt} + e_{jt}$$
+
+```{r}
+#| label: fe-state-code
+#| eval: false
+feols(mrall ~ beertax | state, data = deaths, cluster = ~state)
+```
+
+- $\alpha_j$ is an intercept for each state: a **fixed effect**
+- Fixed effects go after the `|`
+- The coefficient is `r f2(b_state)`, the within-state slope
+- The same as `lm()` with a dummy variable for each state
+
+## What Fixed Effects Remove
+
+Each state is compared only with itself in other years.
+
+- Anything about a state that did not change over these years is the same on both sides of the comparison
+- That holds whether or not it was measured
+- **Not removed:** anything that changed within states over time
+- The coefficient is a comparison within states. It is not the result of a tax.
+
+## What Fixed Effects Cannot Estimate
+
+A predictor that does not change within a group has no within-group variation to use.
+
+- `feols()` drops it and says so
+- Put area fixed effects in the arrest model and the area's violent crime rate is dropped
+- The two areas with no arrests are dropped too: `r nrow(violent) - nobs(area_fe)` incidents
+- A predictor that changes in only a few groups is estimated from those groups alone
+
+## Year Fixed Effects
+
+$$y_{jt} = \alpha_j + \gamma_t + \beta x_{jt} + e_{jt}$$
+
+```{r}
+#| label: fe-both-code
+#| eval: false
+feols(mrall ~ beertax | state + year, data = deaths, cluster = ~state)
+```
+
+- $\gamma_t$: an intercept for each year, for anything that moved the death rate in all states alike that year
+- Unit and time fixed effects together: **two-way fixed effects**
+- Coefficient: `r f2(b_both)`, 95% CI `r f2(ci_both[[1]])` to `r f2(ci_both[[2]])`
+
+## Clustered Standard Errors {.smaller}
+
+```{r}
+#| label: se-fe-table
+#| echo: false
+se_table |>
+  transmute(
+    Model = model,
+    `Assuming independent state-years` = f2(iid, 3),
+    `Clustered by state` = f2(clustered, 3)
+  ) |>
+  knitr::kable(align = "lcc")
+```
+
+Standard errors of the beer tax coefficient.
+
+- Fixed effects do not make the `r n_distinct(deaths$year)` years of a state independent. The correlation between a state's residual and its residual the year before is `r f2(r_lag)`.
+- Cluster by the unit that is measured repeatedly: `cluster = ~state`
+- The default of `feols()` has changed between versions of `fixest`. Set it yourself, and name it in the table note.
+
+## Reading a Two-Way Fixed Effects Table {.smaller}
+
+```{r}
+#| label: read-table
+#| echo: false
+show_fe(fe_models)
+```
+
+1. **The bottom rows** say which comparison each column makes: all state-years with each other, each state with itself, or each state with itself after removing what was common to all states in each year
+2. **The note** says which standard errors are in parentheses
+3. **The coefficient** is that comparison, with that uncertainty
+
+# Choosing a Model {background-color="#1B2A4A"}
+
+## Four Coefficients for One Predictor {.smaller}
+
+```{r}
+#| label: four-coefficients
+#| echo: false
+tibble(
+  Model = c("Pooled regression", "Regression on the state means", "Random intercept", "State fixed effects"),
+  `Beer tax coefficient` = f2(c(b_pooled, b_between, b_ri, b_state)),
+  Comparison = c(
+    "All state-years with each other", "Between states",
+    "Between and within, mixed", "Within states"
+  )
+) |>
+  knitr::kable(align = "lcl")
+```
+
+- The random intercept model uses both kinds of comparison, so its coefficient is between the other two
+- Here the two comparisons have different answers, and one number cannot describe both
+
+## What Each Model Answers and Assumes {.smaller}
+
+| | Random intercept | Fixed effects |
+|:--|:--|:--|
+| Comparison | Between and within groups | Within groups only |
+| The group intercepts | Normal, unrelated to the predictors | No assumption |
+| A predictor measured on the group | Estimated | Cannot be estimated |
+| How much groups differ | Estimated, with an estimate for each group | Not directly |
+
+- In the state panel, the correlation between a state's estimated intercept and its average beer tax is `r f2(r_fe)`. The random intercept model assumes it is zero.
+- For `domestic`, which varies within areas, random intercepts and area fixed effects give `r f2(fixef(g2)[["domesticTRUE"]])` and `r f2(coef(area_fe)[["domesticTRUE"]])` in log odds
+
+## A Small Number of Groups {.smaller}
+
+```{r}
+#| label: sim-groups
+#| echo: false
+coverage |>
+  transmute(
+    Groups = groups,
+    `Usual standard errors` = paste0(pct(usual, 0), "%"),
+    `Clustered by group` = paste0(pct(clustered, 0), "%")
+  ) |>
+  knitr::kable(align = "ccc")
+```
+
+Share of `r big(sim_reps)` simulated samples whose 95% interval includes the true value, zero. Groups of `r sim_n`, a predictor measured on the group, `r pct(sim_icc, 0)` percent of the outcome's variance between groups.
+
+- Clustered standard errors need many groups. With `r min(sim_groups)` they are still too small.
+- `r n_areas` areas and `r n_distinct(deaths$state)` states are enough to use them, and not enough to treat them as exact
+- The variance of the group intercepts, or of a random slope, is estimated from the number of groups, not the number of cases
+
+# Presenting Results {background-color="#73000A"}
+
+## A Table for a Multilevel Model {.smaller}
+
+```{r}
+#| label: ml-table
+#| echo: false
+modelsummary(
+  list("Logistic regression" = m3, "Random intercept" = g2),
+  exponentiate = TRUE,
+  estimate = "{estimate} [{conf.low}, {conf.high}]",
+  statistic = NULL,
+  vcov = list(~community_area, NULL),
+  coef_rename = c(
+    "domesticTRUE" = "Domestic incident",
+    "offenseAssault" = "Assault",
+    "offenseRobbery" = "Robbery",
+    "offenseCriminal Sexual Assault" = "Criminal sexual assault",
+    "offenseHomicide" = "Homicide",
+    "area_violent_10" = "Area violent crime rate (10s per 1,000)",
+    "SD (Intercept community_area)" = "SD of the area intercepts (log odds)"
+  ),
+  coef_omit = "^\\(Intercept\\)$",
+  gof_map = list(list(raw = "nobs", clean = "Incidents", fmt = \(x) format(x, big.mark = ","))),
+  fmt = 2
+)
+```
+
+Odds ratios with 95% intervals. `r n_areas` community areas. Column 1: standard errors clustered by area.
+
+- A multilevel table gives the standard deviation of the group intercepts, its scale, and the number of groups
+- A fixed effects table has rows for the fixed effects, and names the clustering in its note
+
+## The Same Result for Two Readers {.smaller}
+
+**For a journal:**
+
+> In a model with state and year fixed effects, a beer tax one dollar higher was associated with `r f2(abs(b_both))` fewer traffic deaths per 10,000 residents (95% CI: `r f2(ci_both[[1]])` to `r f2(ci_both[[2]])`; standard errors clustered by state). Without fixed effects the coefficient was `r f2(b_pooled)` (95% CI: `r f2(ci_pooled[[1]])` to `r f2(ci_pooled[[2]])`).
+
+**For a legislator's staff:**
+
+> From 1982 to 1988, states with higher beer taxes had more traffic deaths per resident, not fewer. That compares different states, which differ in many ways. When each state is compared with itself across those years, years with a higher beer tax had fewer deaths: about `r round(100 * abs(b_both) / 10)` fewer a year per million residents for each 10 cents of tax. That estimate is uncertain, and these data cannot rule out no difference at all.
+
+## What These Results Do Not Support
+
+- "A beer tax one dollar higher would lower the death rate by `r f2(abs(b_both))`." No state's tax changed by more than `r f2(max(tax_range$range))` dollars, and the interval includes zero.
+- "Higher beer taxes lead to more deaths." The pooled coefficient compares different states.
+- "No violent incident in `r zero$community[1]` ends in an arrest." That is `r zero$incidents[1]` incidents.
+- "Violence in an area lowers the chance of arrest." The areas differ in many ways besides the area rate.
+
+## Lab and Homework
+
+- **Lab:** [Grouped Data](../labs/grouped-data.qmd). Submit your script before you leave.
+- **Homework:** [the problem set](../homework/grouped-data.qmd), with a multilevel model of Minneapolis police stops and a fixed effects model of drunk driving laws. It also has the first checkpoint of your final project. Due {{< var s.grouped-data.due >}}.
+- **Before {{< var s.policy-evaluation.label >}}:** check that session's page for the reading and the article worksheet.

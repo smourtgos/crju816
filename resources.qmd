@@ -1,0 +1,177 @@
+---
+title: "Resources"
+---
+
+## Installing R and RStudio {#installing-r-and-rstudio}
+
+You **must** have R and RStudio installed on your laptop before the first class session. Both are free. If you already have them, update to the current version of each.
+
+### Step 1: Install R
+
+**Windows:**
+
+1. Go to <https://cran.r-project.org/>
+2. Click *Download R for Windows*, then *base*, then the download link at the top of the page
+3. Open the installer and follow the prompts (accept the defaults)
+
+**Mac:**
+
+1. Go to <https://cran.r-project.org/>
+2. Click *Download R for macOS*
+3. Select the most recent `.pkg` file **for your Mac's chip** (Apple silicon or Intel; check About This Mac in the Apple menu)
+4. Open the `.pkg` file and follow the prompts
+
+### Step 2: Install RStudio
+
+1. Go to <https://posit.co/download/rstudio-desktop/>
+2. Click *Download* under **RStudio Desktop**
+3. Select your operating system, run the installer, and accept the defaults
+
+### Step 3: Test your installation
+
+Open RStudio. In the Console (bottom left), type:
+
+```r
+2 + 2
+```
+
+Press Enter. If you see `[1] 4`, the installation works.
+
+### Step 4: Install the course packages
+
+Paste this into the Console and press Enter. It takes a few minutes.
+
+```r
+install.packages(c(
+  "tidyverse", "broom", "marginaleffects", "modelsummary", "sandwich", "lmtest", "car",
+  "palmerpenguins", "nycflights13"
+))
+```
+
+Later sessions need more packages. Each session page lists what to install before class.
+
+### Troubleshooting
+
+- If RStudio will not open, make sure R is installed first. RStudio requires it.
+- If you get a message about an outdated R version, install the newest R, then restart RStudio.
+- Still stuck? See the [R installation FAQ](https://cran.r-project.org/faq.html) or email me. Do this before class, not the night homework is due.
+
+## Books
+
+Both are free online.
+
+- **Wickham, H., Çetinkaya-Rundel, M., & Grolemund, G.** [*R for Data Science*, 2nd ed.](https://r4ds.hadley.nz/) The assigned chapters are listed on the [Schedule](schedule.qmd).
+- **Gelman, A., Hill, J., & Vehtari, A.** [*Regression and Other Stories*.](https://avehtari.github.io/ROS-Examples/) The authors post a free PDF on the book's website. Note that the book fits its models with `stan_glm()`. We use `lm()` and `glm()`. The coefficients are read the same way.
+
+Other readings are linked from the session pages as they are assigned.
+
+## Data {#data}
+
+Most examples in the first half of the course use crime reported in Chicago, from the [Chicago Police Department's public data portal](https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2). Most use incidents from 2025. The forecasting session uses monthly counts from 2010 on. The predictive models session uses risk scores from Broward County, Florida.
+
+### Chicago community areas: `chicago-areas.csv`
+
+All 237,472 incidents reported in 2025, added up within Chicago's **77 community areas** and joined with census measures from the [CMAP Community Data Snapshots](https://cmap.illinois.gov/data/community-data-snapshots/) (American Community Survey estimates). One row is one community area.
+
+```r
+areas <- read_csv("https://smourtgos.github.io/crju816/data/chicago-areas.csv")
+```
+
+| Variable | Description |
+|:---------|:------------|
+| `community_area`, `community` | Area number (1 to 77) and name |
+| `population` | Total population |
+| `crimes_total`, `crimes_violent`, `crimes_property` | Counts of reported crimes in 2025 |
+| `crime_rate`, `violent_rate`, `property_rate` | Crimes per 1,000 residents |
+| `high_violence` | Is the violent crime rate above the citywide median? |
+| `arrest_rate` | Share of the area's 2025 incidents that ended in an arrest |
+| `median_age` | Median age |
+| `pct_white`, `pct_black`, `pct_hispanic`, `pct_asian` | Racial and ethnic composition (percent) |
+| `unemployment_rate` | Unemployed share of the labor force (percent) |
+| `pct_bachelors` | Adults 25 and older with a bachelor's degree or higher (percent) |
+| `pct_no_hs_diploma` | Adults 25 and older without a high school diploma (percent) |
+| `median_income` | Median household income (dollars) |
+| `income_per_capita` | Income per person (dollars) |
+| `pct_renter` | Renter-occupied share of households (percent) |
+| `pct_vacant` | Vacant share of housing units (percent) |
+| `median_rent` | Median gross rent (dollars) |
+
+Violent crime is homicide, criminal sexual assault, robbery, battery, and assault. Property crime is burglary, theft, motor vehicle theft, and arson.
+
+### Chicago incidents: `chicago-crimes-2025.csv`
+
+A random sample of 30,000 of the 2025 incidents. One row is one reported incident, with its date, hour, offense type, location type, whether it ended in an arrest, its community area, and block-level coordinates.
+
+```r
+crimes <- read_csv("https://smourtgos.github.io/crju816/data/chicago-crimes-2025.csv")
+```
+
+### Chicago files for mapping and forecasting
+
+These four files were pulled from the portal on November 14, 2026. On that day the portal held 238,229 incidents for 2025. The two files above came from a July 2026 snapshot that held 237,472. The portal revises its records, so counts from the two pulls do not agree exactly.
+
+| File | One row is | What it holds |
+|:-----|:-----------|:--------------|
+| `chicago-points-2025.csv` | one reported incident | Every robbery (5,816), burglary (9,742), and motor vehicle theft (17,260) reported for 2025, with its date, location type, block, community area, and coordinates |
+| `chicago-blocks-2025.csv` | one block | The 28,357 blocks with at least one reported incident of any kind in 2025, with counts of all incidents and of the three offenses |
+| `chicago-community-areas.geojson` | one community area | The outlines of the 77 community areas, simplified to within 5 meters of the portal's lines |
+| `chicago-monthly.csv` | one month and one offense type | Monthly counts of reported incidents for 33 offense types, January 2001 through September 2026 |
+
+The three CSV files load with `read_csv()`. The boundary file loads with the `sf` package:
+
+```r
+boundaries <- sf::st_read("https://smourtgos.github.io/crju816/data/chicago-community-areas.geojson")
+```
+
+Each file is described in full on the [mapping lab](labs/mapping.qmd) or the [forecasting lab](labs/forecasting.qmd). The scripts that built them, with the exact queries, are `R/build-mapping-data.R` and `R/build-chicago-monthly.R` in the course repository.
+
+### Broward County risk scores: `compas-broward.csv` and `compas-broward-violent.csv`
+
+These two files hold COMPAS risk scores for people screened at the pretrial stage in Broward County, Florida, in 2013 and 2014. ProPublica obtained the scores with a public records request, matched them to county criminal records, and published the files in [its repository](https://github.com/propublica/compas-analysis) with the story "Machine Bias". The course copies were built from that repository on November 14, 2026. They leave out the names, dates of birth, case numbers, and dates that are in ProPublica's files.
+
+| File | One row is | What it holds |
+|:-----|:-----------|:--------------|
+| `compas-broward.csv` | one person | 7,214 people, with the "Risk of Recidivism" score and whether ProPublica recorded a new arrest within two years of the screening. ProPublica's filter keeps 6,172 of them. |
+| `compas-broward-violent.csv` | one person | 4,743 people, with the "Risk of Violence" score and whether ProPublica recorded an arrest on a violent charge within two years. ProPublica's filter keeps 4,020 of them. |
+
+```r
+broward <- read_csv("https://smourtgos.github.io/crju816/data/compas-broward.csv")
+```
+
+The outcome in both files is a recorded arrest. It is not reoffending and it is not a conviction. The files describe one county in two years. Each file is described in full on the [predictive models lab](labs/prediction.qmd) or the [homework](homework/prediction.qmd) that uses it. The script that built them is `R/build-compas-data.R` in the course repository.
+
+### Other data files
+
+Each of these is described in full on the lab or homework page that uses it.
+
+| File | What it is | Source |
+|:-----|:-----------|:-------|
+| `uscrime.csv` | 47 U.S. states in 1960 | `MASS::UScrime` |
+| `toronto-arrests.csv` | 5,226 arrests in Toronto for simple possession of small quantities of marijuana, 1997 through 2002 | `carData::Arrests` |
+| `mpls-stops.csv` | 51,920 stops made by Minneapolis police in 2017 | `carData::MplsStops` |
+| `mpls-neighborhoods.csv` | 84 Minneapolis neighborhoods: the 2017 stops counted by neighborhood, joined to 2015 American Community Survey measures | `carData::MplsStops` and `carData::MplsDemo` |
+| `gss-2024.csv` | 3,309 respondents to the 2024 General Social Survey, with 11 variables | The public-use GSS file from NORC |
+| `traffic-deaths.csv` | 336 state-years: traffic death rates and laws on alcohol and drunk driving in 48 states, 1982 to 1988 | `crimedatasets::Fatality_df` |
+| `castle-doctrine.csv` | 550 state-years: homicide and burglary rates in 50 states, 2000 to 2010, with the year each state's castle doctrine law took effect | `bacondecomp::castle` |
+| `pj-training-sample.csv` | 288,000 officer-months: use of force and complaints for 4,000 Chicago police officers, 2011 to 2016, with the month each officer was first trained in procedural justice | `staggered::pj_officer_level_balanced` |
+
+All of them load the same way:
+
+```r
+arrests <- read_csv("https://smourtgos.github.io/crju816/data/toronto-arrests.csv")
+```
+
+### Limits of the Chicago data
+
+- These are crimes **reported to and recorded by** the police, not all crime that occurred. Reporting differs across offense types and communities.
+- The portal's description of the data says that offense classifications are preliminary and can change, and it warns against comparing its numbers over time. Counts for the most recent months rise as records are added.
+- The published coordinates are shifted from the true location and fall on the same block, so a map cannot show detail finer than a block.
+- An arrest is not a conviction.
+- The census measures are survey estimates with sampling error, which is larger for small areas.
+- A pattern across community areas does not tell you about the individuals who live in them.
+
+## Getting help
+
+- **In this order:** R's built-in help (`?lm`), the R4DS chapter on [getting help](https://r4ds.hadley.nz/workflow-help.html), a classmate, then me.
+- **Office hours are on request.** Email me and we will set a time, in person or virtual, usually within a day or two. Do not sit stuck for days.
+- AI tools are welcome as collaborators. See the [AI policy in the syllabus](syllabus.qmd#use-of-artificial-intelligence-tools). You must be able to explain every line you submit.

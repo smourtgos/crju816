@@ -1,0 +1,347 @@
+---
+title: "Lab: Multiple Linear Regression"
+subtitle: "CRJU 816 · {{< var s.regression.label >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(broom)
+library(car)
+library(lmtest)
+library(marginaleffects)
+library(modelsummary)
+library(sandwich)
+areas <- read_csv(here::here("data/chicago-areas.csv"), show_col_types = FALSE)
+theme_set(theme_minimal(base_size = 13))
+options(modelsummary_format_numeric_html = "plain")
+```
+
+**Goal:** fit, read, check, and present a multiple regression. The Walkthrough models violent crime rates across Chicago's 77 community areas. In Your Turn you model property crime rates in the same areas.
+
+**How labs work:** run the Setup chunk as it is, follow the Walkthrough with me, then complete the **Your Turn** tasks in your own script. That script is what you submit to Canvas before you leave.
+
+## Setup
+
+Open RStudio, start a new R script, and run:
+
+```{r}
+#| label: lab-setup
+#| eval: false
+library(tidyverse)
+library(broom)
+library(car)
+library(lmtest)
+library(marginaleffects)
+library(modelsummary)
+library(sandwich)
+
+areas <- read_csv("https://smourtgos.github.io/crju816/data/chicago-areas.csv")
+```
+
+One row is one community area. The variables are described on the [Resources](../resources.qmd#data) page. Every sentence you write today is about **areas**, not people.
+
+**The question:** how are household income, vacant housing, and renting related to an area's violent crime rate?
+
+## Walkthrough
+
+### 1. Put the predictors in useful units
+
+`median_income` is in dollars, so its slope would be the difference in the crime rate for one more dollar of income. That number is too small to read. Convert income to units of $10,000:
+
+```{r}
+#| label: units
+areas <- areas |>
+  mutate(income_10k = median_income / 10000)
+```
+
+A slope on `income_10k` compares areas that differ by $10,000 in median household income.
+
+### 2. Look first
+
+```{r}
+#| label: look-first
+#| fig-height: 4
+ggplot(areas, aes(x = income_10k, y = violent_rate)) +
+  geom_point() +
+  labs(x = "Median household income ($10,000s)", y = "Violent crimes per 1,000 residents")
+```
+
+### 3. One predictor
+
+```{r}
+#| label: m1
+m1 <- lm(violent_rate ~ income_10k, data = areas)
+tidy(m1, conf.int = TRUE)
+```
+
+`tidy()` returns the coefficient table as a data frame, with confidence intervals when you ask for them.
+
+**Reading it:** an area with $10,000 more in median household income has, on average, about `r abs(round(coef(m1)[["income_10k"]], 1))` fewer violent crimes per 1,000 residents.
+
+### 4. Add predictors
+
+Lower-income areas also have more vacant housing and more renters. Add both.
+
+```{r}
+#| label: m2-m3
+m2 <- lm(violent_rate ~ income_10k + pct_vacant, data = areas)
+m3 <- lm(violent_rate ~ income_10k + pct_vacant + pct_renter, data = areas)
+
+bind_rows(
+  tidy(m1) |> mutate(model = "m1"),
+  tidy(m2) |> mutate(model = "m2"),
+  tidy(m3) |> mutate(model = "m3")
+) |>
+  filter(term == "income_10k") |>
+  select(model, estimate, std.error)
+```
+
+The income coefficient went from `r round(coef(m1)[["income_10k"]], 1)` to `r round(coef(m3)[["income_10k"]], 1)`. It did not change because the first model was wrong. The two models answer different questions.
+
+- `m1` compares areas that differ in income, whatever else differs between them.
+- `m3` compares areas that differ in income and have the same vacancy and renter shares.
+
+Income and vacancy are correlated across areas (r = `r round(cor(areas$income_10k, areas$pct_vacant), 2)`). In `m1`, part of the income coefficient was the vacancy relationship.
+
+The full model:
+
+```{r}
+#| label: m3-table
+tidy(m3, conf.int = TRUE)
+glance(m3) |> select(r.squared, adj.r.squared, nobs)
+```
+
+**Sentences to model yours on:**
+
+- "Holding vacancy and renter share constant, an area with $10,000 more in median household income has about `r abs(round(coef(m3)[["income_10k"]], 1))` fewer violent crimes per 1,000 residents."
+- "Holding income and renter share constant, each additional percentage point of vacant housing is associated with about `r round(coef(m3)[["pct_vacant"]], 1)` more violent crimes per 1,000 residents."
+
+**What you may not write:** anything with "causes" or "leads to", and anything about individual people. These are differences between areas.
+
+### 5. An interaction
+
+Is vacant housing related to violence in the same way in low-income and high-income areas? An interaction lets the vacancy slope differ by income.
+
+```{r}
+#| label: m4
+m4 <- lm(violent_rate ~ income_10k * pct_vacant + pct_renter, data = areas)
+tidy(m4)
+```
+
+Be careful with this table. With the interaction in the model, the `pct_vacant` coefficient (`r round(coef(m4)[["pct_vacant"]], 2)`) is the vacancy slope for an area with a median income of zero. No such area exists. Do not interpret that row alone.
+
+Ask for the vacancy slope at incomes that do exist. `slopes()` from the marginaleffects package does this:
+
+```{r}
+#| label: m4-slopes
+slopes(m4,
+  variables = "pct_vacant",
+  newdata = datagrid(income_10k = c(4, 7, 10))
+)
+```
+
+```{r}
+#| label: m4-slopes-values
+#| include: false
+s4 <- slopes(m4, variables = "pct_vacant", newdata = datagrid(income_10k = c(4, 7, 10)))
+```
+
+**Reading it:** in an area with a median income of $40,000, each additional point of vacancy is associated with about `r round(s4$estimate[1], 1)` more violent crimes per 1,000. At $70,000 the slope is about `r round(s4$estimate[2], 1)`. At $100,000 it is about `r round(s4$estimate[3], 1)`, and its confidence interval includes zero.
+
+A plot of the model's predictions shows the same thing:
+
+```{r}
+#| label: m4-plot
+#| fig-height: 4
+plot_predictions(m4, condition = list("pct_vacant", "income_10k" = c(4, 7, 10))) +
+  labs(
+    x = "Vacant housing units (%)", y = "Predicted violent crimes per 1,000",
+    color = "Median income\n($10,000s)", fill = "Median income\n($10,000s)"
+  )
+```
+
+### 6. A log outcome
+
+Violent crime rates are skewed. A few areas have rates far above the rest:
+
+```{r}
+#| label: skew
+quantile(areas$violent_rate)
+```
+
+Taking the log of the outcome changes what a coefficient means. It becomes a proportional difference, not a difference in crimes per 1,000.
+
+```{r}
+#| label: m5
+m5 <- lm(log(violent_rate) ~ income_10k + pct_vacant + pct_renter, data = areas)
+tidy(m5)
+```
+
+To convert a coefficient $b$ to a percent difference, compute $(e^{b} - 1) \times 100$:
+
+```{r}
+#| label: m5-pct
+(exp(coef(m5)) - 1) * 100
+```
+
+**Reading it:** holding vacancy and renter share constant, an area with $10,000 more in median income has a violent crime rate about `r abs(round((exp(coef(m5)[["income_10k"]]) - 1) * 100))` percent lower.
+
+### 7. Check the model
+
+Go back to `m3`. Plot the residuals against the fitted values. If the model fits equally well everywhere, the points form a band of even width, centered on zero, all the way across.
+
+```{r}
+#| label: resid-plot
+#| fig-height: 4
+augment(m3, data = areas) |>
+  ggplot(aes(x = .fitted, y = .resid)) +
+  geom_hline(yintercept = 0, linetype = 2) +
+  geom_point() +
+  labs(x = "Fitted violent crime rate", y = "Residual")
+```
+
+Two things show in this plot. At the lowest fitted values the residuals are mostly above zero, and in the middle they are mostly below it. A pattern like that says a straight line is not the right shape, and it is a reason to consider the interaction in step 5 or the log outcome in step 6. The residuals are also more spread out at higher fitted values than at the lowest ones. The Breusch-Pagan test checks the spread formally:
+
+```{r}
+#| label: bptest
+bptest(m3)
+```
+
+Unequal spread does not bias the coefficients. It makes the usual standard errors unreliable. Robust standard errors correct for it:
+
+```{r}
+#| label: robust
+coeftest(m3, vcov = vcovHC(m3, type = "HC3"))
+```
+
+Compare these standard errors with the ones in step 4. The coefficients are identical. The standard error for `pct_vacant` is larger. No conclusion changes here, but you would not know that without checking.
+
+**Influential areas.** Cook's distance measures how much the coefficients would move if one area were dropped.
+
+```{r}
+#| label: cooks
+augment(m3, data = areas) |>
+  arrange(desc(.cooksd)) |>
+  select(community, population, violent_rate, .fitted, .cooksd) |>
+  head(4)
+```
+
+Fuller Park has the largest value. It has about 2,300 residents, one of the two smallest populations in the city, so a small number of crimes produces a very high rate. Refit without it and compare:
+
+```{r}
+#| label: no-fuller
+m3_drop <- lm(violent_rate ~ income_10k + pct_vacant + pct_renter,
+  data = filter(areas, community != "Fuller Park")
+)
+tidy(m3_drop)
+```
+
+The vacancy coefficient moves from `r round(coef(m3)[["pct_vacant"]], 2)` to `r round(coef(m3_drop)[["pct_vacant"]], 2)`. The others barely change. Report the model with all 77 areas, and say in a footnote what happens without Fuller Park.
+
+**Correlated predictors.** The variance inflation factor shows how much each standard error is inflated because that predictor is correlated with the others. Values near 1 are no concern.
+
+```{r}
+#| label: vif
+vif(m3)
+```
+
+### 8. Present the results
+
+A table for a paper needs each estimate, a measure of its uncertainty, the number of cases, and labels a reader can understand. `modelsummary()` builds it from the fitted models:
+
+```{r}
+#| label: present-table
+modelsummary(
+  list("(1)" = m1, "(2)" = m2, "(3)" = m3),
+  coef_rename = c(
+    "income_10k" = "Median household income ($10,000s)",
+    "pct_vacant" = "Vacant housing units (%)",
+    "pct_renter" = "Renter households (%)"
+  ),
+  vcov = "HC3",
+  gof_map = c("nobs", "r.squared"),
+  fmt = 2,
+  notes = "Outcome: violent crimes per 1,000 residents. Robust (HC3) standard errors in parentheses."
+)
+```
+
+What each argument does:
+
+- the list holds the models, and its names become the column headings
+- `coef_rename` replaces variable names with labels
+- `vcov = "HC3"` reports the robust standard errors from step 7
+- `gof_map` chooses which fit statistics go at the bottom
+- `fmt = 2` rounds to two decimals
+
+To put the same table in a Word file, add one argument:
+
+```{r}
+#| label: present-table-word
+#| eval: false
+modelsummary(
+  list("(1)" = m1, "(2)" = m2, "(3)" = m3),
+  vcov = "HC3",
+  output = "violence-models.docx"
+)
+```
+
+A plot of predictions is often easier to read than the table:
+
+```{r}
+#| label: present-plot
+#| fig-height: 4
+plot_predictions(m3, condition = "income_10k") +
+  labs(
+    x = "Median household income ($10,000s)",
+    y = "Predicted violent crimes per 1,000",
+    caption = "Vacancy and renter share held at their means. Band is the 95% confidence interval."
+  )
+```
+
+## Your Turn
+
+Same areas, different outcome: `property_rate`, property crimes per 1,000 residents. Work in your own script. Write every answer as a comment.
+
+**1. Fit three models.** Regress `property_rate` on `income_10k`. Then add `pct_vacant`. Then add `pct_renter`. In comments: what happened to the income coefficient across the three models, and why? Then write one sentence for each of the three slopes in the full model, with units.
+
+```{r}
+#| label: yt-1
+#| eval: false
+# p1 <- lm(property_rate ~ income_10k, data = areas)
+```
+
+**2. Check the full model.** Make the residual plot. Run `bptest()`. Find the area with the largest Cook's distance and look at its row. It is downtown Chicago. In comments: why might property crimes per *resident* be a poor measure for that area? Refit without it and say what changed.
+
+```{r}
+#| label: yt-2
+#| eval: false
+# your code here
+```
+
+**3. Robust standard errors.** Get HC3 standard errors for the full model. In a comment: does any conclusion change?
+
+```{r}
+#| label: yt-3
+#| eval: false
+# your code here
+```
+
+**4. Present it.** Make a table of your three models with `modelsummary()`, with readable labels and robust standard errors, and one predictions plot for `pct_vacant`. Then write two sentences about what the model shows: one for a journal article and one for a police commander who has never taken a statistics course.
+
+```{r}
+#| label: yt-4
+#| eval: false
+# your code here
+```
+
+## If you have done this before
+
+These two tasks are for students who finished the first four quickly. They are not required.
+
+**5. Do the confidence intervals work?** Simulate 1,000 datasets of 77 observations from a regression model you choose, with a slope you set. Fit `lm()` to each one and record whether the 95 percent confidence interval contains the true slope. Then make the error variance grow with the predictor and repeat it twice: once with the usual standard errors and once with HC3. Report the three coverage rates and say what they show.
+
+**6. Bootstrap the income coefficient.** Resample the 77 areas with replacement 2,000 times. Refit `m3` to each resample and keep the income coefficient. Compare the middle 95 percent of those values with `confint(m3)`.
+
+When you are done, submit your script to Canvas. The lab is graded on completing tasks 1 to 4.

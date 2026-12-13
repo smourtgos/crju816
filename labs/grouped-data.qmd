@@ -1,0 +1,997 @@
+---
+title: "Lab: Grouped Data"
+subtitle: "CRJU 816 · {{< var s.grouped-data.label >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(broom)
+library(fixest)
+library(lme4)
+library(lmtest)
+library(modelsummary)
+library(sandwich)
+crimes <- read_csv(here::here("data/chicago-crimes-2025.csv"), show_col_types = FALSE)
+areas <- read_csv(here::here("data/chicago-areas.csv"), show_col_types = FALSE)
+deaths <- read_csv(here::here("data/traffic-deaths.csv"), show_col_types = FALSE)
+theme_set(theme_minimal(base_size = 13))
+options(modelsummary_format_numeric_html = "plain")
+pct <- function(x, digits = 1) formatC(100 * x, format = "f", digits = digits)
+f2 <- function(x, digits = 2) formatC(x, format = "f", digits = digits)
+big <- function(x) format(x, big.mark = ",")
+# What lme4 recorded about convergence. NULL means it recorded nothing.
+conv_msg <- function(m) m@optinfo$conv$lme4$messages
+
+# Statements about the two files that are typed in the text below.
+stopifnot(
+  n_distinct(crimes$community_area) == 77,
+  nrow(deaths) == 336,
+  n_distinct(deaths$state) == 48,
+  identical(range(deaths$year), c(1982, 1988)),
+  all(count(deaths, state)$n == 7),
+  !anyNA(deaths),
+  setequal(deaths$jaild, c("yes", "no")),
+  setequal(deaths$comserd, c("yes", "no")),
+  # The codes are the FIPS codes of the 48 contiguous states.
+  setequal(deaths$state, c(1, 4, 5, 6, 8, 9, 10, 12, 13, 16:42, 44:51, 53:56)),
+  # The size of the death rate that the text describes.
+  abs(mean(deaths$mrall) - 2.04) < 0.005
+)
+```
+
+**Goal:** fit, read, and present two kinds of model for data that come in groups. The first part of the Walkthrough goes back to the violent incidents of the [logistic lab](logistic.qmd) and puts the 77 community areas into the model with a random intercept. The second part uses a panel of 48 states over seven years and compares each state with itself, with fixed effects. In Your Turn you do both on your own, with property incidents and with a different predictor in the state panel.
+
+**How labs work:** run the Setup chunk as it is, follow the Walkthrough with me, then complete the **Your Turn** tasks in your own script. That script is what you submit to Canvas before you leave.
+
+## Setup
+
+Open RStudio, start a new R script, and run:
+
+```{r}
+#| label: lab-setup
+#| eval: false
+library(tidyverse)
+library(broom)
+library(fixest)
+library(lme4)
+library(lmtest)
+library(modelsummary)
+library(sandwich)
+
+crimes <- read_csv("https://smourtgos.github.io/crju816/data/chicago-crimes-2025.csv")
+areas <- read_csv("https://smourtgos.github.io/crju816/data/chicago-areas.csv")
+deaths <- read_csv("https://smourtgos.github.io/crju816/data/traffic-deaths.csv")
+```
+
+`lme4` and `fixest` are new. Install them first if you have not: `install.packages(c("lme4", "fixest"))`. When `lme4` loads, R prints a message that a few `tidyr` functions are masked by the `Matrix` package. The lab does not use those functions.
+
+`crimes` and `areas` are the Chicago files from the logistic session: a random sample of 30,000 incidents reported to Chicago police in 2025, and one row for each of the 77 community areas. The outcome is `arrest`, and the limits from that lab still apply. An arrest is not a charge and not a conviction, the file does not say who was arrested or when, and incidents that were never reported are not in the file.
+
+`deaths` is new. It is described in step 7, where it is first used. All three files are on the [Resources](../resources.qmd#data) page.
+
+**The two questions:**
+
+- Among violent incidents, how much do community areas differ in the probability of an arrest, and how is that probability related to the area's violent crime rate?
+- Across states and years, how is the traffic death rate related to the tax on beer?
+
+A note on your numbers: the multilevel models in this lab are fit by `lme4` version `r packageVersion("lme4")`. With another version your estimates can differ from the ones printed here in the third or fourth decimal place.
+
+## Walkthrough
+
+### 1. Build the data and look at the groups
+
+The first chunk is the one from the logistic lab.
+
+```{r}
+#| label: build
+violent <- crimes |>
+  filter(crime_category == "Violent") |>
+  left_join(select(areas, community_area, violent_rate), by = "community_area") |>
+  mutate(
+    offense = fct_infreq(str_to_title(primary_type)),
+    area_violent_10 = violent_rate / 10
+  )
+```
+
+Each incident belongs to one community area. Count the incidents and the arrests in each area:
+
+```{r}
+#| label: by-area
+by_area <- violent |>
+  summarize(
+    incidents = n(), arrests = sum(arrest), raw = mean(arrest),
+    .by = c(community_area, community)
+  ) |>
+  arrange(incidents)
+
+head(by_area, 4)
+tail(by_area, 4)
+summary(by_area$incidents)
+summary(by_area$raw)
+```
+
+```{r}
+#| label: by-area-values
+#| include: false
+least <- slice_min(by_area, incidents, n = 1)
+most <- slice_max(by_area, incidents, n = 1)
+zero <- filter(by_area, arrests == 0)
+top_raw <- slice_max(by_area, raw, n = 1)
+stopifnot(nrow(least) == 1, nrow(most) == 1, nrow(top_raw) == 1, nrow(zero) == 2)
+```
+
+**Reading it:** the `r big(nrow(violent))` violent incidents come from `r nrow(by_area)` community areas, and the areas are very different in size. `r least$community` has `r least$incidents` incidents in the sample and `r most$community` has `r most$incidents`. Half the areas have `r median(by_area$incidents)` or fewer. The raw proportion with an arrest runs from 0 to `r f2(max(by_area$raw), 3)`. The two areas at 0, `r zero$community[1]` and `r zero$community[2]`, have `r zero$incidents[1]` and `r zero$incidents[2]` incidents.
+
+A proportion from `r least$incidents` incidents is a rate with a small denominator, the problem from the counts session. One more arrest in `r least$community` would move its proportion by `r round(100 / least$incidents)` percentage points. Before you compare areas you need a way to tell differences between areas from noise in small areas.
+
+### 2. Ignore the groups, or correct the standard errors
+
+There are three ways to handle groups. You have already used two of them.
+
+**Ignore them.** This is model 3 of the logistic lab:
+
+```{r}
+#| label: m3
+m3 <- glm(arrest ~ domestic + offense + area_violent_10, family = binomial, data = violent)
+coeftest(m3)[c("domesticTRUE", "area_violent_10"), ]
+```
+
+The standard errors from `glm()` assume that the `r big(nrow(violent))` incidents are independent: how one incident ended tells you nothing about how another one ended. Incidents in the same area share whatever it is about that area that the model does not measure. If that matters for arrests, two incidents from the same area are more alike than two incidents from different areas, and `r big(nrow(violent))` incidents hold less information than `r big(nrow(violent))` independent ones would. The usual standard errors are then too small.
+
+The problem is clearest for `area_violent_10`. Every incident in an area has the same value. For that predictor the information comes from `r nrow(by_area)` areas, not from `r big(nrow(violent))` separate incidents.
+
+**Correct the standard errors.** Keep the model and compute standard errors that allow incidents in the same area to be related. The logistic lab did this with `vcov = ~community_area`. Here is the same correction with `coeftest()`, which you used in the regression lab, and `vcovCL()` from the `sandwich` package:
+
+```{r}
+#| label: m3-clustered
+coeftest(m3, vcov = vcovCL(m3, cluster = ~community_area))[c("domesticTRUE", "area_violent_10"), ]
+```
+
+```{r}
+#| label: m3-values
+#| include: false
+se_usual <- coeftest(m3)[, "Std. Error"]
+se_cl <- coeftest(m3, vcov = vcovCL(m3, cluster = ~community_area))[, "Std. Error"]
+more <- function(term) round(100 * (se_cl[[term]] / se_usual[[term]] - 1))
+stopifnot(more("domesticTRUE") > 0, more("area_violent_10") > 0)
+```
+
+**Reading it:** the estimates are the same in both tables. The clustered standard error is `r more("domesticTRUE")` percent larger for `domestic` and `r more("area_violent_10")` percent larger for the area rate.
+
+Clustered standard errors correct the standard errors and nothing else. The areas are still not in the model. It cannot tell you how much areas differ, and it gives no estimate for any one area.
+
+**Model them.** The third way puts the areas into the model. The rest of this lab does that, in two different ways.
+
+### 3. A random intercept model
+
+The model gives each area its own intercept. For incident $i$ in area $j$:
+
+$$\log\left(\frac{p_{ij}}{1 - p_{ij}}\right) = \beta_0 + u_j, \qquad u_j \sim N(0, \sigma_u^2)$$
+
+$\beta_0$ is the log odds of an arrest in a typical area. $u_j$ is how far area $j$ is above or below that. The model does not estimate 77 separate intercepts. It treats the $u_j$ as draws from a normal distribution with mean 0 and estimates one number for all of them, the standard deviation $\sigma_u$. That number answers the first question: how much do areas differ?
+
+The function is `glmer()` from `lme4`. It is `glm()` with one new piece in the formula:
+
+```{r}
+#| label: g0
+g0 <- glmer(arrest ~ 1 + (1 | community_area), family = binomial, data = violent)
+summary(g0)
+```
+
+`(1 | community_area)` asks for an intercept (`1`) that varies by community area. The name for this is a random intercept. A model with random intercepts is also called a multilevel model or a mixed model. For a numeric outcome the function is `lmer()`, which you will use in step 9.
+
+Read two parts of the output. Under `Random effects`, the row for `community_area` gives the variance of the area intercepts and its square root, the standard deviation. Under `Fixed effects`, the intercept is $\beta_0$. Both are in log odds. Pull them out and convert to probabilities with `plogis()`:
+
+```{r}
+#| label: g0-read
+b0 <- fixef(g0)[["(Intercept)"]]
+as.data.frame(VarCorr(g0))
+sd_area <- as.data.frame(VarCorr(g0))$sdcor[1]
+
+plogis(b0 + c(-1, 0, 1) * sd_area)
+```
+
+`fixef()` returns the fixed part of the model, here the intercept. `VarCorr()` returns the random part, and `as.data.frame()` turns it into a table: `vcov` is the variance and `sdcor` is the standard deviation.
+
+```{r}
+#| label: g0-values
+#| include: false
+p_typ <- plogis(b0)
+p_lo <- plogis(b0 - sd_area)
+p_hi <- plogis(b0 + sd_area)
+stopifnot(is.null(conv_msg(g0)))
+```
+
+**Reading it:** in a typical area, the probability that a violent incident ends in an arrest is `r f2(p_typ, 3)`. The standard deviation of the area intercepts is `r f2(sd_area)` in log odds. An area one standard deviation below the typical area has a probability of `r f2(p_lo, 3)`, and an area one standard deviation above has `r f2(p_hi, 3)`. If the area intercepts follow the normal distribution the model assumes, about two thirds of areas are between those two numbers.
+
+Compare that with step 1. The raw proportions ran from 0 to `r f2(max(by_area$raw), 3)`. The model says most areas are between `r f2(p_lo, 2)` and `r f2(p_hi, 2)`. Much of the spread in the raw proportions is noise in small areas, and the model's standard deviation leaves that noise out.
+
+The typical area is not the same thing as the overall proportion. `plogis(b0)` describes an area whose $u_j$ is 0. The overall proportion, `r f2(mean(violent$arrest), 3)`, is an average over incidents, in which areas with many incidents count for more. In these data the two are close. In Your Turn they are not.
+
+How precisely do 77 areas determine the standard deviation? Ask for a confidence interval:
+
+```{r}
+#| label: g0-ci
+confint(update(g0), parm = "theta_")
+```
+
+```{r}
+#| label: g0-ci-values
+#| include: false
+ci_sd <- confint(update(g0), parm = "theta_")
+stopifnot(ci_sd[1, 1] > 0, ci_sd[1, 2] > 2 * ci_sd[1, 1])
+
+# Does a profile interval computed on a glmer() model itself change what
+# ranef() returns afterward? Test it on a copy, so g0 is not touched.
+g0_copy <- update(g0)
+modes_before <- ranef(g0_copy)$community_area[["(Intercept)"]]
+invisible(confint(g0_copy, parm = "theta_"))
+modes_after <- ranef(g0_copy)$community_area[["(Intercept)"]]
+profile_changes_model <- !isTRUE(all.equal(modes_before, modes_after, tolerance = 1e-6))
+# g0 itself was not changed by anything in this step.
+stopifnot(isTRUE(all.equal(ranef(g0)$community_area[["(Intercept)"]], modes_before, tolerance = 1e-6)))
+profile_note <- if (profile_changes_model) {
+  paste0(
+    "That matters. With the version of lme4 that built this page (", packageVersion("lme4"),
+    "), computing a profile interval on a `glmer()` model changes what `coef()` and `ranef()` return",
+    " for that model afterward, and step 4 would get wrong estimates for the areas.",
+    " The fixed part and the standard deviation are not affected."
+  )
+} else {
+  paste0(
+    "With the version of lme4 that built this page (", packageVersion("lme4"),
+    "), `confint(g0, parm = \"theta_\")` gives the same interval and leaves `g0` as it was.",
+    " In at least one other version it changes what `coef()` and `ranef()` return afterward."
+  )
+}
+```
+
+`parm = "theta_"` asks for the random part only. The row `.sig01` is the standard deviation of the area intercepts. The interval is a profile interval, which takes a second or two for this model.
+
+`update(g0)` refits the model and gives `confint()` a copy. `r profile_note` For `glmer()` models, compute profile intervals on a copy.
+
+**Reading it:** the interval runs from `r f2(ci_sd[1, 1])` to `r f2(ci_sd[1, 2])`. It does not include 0, so the data are not consistent with areas that do not differ at all. It is also wide: the upper end is more than twice the lower end. A standard deviation estimated from 77 groups is an estimate from 77 observations, however many incidents there are.
+
+### 4. Partial pooling
+
+The model also gives an estimate for each area. `coef()` returns each area's intercept, $\beta_0 + u_j$, in log odds:
+
+```{r}
+#| label: pooled
+area_est <- coef(g0)$community_area |>
+  rownames_to_column("community_area") |>
+  transmute(
+    community_area = as.numeric(community_area),
+    estimate = plogis(`(Intercept)`)
+  )
+
+pooled <- by_area |>
+  left_join(area_est, by = "community_area") |>
+  mutate(
+    typical = plogis(b0),
+    share_moved = (raw - estimate) / (raw - typical)
+  )
+
+pooled |>
+  select(community, incidents, raw, estimate, share_moved) |>
+  head(4)
+pooled |>
+  select(community, incidents, raw, estimate, share_moved) |>
+  tail(4)
+```
+
+`share_moved` is how far the model's estimate is from the area's raw proportion, as a share of the distance from the raw proportion to the typical area. A value near 1 means the estimate is close to the typical area. A value near 0 means it is close to the area's own raw proportion.
+
+```{r}
+#| label: pooled-plot
+#| fig-height: 4.2
+ggplot(pooled, aes(x = incidents)) +
+  geom_hline(yintercept = plogis(b0), linetype = 2) +
+  geom_segment(aes(xend = incidents, y = raw, yend = estimate), color = "gray60") +
+  geom_point(aes(y = raw), shape = 1) +
+  geom_point(aes(y = estimate)) +
+  scale_x_log10() +
+  labs(
+    x = "Violent incidents in the area (log scale)",
+    y = "Proportion with an arrest",
+    caption = "Open circles: raw proportions. Filled circles: estimates from the random intercept model.\nDashed line: a typical area."
+  )
+```
+
+```{r}
+#| label: pooled-values
+#| include: false
+p_least <- slice_min(pooled, incidents, n = 1)
+p_most <- slice_max(pooled, incidents, n = 1)
+small10 <- slice_min(pooled, incidents, n = 10, with_ties = FALSE)
+large10 <- slice_max(pooled, incidents, n = 10, with_ties = FALSE)
+rank_cor <- cor(pooled$incidents, pooled$share_moved, method = "spearman")
+p_zero <- filter(pooled, arrests == 0)
+stopifnot(
+  # every estimate is between the area's raw proportion and the typical area
+  all(pooled$share_moved > 0 & pooled$share_moved < 1),
+  # the fewer the incidents, the larger the share of the distance moved
+  rank_cor < -0.95,
+  min(small10$share_moved) > max(large10$share_moved),
+  # the estimates cover a narrower range than the raw proportions
+  min(pooled$estimate) > min(pooled$raw), max(pooled$estimate) < max(pooled$raw)
+)
+```
+
+**Reading it:** every filled circle is between its open circle and the dashed line. On the left side of the plot, where areas have few incidents, the filled circles are close to the dashed line wherever the open circle is. On the right side, where areas have many incidents, the filled circles stay close to their open circles. `r p_least$community`, with `r p_least$incidents` incidents, has a raw proportion of `r f2(p_least$raw, 3)` and an estimate of `r f2(p_least$estimate, 3)`. Its estimate moved `r pct(p_least$share_moved, 0)` percent of the way to the typical area. `r p_most$community`, with `r p_most$incidents` incidents, has a raw proportion of `r f2(p_most$raw, 3)` and an estimate of `r f2(p_most$estimate, 3)`, and moved `r pct(p_most$share_moved, 0)` percent of the way. The ten areas with the fewest incidents moved between `r pct(min(small10$share_moved), 0)` and `r pct(max(small10$share_moved), 0)` percent of the way. The ten with the most moved between `r pct(min(large10$share_moved), 0)` and `r pct(max(large10$share_moved), 0)` percent. The estimates run from `r f2(min(pooled$estimate), 3)` to `r f2(max(pooled$estimate), 3)`, a much narrower range than the raw proportions.
+
+This is called partial pooling, or shrinkage. There are three ways to estimate an area's proportion:
+
+- **No pooling:** use the area's own incidents and nothing else. That is the raw proportion. It is `r f2(p_zero$raw[1], 0)` for `r p_zero$community[1]`, which says that no violent incident there ends in an arrest. That claim comes from `r p_zero$incidents[1]` incidents.
+- **Complete pooling:** ignore the areas and use one proportion for all of them.
+- **Partial pooling:** the random intercept model. Each area's estimate is a compromise between its own data and the other areas. The less data an area has, the more its estimate depends on the others. The estimate for `r p_zero$community[1]` is `r f2(p_zero$estimate[1], 3)`.
+
+Partial pooling rests on the model's assumption that the areas are draws from one normal distribution. If small areas differ from large ones in some consistent way, moving their estimates toward the typical area is the wrong correction for them.
+
+### 5. Add predictors
+
+A random intercept model takes predictors the same way `glm()` does. Add the incident's characteristics, and then the area's violent crime rate:
+
+```{r}
+#| label: g1-g2
+g1 <- glmer(arrest ~ domestic + offense + (1 | community_area),
+  family = binomial, data = violent
+)
+g2 <- glmer(arrest ~ domestic + offense + area_violent_10 + (1 | community_area),
+  family = binomial, data = violent
+)
+
+summary(g2)$coefficients
+VarCorr(g1)
+VarCorr(g2)
+```
+
+`domestic` and `offense` describe the incident. `area_violent_10` describes the area: every incident in an area has the same value. A multilevel model takes both kinds in one formula.
+
+Odds ratios come from exponentiating, as before. `tidy()` from `broom` does not work on these models, so build the table from `fixef()` and `confint()`:
+
+```{r}
+#| label: g2-or
+exp(cbind(odds_ratio = fixef(g2), confint(g2, parm = "beta_", method = "Wald")))
+```
+
+`parm = "beta_"` asks for the coefficients only. `method = "Wald"` computes each interval as the estimate plus or minus 1.96 standard errors, on the log odds scale. It is fast. The default method is much slower for a model this size.
+
+```{r}
+#| label: g2-values
+#| include: false
+or_g2 <- exp(fixef(g2))
+ci_g2 <- exp(confint(g2, parm = "beta_", method = "Wald"))
+sd_g <- function(m) as.data.frame(VarCorr(m))$sdcor[1]
+var_drop <- 1 - sd_g(g2)^2 / sd_g(g1)^2
+stopifnot(
+  is.null(conv_msg(g1)), is.null(conv_msg(g2)),
+  sd_g(g1) > sd_g(g0), sd_g(g2) < sd_g(g1),
+  ci_g2["area_violent_10", 2] < 1
+)
+```
+
+**Sentences to model yours on:**
+
+- "Comparing incidents of the same offense type in the same area, the odds of an arrest are `r f2(or_g2[["domesticTRUE"]])` times as high for a domestic incident as for one that is not domestic (95% CI: `r f2(ci_g2["domesticTRUE", 1])` to `r f2(ci_g2["domesticTRUE", 2])`)."
+- "Holding offense type and domestic status constant, the odds of an arrest are about `r round(100 * (1 - or_g2[["area_violent_10"]]))` percent lower in an area with 10 more violent crimes per 1,000 residents (95% CI for the odds ratio: `r f2(ci_g2["area_violent_10", 1])` to `r f2(ci_g2["area_violent_10", 2])`)."
+
+The first sentence compares incidents within an area. The second compares areas with each other. An area's violent crime rate does not vary within the area, so there is no within-area comparison for it.
+
+**The area intercepts.** The standard deviation of the area intercepts is `r f2(sd_g(g1), 3)` in `g1` and `r f2(sd_g(g2), 3)` in `g2`. Those two models differ only by the area's violent crime rate, so they can be compared. The variance of the area intercepts, which is the standard deviation squared, is `r pct(var_drop, 0)` percent smaller in `g2`. Part of the difference between areas goes with the area's violent crime rate. Most of it does not.
+
+Do not compare `g0` with `g1` in the same way. The standard deviation went up, from `r f2(sd_g(g0), 3)` to `r f2(sd_g(g1), 3)`, when `domestic` and `offense` were added. In a logistic model, adding a predictor of the individual incidents changes the scale of the log odds. The coefficients and the area standard deviation both tend to get larger, whether or not the areas have anything to do with the new predictor. That is the reason an odds ratio cannot be compared across models with different predictors (task 6 of the logistic lab).
+
+**Three standard errors for the same coefficient.** Put the standard errors from step 2 next to the ones from `g2`:
+
+```{r}
+#| label: se-compare
+tibble(
+  term = c("domesticTRUE", "area_violent_10"),
+  glm_usual = coeftest(m3)[term, "Std. Error"],
+  glm_clustered = coeftest(m3, vcov = vcovCL(m3, cluster = ~community_area))[term, "Std. Error"],
+  random_intercept = summary(g2)$coefficients[term, "Std. Error"]
+)
+```
+
+```{r}
+#| label: se-compare-values
+#| include: false
+se_g2 <- summary(g2)$coefficients[, "Std. Error"]
+stopifnot(
+  se_g2[["area_violent_10"]] > se_cl[["area_violent_10"]],
+  se_cl[["area_violent_10"]] > se_usual[["area_violent_10"]],
+  se_g2[["domesticTRUE"]] < se_cl[["domesticTRUE"]]
+)
+```
+
+**Reading it:** for the area's violent crime rate, the usual standard error from `glm()` is the smallest of the three, `r f2(se_usual[["area_violent_10"]], 4)`. The clustered one is `r f2(se_cl[["area_violent_10"]], 4)` and the one from the random intercept model is `r f2(se_g2[["area_violent_10"]], 4)`. The two methods that take the areas into account agree that the usual standard error is too small. For `domestic` the random intercept model's standard error, `r f2(se_g2[["domesticTRUE"]], 3)`, is close to the usual one, `r f2(se_usual[["domesticTRUE"]], 3)`, and below the clustered one, `r f2(se_cl[["domesticTRUE"]], 3)`. Step 6 comes back to that.
+
+**Predictors on very different scales.** `area_violent_10` is the area's rate divided by 10. Fit the same model with the rate as it is in the file:
+
+```{r}
+#| label: g2-raw
+#| warning: true
+g2_raw <- glmer(arrest ~ domestic + offense + violent_rate + (1 | community_area),
+  family = binomial, data = violent
+)
+fixef(g2_raw)[["violent_rate"]] * 10
+fixef(g2)[["area_violent_10"]]
+```
+
+```{r}
+#| label: g2-raw-values
+#| include: false
+# Did the fit above print a warning? Fit it again and catch the first one.
+raw_warned <- tryCatch(
+  {
+    glmer(arrest ~ domestic + offense + violent_rate + (1 | community_area), family = binomial, data = violent)
+    FALSE
+  },
+  warning = function(w) TRUE
+)
+stopifnot(abs(fixef(g2_raw)[["violent_rate"]] * 10 - fixef(g2)[["area_violent_10"]]) < 0.001)
+```
+
+`violent_rate` runs from about `r round(min(areas$violent_rate))` to `r round(max(areas$violent_rate))`, and the other predictors are 0 or 1. `glmer()` finds its estimates by a search, and the search works less well when predictors are on very different scales. `r if (raw_warned) "With the version of lme4 that built this page, the fit above printed a warning that mentions rescaling." else "With the version of lme4 that built this page, the fit above printed no warning. Other versions print one that mentions rescaling."` Whether a warning appears, and its wording, depend on the version of `lme4`. The two coefficients printed under the fit differ by less than 0.001, so the estimate was not damaged this time. Do not count on that. When `glmer()` or `lmer()` warns about scale or convergence, rescale the predictors so they are within a factor of ten or so of each other, refit, and report the rescaled model. Do not hide the warning and do not report a model that still has one. `g1` and `g2` fit without a warning.
+
+### 6. One look at a random slope
+
+`g2` lets areas differ in their level of arrest. It assumes the `domestic` coefficient is the same in every area. A random slope lets it differ:
+
+```{r}
+#| label: g3
+#| warning: true
+g3_default <- glmer(
+  arrest ~ domestic + offense + area_violent_10 + (1 + domestic | community_area),
+  family = binomial, data = violent
+)
+
+g3 <- glmer(
+  arrest ~ domestic + offense + area_violent_10 + (1 + domestic | community_area),
+  family = binomial, data = violent,
+  control = glmerControl(optimizer = "bobyqa")
+)
+VarCorr(g3)
+anova(g2, g3)
+```
+
+```{r}
+#| label: g3-values
+#| include: false
+g3_msg <- conv_msg(g3_default)
+vc3 <- as.data.frame(VarCorr(g3))
+sd_slope <- vc3$sdcor[which(vc3$var1 == "domesticTRUE" & is.na(vc3$var2))]
+lrt <- anova(g2, g3)
+p_lrt <- lrt[["Pr(>Chisq)"]][2]
+slopes <- coef(g3)$community_area[["domesticTRUE"]]
+se_g3 <- summary(g3)$coefficients["domesticTRUE", "Std. Error"]
+stopifnot(
+  is.null(conv_msg(g3)),
+  max(abs(fixef(g3_default) - fixef(g3))) < 0.01,
+  p_lrt > 0.05,
+  se_g3 > se_g2[["domesticTRUE"]], se_g3 < se_cl[["domesticTRUE"]]
+)
+```
+
+`(1 + domestic | community_area)` asks for an intercept and a `domestic` coefficient that both vary by area. The model now estimates two standard deviations and the correlation between the two.
+
+The model is fit twice. `r if (length(g3_msg) > 0) "With the default settings, the version of lme4 that built this page printed the convergence warning shown above." else "With the default settings, the version of lme4 that built this page printed no warning. Other versions print a convergence warning for this model."` The second fit uses a different search method, `optimizer = "bobyqa"`, and finishes without a warning. No coefficient differs between the two fits by as much as 0.01. When a model with a random slope warns, trying another optimizer and comparing the estimates is a reasonable check. If the estimates differ, do not report either.
+
+**Reading it:** the estimated standard deviation of the `domestic` coefficient across areas is `r f2(sd_slope)`, around an average coefficient of `r f2(fixef(g3)[["domesticTRUE"]])`. The area-by-area coefficients from `coef(g3)` run from `r f2(min(slopes))` to `r f2(max(slopes))`. `anova()` compares the two models with a likelihood ratio test, and gives p = `r f2(p_lrt)`. These data do not give clear evidence that the `domestic` coefficient differs across areas. A test of a variance tends to give a p-value that is too large, because a variance cannot go below zero, so do not read `r f2(p_lrt)` as support for no difference. Two standard deviations and a correlation are a lot to estimate from 77 areas.
+
+One more thing changed. The standard error of the `domestic` coefficient is `r f2(se_g3, 3)` in `g3`, against `r f2(se_g2[["domesticTRUE"]], 3)` in `g2` and `r f2(se_cl[["domesticTRUE"]], 3)` for the clustered standard error in step 2. Clustered standard errors do not assume that a coefficient is the same in every area. A random intercept model does, unless you add the random slope.
+
+### 7. A panel of states
+
+The second file has a different kind of group: the same units measured again and again.
+
+```{r}
+#| label: deaths-look
+glimpse(deaths)
+
+deaths |>
+  summarize(states = n_distinct(state), years = n_distinct(year), rows = n())
+
+count(deaths, state) |> count(n, name = "states")
+```
+
+One row is one state in one year: 48 states, each with a row for every year from 1982 to 1988, 336 state-years in all. Data like these are called a panel. The groups are the states, and each group has seven observations.
+
+The data come from Christopher Ruhm and are the example in Stock and Watson's textbook *Introduction to Econometrics*. The course file is a copy of `Fatality_df` in the `crimedatasets` package. That package's license notes say the data frame is `Fatality` from the `Ecdat` package under a new name. The related study is Ruhm, Christopher J. 1996. "Alcohol Policies and Highway Vehicle Fatalities." *Journal of Health Economics* 15(4): 435-454. <https://doi.org/10.1016/S0167-6296(96)00490-0>.
+
+These are not crime data. They are here because the sign of the beer tax coefficient reverses once each state is compared with itself, which makes the difference between the two kinds of comparison easy to see. State and year fixed effects come back in the session on [policy evaluation](../sessions/policy-evaluation.qmd).
+
+| Variable | Description |
+|:---------|:------------|
+| `state` | State code. See the note below. |
+| `year` | 1982 to 1988 |
+| `mrall` | Traffic deaths per 10,000 residents |
+| `beertax` | Tax on a case of beer, in dollars |
+| `mlda` | Minimum legal drinking age |
+| `jaild` | Is there a mandatory jail sentence for drunk driving? `yes` or `no` |
+| `comserd` | Is there mandatory community service for drunk driving? `yes` or `no` |
+| `vmiles` | Average miles per driver. The documentation gives no unit. |
+| `unrate` | Unemployment rate |
+| `perinc` | Per capita personal income |
+
+Three things about the documentation:
+
+- **The death rate.** The help page of the `crimedatasets` package says `mrall` is deaths per 100,000 population. The documentation of the source data says deaths per 10,000, and the size of the numbers fits per 10,000: the mean is `r f2(mean(deaths$mrall))`. This lab reads it as deaths per 10,000 residents.
+- **The beer tax.** The same help page says dollars per gallon. The documentation of the source data says the tax on a case of beer, and this lab uses that.
+- **The state codes.** No documentation says what the integers in `state` are. They match the FIPS codes of the 48 contiguous states. That is my reading of the pattern, not something the documentation states. The file has no state names, and the lab does not need them.
+
+What the file cannot show: it has rates for whole states, so it says nothing about which drivers were drinking or who died. It has no count of deaths and no population. It covers seven years in the 1980s.
+
+### 8. The pooled regression
+
+Start by ignoring the states. `feols()` from the `fixest` package fits a linear regression, as `lm()` does:
+
+```{r}
+#| label: fe-pooled
+fe_pooled <- feols(mrall ~ beertax, data = deaths, cluster = ~state)
+fe_pooled
+```
+
+```{r}
+#| label: pooled-scatter
+#| fig-height: 3.6
+ggplot(deaths, aes(x = beertax, y = mrall)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(x = "Tax on a case of beer (dollars)", y = "Traffic deaths per 10,000 residents")
+```
+
+```{r}
+#| label: fe-pooled-values
+#| include: false
+b_pooled <- coef(fe_pooled)[["beertax"]]
+ci_pooled <- confint(fe_pooled)["beertax", ]
+stopifnot(
+  isTRUE(all.equal(b_pooled, coef(lm(mrall ~ beertax, data = deaths))[["beertax"]])),
+  ci_pooled[[1]] > 0
+)
+```
+
+`cluster = ~state` asks for standard errors clustered by state, and the line `Standard-errors: Clustered (state)` in the output confirms it. Step 11 explains why. A regression that treats all 336 state-years as one sample is called a pooled regression.
+
+**Reading it:** the coefficient is `r f2(b_pooled)`. State-years with a beer tax one dollar higher have, on average, `r f2(b_pooled)` more traffic deaths per 10,000 residents (95% CI: `r f2(ci_pooled[[1]])` to `r f2(ci_pooled[[2]])`). The line in the plot slopes up.
+
+This is a comparison between state-years, and step 9 shows that almost all of it is a comparison between different states. States with a high beer tax differ from states with a low one in many ways the model does not include. The coefficient describes all of those differences together.
+
+### 9. Between states and within states
+
+How much of the variation in the death rate is between states? Fit a random intercept model with no predictors. The outcome is numeric, so the function is `lmer()` and there is no `family`:
+
+```{r}
+#| label: l0
+l0 <- lmer(mrall ~ 1 + (1 | state), data = deaths)
+as.data.frame(VarCorr(l0))
+```
+
+```{r}
+#| label: l0-values
+#| include: false
+vc0 <- as.data.frame(VarCorr(l0))
+var_state <- vc0$vcov[vc0$grp == "state"]
+var_resid <- vc0$vcov[vc0$grp == "Residual"]
+icc <- var_state / (var_state + var_resid)
+stopifnot(is.null(conv_msg(l0)), icc > 0.85, icc < 0.92)
+```
+
+A linear model has two variances: the variance of the state intercepts, $\sigma_u^2$, and the variance of the residuals, $\sigma_e^2$, which is the variation from year to year within a state. The share of the total that is between groups is the **intraclass correlation**:
+
+$$\text{ICC} = \frac{\sigma_u^2}{\sigma_u^2 + \sigma_e^2} = \frac{`r f2(var_state, 3)`}{`r f2(var_state, 3)` + `r f2(var_resid, 3)`} = `r f2(icc)`$$
+
+**Reading it:** `r pct(icc, 0)` percent of the variance in the death rate is between states. A state's death rate differs much less from one year to another than states differ from each other. The same number is the correlation the model implies between two years of the same state.
+
+A note on the arrest model in step 3. Software also reports an intraclass correlation for a logistic model, computed as $\sigma_u^2 / (\sigma_u^2 + \pi^2 / 3)$. For `g0` that is `r f2(sd_area^2 / (sd_area^2 + pi^2 / 3), 3)`. It is not a share of the variance in the 0/1 arrests. It is a share of the variance of an unobserved numeric variable that the logistic model assumes lies behind each 0/1 outcome, whose residual variance is fixed at $\pi^2 / 3$. Report the standard deviation of the area intercepts and the probabilities it implies, as in step 3. They are easier to read correctly.
+
+Now do the same split for the predictor. For each state, compute the state's mean and each year's deviation from that mean:
+
+```{r}
+#| label: demean
+deaths <- deaths |>
+  group_by(state) |>
+  mutate(
+    rate_mean = mean(mrall), rate_dev = mrall - rate_mean,
+    tax_mean = mean(beertax), tax_dev = beertax - tax_mean
+  ) |>
+  ungroup()
+
+deaths |>
+  summarize(
+    sd_tax = sd(beertax), sd_tax_within = sd(tax_dev),
+    sd_rate = sd(mrall), sd_rate_within = sd(rate_dev)
+  )
+```
+
+`group_by(state)` makes `mean()` work one state at a time. `tax_mean` is the same in all seven rows of a state. `tax_dev` is how far that year's tax is from the state's own mean.
+
+Each variable now has two parts, and each part supports its own regression:
+
+```{r}
+#| label: between-within
+state_means <- distinct(deaths, state, rate_mean, tax_mean)
+
+between <- lm(rate_mean ~ tax_mean, data = state_means)
+within <- lm(rate_dev ~ tax_dev, data = deaths)
+
+coef(between)[["tax_mean"]]
+coef(within)[["tax_dev"]]
+```
+
+```{r}
+#| label: between-within-plot
+#| fig-height: 3.6
+bind_rows(
+  state_means |> transmute(comparison = "Between states: state means", tax = tax_mean, rate = rate_mean),
+  deaths |> transmute(comparison = "Within states: deviations from the state mean", tax = tax_dev, rate = rate_dev)
+) |>
+  ggplot(aes(x = tax, y = rate)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm", se = FALSE) +
+  facet_wrap(~comparison, scales = "free") +
+  labs(x = "Tax on a case of beer (dollars)", y = "Traffic deaths per 10,000 residents")
+```
+
+```{r}
+#| label: between-within-values
+#| include: false
+b_between <- coef(between)[["tax_mean"]]
+b_within <- coef(within)[["tax_dev"]]
+sd_tax <- sd(deaths$beertax)
+sd_tax_w <- sd(deaths$tax_dev)
+tax_range <- deaths |> summarize(range = max(beertax) - min(beertax), .by = state)
+far <- abs(deaths$tax_dev) >= 0.1
+near_zero <- mean(!far)
+far_share <- sum(deaths$tax_dev[far]^2) / sum(deaths$tax_dev^2)
+stopifnot(b_between > 0, b_within < 0, sd_tax_w < sd_tax / 5, near_zero > 0.9, far_share > 0.5)
+```
+
+**Reading it:** the two comparisons have opposite signs. Between states, a state whose average beer tax is one dollar higher has an average death rate that is `r f2(b_between)` higher. Within states, a year in which a state's beer tax is one dollar above that state's own average has a death rate `r f2(abs(b_within))` below that state's own average. The pooled coefficient in step 8, `r f2(b_pooled)`, is close to the between-state one because that is where the variation is: the standard deviation of the beer tax is `r f2(sd_tax)` across all state-years and `r f2(sd_tax_w, 3)` within states.
+
+Look at the horizontal axis of the right panel. Within a state, the tax never moves far. `r pct(near_zero, 0)` percent of the state-years are within 10 cents of their state's average. The other `r sum(far)` state-years, in `r n_distinct(deaths$state[far])` states, supply `r pct(far_share, 0)` percent of the within-state variation in the tax, which is what the slope is estimated from. The largest difference between a state's highest and lowest tax over the seven years is `r f2(max(tax_range$range))` dollars, and for half the states it is `r f2(median(tax_range$range))` or less. A coefficient "per dollar" describes a difference much larger than any state had.
+
+### 10. State fixed effects
+
+The within-state regression is what a fixed effects model fits. In `feols()`, the fixed effects go after a `|`:
+
+```{r}
+#| label: fe-state
+fe_state <- feols(mrall ~ beertax | state, data = deaths, cluster = ~state)
+fe_state
+```
+
+```{r}
+#| label: fe-state-values
+#| include: false
+b_state <- coef(fe_state)[["beertax"]]
+ci_state <- confint(fe_state)["beertax", ]
+lsdv <- lm(mrall ~ beertax + factor(state), data = deaths)
+stopifnot(
+  isTRUE(all.equal(b_state, b_within)),
+  isTRUE(all.equal(b_state, coef(lsdv)[["beertax"]])),
+  ci_state[[2]] < 0
+)
+```
+
+**Reading it:** the coefficient is `r f2(b_state)`, the within-state coefficient from step 9. The output line `Fixed-effects: state: 48` says the model has an intercept for each of the 48 states. In equation form, for state $j$ in year $t$:
+
+$$y_{jt} = \alpha_j + \beta x_{jt} + e_{jt}$$
+
+Each state has its own intercept $\alpha_j$. That is the same model as `lm(mrall ~ beertax + factor(state))`, which estimates 47 coefficients for the states and gives the same `r f2(b_state)` for the beer tax. `feols()` gets there by subtracting the state means, does not print the 48 intercepts, and is much faster when there are thousands of groups.
+
+Compare the model with the random intercept model of step 3. Both give each group its own intercept. The random intercept model treats the intercepts as draws from a normal distribution and estimates their standard deviation. The fixed effects model estimates each one separately and assumes nothing about them.
+
+**What state fixed effects remove.** Each state is compared only with itself in other years. Anything about a state that did not change from 1982 to 1988 is the same on both sides of that comparison, so it cannot account for the coefficient. That holds whether or not the thing was measured, and whether or not you can name it.
+
+**What they do not remove.** Anything that changed within states over these years. If a state's beer tax and something else about the state moved together over time, the coefficient reflects both. A fixed effects coefficient is a comparison within states. It is not the result of a tax.
+
+**What they cannot estimate.** A predictor that does not change within a state has no within-state variation to use. `tax_mean` from step 9 is one:
+
+```{r}
+#| label: fe-constant
+#| message: true
+feols(mrall ~ beertax + tax_mean | state, data = deaths, cluster = ~state)
+```
+
+`feols()` drops `tax_mean` and says so. The state intercepts already account for everything that is constant within a state, so nothing is left for a constant predictor to explain. A predictor that changes in only a few states is estimated from those states alone. The homework has one.
+
+### 11. Year fixed effects and clustered standard errors
+
+State fixed effects compare each state with itself over time. Some things change over time in every state at once. Year fixed effects remove those. Add `year` after the `|`:
+
+```{r}
+#| label: fe-both
+fe_both <- feols(mrall ~ beertax | state + year, data = deaths, cluster = ~state)
+fe_both
+```
+
+```{r}
+#| label: fe-both-values
+#| include: false
+b_both <- coef(fe_both)[["beertax"]]
+ci_both <- confint(fe_both)["beertax", ]
+# Are a state's residuals related from one year to the next?
+resid_lag <- deaths |>
+  mutate(resid = resid(fe_both)) |>
+  arrange(state, year) |>
+  group_by(state) |>
+  mutate(resid_before = lag(resid)) |>
+  ungroup()
+r_lag <- cor(resid_lag$resid, resid_lag$resid_before, use = "complete.obs")
+stopifnot(ci_both[[1]] < 0, ci_both[[2]] > 0, abs(b_both - b_state) < 0.1, r_lag > 0.15)
+```
+
+$$y_{jt} = \alpha_j + \gamma_t + \beta x_{jt} + e_{jt}$$
+
+$\gamma_t$ is an intercept for each year. It accounts for anything that raised or lowered the death rate in all states alike in year $t$. A model with fixed effects for units and for time is called a two-way fixed effects model. The session on policy evaluation uses this model for difference-in-differences.
+
+**Reading it:** the coefficient is `r f2(b_both)`, close to the `r f2(b_state)` from state fixed effects alone. Comparing each state with itself, and removing what was common to all states in each year, a year with a beer tax one dollar higher has `r f2(abs(b_both))` fewer traffic deaths per 10,000 residents, with a 95% confidence interval from `r f2(ci_both[[1]])` to `r f2(ci_both[[2]])`. The interval includes zero. With state fixed effects alone the interval was `r f2(ci_state[[1]])` to `r f2(ci_state[[2]])`.
+
+**Which standard errors.** Fixed effects do not make the seven years of a state independent. In this model, the correlation between a state's residual in one year and its residual the year before is `r f2(r_lag)`. A state that is above what the model expects in one year tends to be above it the next year too. Clustering by state allows for that. Compare the two kinds:
+
+```{r}
+#| label: fe-se
+fe_default <- feols(mrall ~ beertax | state + year, data = deaths)
+
+se(fe_both, vcov = "iid")
+se(fe_both, cluster = ~state)
+se(fe_default)
+```
+
+```{r}
+#| label: fe-se-values
+#| include: false
+se_iid <- se(fe_both, vcov = "iid")[["beertax"]]
+se_cluster <- se(fe_both, cluster = ~state)[["beertax"]]
+se_default <- se(fe_default)[["beertax"]]
+default_is <- if (isTRUE(all.equal(se_default, se_iid))) {
+  "the ones that assume independent state-years"
+} else if (isTRUE(all.equal(se_default, se_cluster))) {
+  "the ones clustered by state"
+} else {
+  stop("The default standard error of feols() is neither of the two computed here.")
+}
+stopifnot(se_cluster > 1.5 * se_iid, abs(b_both) / se_iid > 2.5)
+```
+
+**Reading it:** the standard error that assumes independent state-years (`"iid"`) is `r f2(se_iid, 3)`. The one clustered by state is `r f2(se_cluster, 3)`, `r round(100 * (se_cluster / se_iid - 1))` percent larger. With the first one the coefficient would look clearly different from zero. With the second it does not.
+
+The third line is what `feols()` reports when you do not say. With the version of `fixest` that built this page (`r packageVersion("fixest")`), the default standard errors are `r default_is`. The package's news file says the default changed in version 0.13.0. Before that, a model with fixed effects got clustered standard errors by default. So the same line of code can print different standard errors on two computers. Always set `cluster` or `vcov` yourself, and say in the table note which standard errors you report.
+
+Clustered standard errors rely on the number of clusters being large. 48 states is enough to use them and not enough to treat them as exact.
+
+### 12. Random intercepts or fixed effects
+
+Fit the random intercept model to the same panel:
+
+```{r}
+#| label: l1
+l1 <- lmer(mrall ~ beertax + (1 | state), data = deaths)
+fixef(l1)
+```
+
+```{r}
+#| label: l1-values
+#| include: false
+b_ri <- fixef(l1)[["beertax"]]
+se_ri <- sqrt(diag(as.matrix(vcov(l1))))[["beertax"]]
+state_fe <- fixef(fe_state)$state
+fe_tab <- tibble(state = as.numeric(names(state_fe)), intercept = as.numeric(state_fe)) |>
+  left_join(state_means, by = "state")
+r_fe <- cor(fe_tab$intercept, fe_tab$tax_mean)
+stopifnot(
+  is.null(conv_msg(l1)),
+  b_ri < b_between, b_ri > b_within,
+  abs(b_ri) < 2 * se_ri,
+  r_fe > 0.5
+)
+```
+
+There are now four coefficients for the beer tax:
+
+| Model | Coefficient | Comparison |
+|:------|:-----------:|:-----------|
+| Pooled regression (step 8) | `r f2(b_pooled)` | All state-years with each other |
+| State means (step 9) | `r f2(b_between)` | Between states |
+| Random intercept | `r f2(b_ri)` | Between and within, mixed |
+| State fixed effects (step 10) | `r f2(b_state)` | Within states |
+
+The random intercept estimate is between the between-state and the within-state coefficients, because the model uses both kinds of comparison. It gives a single answer to two different questions that here have different answers.
+
+That is a consequence of an assumption. **A random intercept model assumes that the group intercepts are unrelated to the predictors.** A fixed effects model does not assume that. Check the assumption with the state intercepts that the fixed effects model estimated:
+
+```{r}
+#| label: fe-intercepts
+state_fe <- fixef(fe_state)$state
+cor(state_fe, state_means$tax_mean[match(names(state_fe), state_means$state)])
+```
+
+`fixef()` on a `feols()` model returns the estimated intercepts, one per state. `match()` lines them up with the state means.
+
+**Reading it:** the correlation between a state's intercept and its average beer tax is `r f2(r_fe)`. States with higher death rates overall are states with higher beer taxes. The random intercept model assumes that correlation is zero, and when it is not, the model's coefficient includes part of the difference between states.
+
+The two kinds of model answer different questions and assume different things:
+
+| | Random intercept | Fixed effects |
+|:--|:--|:--|
+| Comparison | Between groups and within groups | Within groups only |
+| Assumes about the group intercepts | Normal, and unrelated to the predictors | Nothing |
+| A predictor measured on the group | Can be estimated | Cannot be estimated |
+| Tells you how much groups differ | Yes, with estimates for each group | Not directly |
+| Groups with little data | Estimates are pooled toward the typical group | Each group is estimated from its own data only |
+
+For the beer tax question, the comparison of interest is within states, and the state intercepts are related to the predictor. Use fixed effects. For the Chicago question, the reverse holds. Put area fixed effects into the arrest model and see what happens to the area's violent crime rate. `feglm()` is `feols()` for the families that `glm()` takes:
+
+```{r}
+#| label: area-fe
+#| message: true
+area_fe <- feglm(arrest ~ domestic + offense + area_violent_10 | community_area,
+  family = binomial, data = violent, cluster = ~community_area
+)
+coef(area_fe)[["domesticTRUE"]]
+fixef(g2)[["domesticTRUE"]]
+```
+
+```{r}
+#| label: area-fe-values
+#| include: false
+stopifnot(
+  !"area_violent_10" %in% names(coef(area_fe)),
+  nobs(area_fe) == nrow(violent) - sum(zero$incidents),
+  abs(coef(area_fe)[["domesticTRUE"]] - fixef(g2)[["domesticTRUE"]]) < 0.1
+)
+```
+
+**Reading it:** two messages. The area's violent crime rate was removed, because it does not vary within an area. A question about a characteristic of the areas cannot be answered with area fixed effects. And `r nrow(violent) - nobs(area_fe)` incidents in two areas were removed. Those are `r zero$community[1]` and `r zero$community[2]`, the two areas with no arrests. An area where the outcome never varies has no within-area comparison to offer. The random intercept model kept both areas and gave each an estimate. For `domestic`, which varies within areas, the two models give similar coefficients: `r f2(coef(area_fe)[["domesticTRUE"]])` with area fixed effects and `r f2(fixef(g2)[["domesticTRUE"]])` with random intercepts.
+
+### 13. Present the results
+
+`modelsummary()` prints both kinds of model. For fixed effects models, a reader needs to see which fixed effects each column has and which standard errors are in the parentheses.
+
+```{r}
+#| label: present-fe
+modelsummary(
+  list("Pooled" = fe_pooled, "State fixed effects" = fe_state, "State and year fixed effects" = fe_both),
+  coef_rename = c("beertax" = "Tax on a case of beer (dollars)"),
+  coef_omit = "Intercept",
+  gof_map = list(
+    list(raw = "nobs", clean = "State-years", fmt = 0),
+    list(raw = "FE: state", clean = "State fixed effects", fmt = 0),
+    list(raw = "FE: year", clean = "Year fixed effects", fmt = 0)
+  ),
+  fmt = 2,
+  notes = "Outcome: traffic deaths per 10,000 residents. 48 states, 1982 to 1988. Standard errors in parentheses are clustered by state."
+)
+```
+
+`gof_map` takes a list here so that each row can be renamed. `"FE: state"` and `"FE: year"` are the names `modelsummary()` uses for the fixed effects rows. An X means the column has that set of fixed effects. The standard errors are the clustered ones because each model was fit with `cluster = ~state`.
+
+**How to read a table like this one.** Read the bottom rows first. They tell you what comparison each column makes. No fixed effects: all state-years are compared with each other. State fixed effects: each state is compared with itself. State and year fixed effects: each state is compared with itself, after removing what was common to all states in each year. Then read the coefficient as that comparison.
+
+For the multilevel model, the table needs the odds ratios and the standard deviation of the area intercepts:
+
+```{r}
+#| label: present-ml
+modelsummary(
+  list("Logistic regression" = m3, "Random intercept" = g2),
+  exponentiate = TRUE,
+  statistic = "conf.int",
+  vcov = list(~community_area, NULL),
+  coef_rename = c(
+    "domesticTRUE" = "Domestic incident",
+    "offenseAssault" = "Assault",
+    "offenseRobbery" = "Robbery",
+    "offenseCriminal Sexual Assault" = "Criminal sexual assault",
+    "offenseHomicide" = "Homicide",
+    "area_violent_10" = "Area violent crime rate (10s per 1,000 residents)",
+    "SD (Intercept community_area)" = "SD of the area intercepts (log odds)"
+  ),
+  coef_omit = "^\\(Intercept\\)$",
+  gof_map = list(list(raw = "nobs", clean = "Incidents", fmt = 0)),
+  fmt = 2,
+  notes = "Outcome: an arrest was made. Entries are odds ratios with 95% confidence intervals in brackets, except the last coefficient row, which is a standard deviation in log odds. Offense types are compared with battery. Column 1: standard errors clustered by community area. Column 2: the model's own standard errors, with a random intercept for each of 77 community areas."
+)
+```
+
+What is new:
+
+- `vcov = list(~community_area, NULL)` gives the first model clustered standard errors and leaves the second model's own
+- `coef_omit = "^\\(Intercept\\)$"` drops the row named exactly `(Intercept)`. The shorter `"Intercept"` would also drop the row for the standard deviation of the area intercepts, because its name contains the same word.
+- the standard deviation row is not exponentiated. It is in log odds, and the note has to say so.
+
+A figure shows how the coefficient depends on the comparison:
+
+```{r}
+#| label: present-plot
+#| fig-height: 3.2
+list("Pooled" = fe_pooled, "State fixed effects" = fe_state, "State and year fixed effects" = fe_both) |>
+  map_dfr(\(m) tidy(m, conf.int = TRUE), .id = "model") |>
+  filter(term == "beertax") |>
+  mutate(model = fct_rev(fct_inorder(model))) |>
+  ggplot(aes(x = estimate, y = model)) +
+  geom_vline(xintercept = 0, linetype = 2) +
+  geom_pointrange(aes(xmin = conf.low, xmax = conf.high)) +
+  labs(
+    x = "Coefficient on the tax on a case of beer", y = NULL,
+    caption = "Outcome: traffic deaths per 10,000 residents. Bars are 95% confidence intervals,\nfrom standard errors clustered by state."
+  )
+```
+
+`tidy()` works on `feols()` models. `map_dfr()` runs it on each model and stacks the three results.
+
+**A sentence to model yours on:** "In a model with state and year fixed effects, a beer tax one dollar higher was associated with `r f2(abs(b_both))` fewer traffic deaths per 10,000 residents (95% CI: `r f2(ci_both[[1]])` to `r f2(ci_both[[2]])`, standard errors clustered by state). The interval includes zero. The estimate compares each state with itself over seven years, in which no state's beer tax changed by more than `r f2(max(tax_range$range))` dollars."
+
+```{r}
+#| label: end-checks
+#| include: false
+# Nothing in the Walkthrough changed the area estimates of g0 after step 4.
+stopifnot(
+  isTRUE(all.equal(ranef(g0)$community_area[["(Intercept)"]], modes_before, tolerance = 1e-6)),
+  isTRUE(all.equal(
+    plogis(coef(g0)$community_area[as.character(pooled$community_area), "(Intercept)"]),
+    pooled$estimate
+  ))
+)
+```
+
+## Your Turn
+
+Work in your own script. Write every answer as a comment. Tasks 1 and 2 use the property incidents from the logistic lab. Tasks 3 and 4 use the state panel. Start with:
+
+```{r}
+#| label: yt-setup
+#| eval: false
+property <- crimes |>
+  filter(crime_category == "Property") |>
+  mutate(
+    offense = fct_infreq(str_to_title(primary_type)),
+    store = str_detect(location_description, "STORE")
+  )
+```
+
+**1. A random intercept model for property incidents.** Build `by_area_p`, the number of incidents, the number of arrests, and the raw proportion with an arrest in each community area, as in step 1. Fit `p0`, a random intercept model for `arrest` with no predictors, and run `summary(p0)`. In comments: what is the standard deviation of the area intercepts? Convert the intercept, and one standard deviation below and above it, to probabilities. Do areas differ more in arrests for property incidents or for violent incidents? Then compute the overall proportion of property incidents with an arrest and compare it with `plogis()` of the intercept. Say what each of the two numbers describes.
+
+```{r}
+#| label: yt-1
+#| eval: false
+# p0 <- glmer(arrest ~ 1 + (1 | community_area), family = binomial, data = property)
+```
+
+**2. Partial pooling, and a predictor.** Build the table of raw proportions and model estimates for the areas, as in step 4, and plot it. In comments: how many areas have a raw proportion of exactly 0, and what is the range of the model's estimates for those areas? For the area with the fewest incidents and the area with the most, give the raw proportion, the estimate, and the share of the distance moved. Then fit `p2`, which adds `store` and `offense` to `p0`. What is the standard deviation of the area intercepts in `p2`? In step 5 the standard deviation rose when predictors of the incidents were added. Here it moves the other way. Compute the share of incidents that are in a store for each area, with `summarize(share_store = mean(store), .by = community_area)`, look at its range, and look at the `store` coefficient. Use the two to say why.
+
+```{r}
+#| label: yt-2
+#| eval: false
+# your code here
+```
+
+**3. Fixed effects with a different predictor.** Use `deaths`. The predictor is the unemployment rate, `unrate`. Fit three models for `mrall` with `feols()`: no fixed effects, state fixed effects, and state and year fixed effects. Cluster the standard errors by state in all three. In comments: write one sentence for each coefficient that says which comparison it makes. The coefficient changes a great deal when the year fixed effects are added, which the beer tax coefficient did not. Compute the mean of `unrate` and of `mrall` in each year with `summarize(..., .by = year)` and use the result to say why.
+
+```{r}
+#| label: yt-3
+#| eval: false
+# u_pooled <- feols(mrall ~ unrate, data = deaths, cluster = ~state)
+```
+
+**4. Present.** Make a `modelsummary()` table of your three models from task 3, with a readable label for the predictor, rows that show which fixed effects each column has, the number of state-years, and a note that names the outcome and the standard errors. Then write two versions of the result in the third column: one sentence or two for a journal article, and one or two for the director of a state highway safety office who has never taken a statistics course. Neither version may say that unemployment causes or prevents anything. Last, in one more comment: name one thing in the file that changed within states over these years and that the third model does not hold constant. Add it to the model and report what happens to the `unrate` coefficient.
+
+```{r}
+#| label: yt-4
+#| eval: false
+# your code here
+```
+
+## If you have done this before
+
+These two tasks are for students who finished the first four quickly. They are not required.
+
+**5. One model with both comparisons.** Step 9 split the beer tax into `tax_mean` and `tax_dev`. Put both parts into one random intercept model: `lmer(mrall ~ tax_dev + tax_mean + (1 | state), data = deaths)`. Compare its two coefficients with the within-state and between-state coefficients from step 9, and with the single coefficient of `l1` in step 12. If the random intercept model's assumption held, what would be true of the two coefficients? Then do the same for `unrate`. This is sometimes called a within-between model.
+
+**6. When the assumption fails, and when it holds.** Simulate 50 groups of 10 observations. Give each group an intercept `u` drawn from a standard normal distribution. Make a predictor `x` that is related to the group intercept, `x = 0.8 * u + rnorm(500)` with `u` repeated for each member of the group, and an outcome `y = 1 + 0.5 * x + u + rnorm(500)`. Fit `lm(y ~ x)`, `lmer(y ~ x + (1 | group))`, and `feols(y ~ x | group)` to one dataset. Then repeat the whole thing 200 times and average each model's coefficient. Which of the three recovers the 0.5? Then make `x` unrelated to `u` and still different from group to group: draw a second set of 50 group values, `v`, and use `x = 0.8 * v + rnorm(500)`, with `v` repeated for each member of the group. Repeat the 200 repetitions. Report what changed. Then compare the standard deviation of the `lmer()` and `feols()` coefficients across the 200 repetitions in the second version, and say how large the difference is.
+
+When you are done, submit your script to Canvas. The lab is graded on completing tasks 1 to 4.

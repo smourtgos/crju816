@@ -1,0 +1,55 @@
+---
+title: "Predictive Models"
+subtitle: "{{< var s.prediction.label >}} · {{< var s.prediction.date >}}"
+---
+
+::: {.callout-tip appearance="simple"}
+**[Slides](../slides/prediction.qmd)** · **[Lab](../labs/prediction.qmd)** · **[Homework](../homework/prediction.qmd)**
+:::
+
+In the regression sessions you judged a model by its coefficients. In this session, as in [forecasting](forecasting.qmd), you judge a model by its errors on cases it has not seen. The two sessions answer the second of the course's three questions: what happens next. This session starts from a finished product, a validation table for a risk assessment score, and works backward: how well the score ranks people, what each score has meant, what errors it makes at a cutoff, and how those errors fall across groups. Then you build models of your own and find out whether they predict any better.
+
+The data are the COMPAS risk scores of defendants in Broward County, Florida, in 2013 and 2014, as assembled and published by ProPublica. The outcome is a recorded arrest within two years. It is not reoffending and it is not a conviction, and every page of this session keeps to that.
+
+The session builds on [logistic regression](logistic.qmd) for the model and on [forecasting](forecasting.qmd) for the method: benchmarks, data held back for testing, and cross-validation.
+
+## Learning objectives
+
+By the end of this session you can:
+
+- say how judging a model by prediction differs from judging it by its coefficients
+- validate an existing score: the outcome rate at each score, the ROC curve and the AUC, and a confusion matrix at a cutoff with accuracy, sensitivity, specificity, and the two predictive values
+- compare any of those with a benchmark that uses no information, and say why accuracy misleads when the outcome is rare
+- split data into training and test sets, say why the test set is used once, and recognize overfitting
+- estimate prediction error by cross-validation with `tidymodels`, and report the mean and the spread
+- fit a penalized logistic regression and a classification tree, and compare them with a plain logistic regression and with the existing score
+- check the calibration of predicted probabilities, and compute a Brier score
+- report calibration, error rates, and base rates by group, and show with arithmetic why they cannot all be equal when base rates differ
+- present a validation table for a research reader and for a practitioner, and say what it does not show
+
+## Before class
+
+- Read Kuhn and Silge, *Tidy Modeling with R*, Ch. 5 (Spending our Data), Ch. 9 (Judging Model Effectiveness), and Ch. 10 (Resampling for Evaluating Performance). The book is [free online](https://www.tmwr.org/). Its examples predict house prices, a numeric outcome, and ours is yes or no. Read it for the ideas: why data are held back, what the measures are, and how resampling works. The lab has all the code you need.
+- Optional: Ch. 12 (Model Tuning and the Dangers of Overfitting).
+- Install these packages:
+
+  ```r
+  install.packages(c("tidymodels", "glmnet", "rpart.plot", "ranger"))
+  ```
+
+  `ranger` is used only in an optional lab task.
+
+- Read the article posted on Canvas for this session and complete the [article worksheet](../worksheet.qmd).
+
+## In class
+
+- Discussion of the article
+- **Lecture:** explaining and predicting; validating a score with calibration, the AUC, and a confusion matrix; training and test data; overfitting and cross-validation; a penalty on the coefficients; a classification tree; comparing models; error rates by group; what a validation table does not show
+- **Lab:** the full sequence in R on the COMPAS score for recidivism of any kind, then the same validation for women and men on your own
+
+Missed class? The [lab page](../labs/prediction.qmd) has every step, with output.
+
+## Homework
+
+- **[Homework](../homework/prediction.qmd):** the same sequence on a different score and a rarer outcome, the COMPAS score for violent recidivism. Submit one `.R` script through Canvas. Due {{< var s.prediction.due >}}.
+- The R4DS exercises this week, from Ch. 25 (Functions), are optional and not graded. The lab and homework use several functions written for the purpose, and the chapter shows how to write your own.

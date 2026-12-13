@@ -1,0 +1,852 @@
+---
+title: "Lab: Time Series and Forecasting"
+subtitle: "CRJU 816 · {{< var s.forecasting.label >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(fable)
+library(feasts)
+library(ggtime)
+library(modelsummary)
+library(tsibble)
+monthly <- read_csv(here::here("data/chicago-monthly.csv"), show_col_types = FALSE)
+theme_set(theme_minimal(base_size = 13))
+options(modelsummary_format_numeric_html = "plain")
+set.seed(816)
+
+# Formatting for numbers written into the text
+num <- function(x, digits = 1) formatC(x, format = "f", digits = digits)
+big <- function(x) format(round(x), big.mark = ",")
+pct <- function(x, digits = 0) formatC(100 * x, format = "f", digits = digits)
+
+# Facts about the data that the text reports
+late <- read_csv(here::here("data/chicago-monthly-late-records.csv"), show_col_types = FALSE)
+late_pct <- function(category, days) late$percent[late$crime_category == category & late$days_after_month_end == days]
+pulled <- format(late$pulled[1], "%B %e, %Y") |> str_squish()
+latest_incident <- format(late$latest_incident_date[1], "%B %e, %Y") |> str_squish()
+late_days <- sort(unique(late$days_after_month_end))
+days_after_october <- as.integer(late$pulled[1] - as.Date("2026-10-31"))
+total_2025 <- sum(monthly$n[year(monthly$month) == 2025])
+areas_2025 <- sum(read_csv(here::here("data/chicago-areas.csv"), show_col_types = FALSE)$crimes_total)
+violent_types <- monthly |> filter(crime_category == "Violent") |> distinct(primary_type) |> pull() |> str_to_lower()
+
+# The cross-validation in step 8 takes a few minutes. Its result is kept in
+# _fits/ (gitignored). If the file is absent, or was computed from a different
+# version of the data, step 8 runs and writes it. The slides use the same file.
+cv_path <- here::here("_fits", "forecasting-cv-violent.rds")
+cv_series <- monthly |>
+  filter(crime_category == "Violent", year(month) >= 2010) |>
+  summarize(n = sum(n), .by = month) |>
+  arrange(month) |>
+  pull(n)
+cv_cached <- file.exists(cv_path) && identical(readRDS(cv_path)$series, cv_series)
+```
+
+**Goal:** make a 12-month forecast with intervals, and find out how accurate forecasts made that way have been on months the model did not see. The Walkthrough forecasts the monthly number of reported violent crimes in Chicago. In Your Turn you forecast property crimes.
+
+**How labs work:** run the Setup chunk as it is, follow the Walkthrough with me, then complete the **Your Turn** tasks in your own script. That script is what you submit to Canvas before you leave.
+
+## Setup
+
+Open RStudio, start a new R script, and run:
+
+```{r}
+#| label: lab-setup
+#| eval: false
+library(tidyverse)
+library(fable)
+library(feasts)
+library(ggtime)
+library(modelsummary)
+library(tsibble)
+
+monthly <- read_csv("https://smourtgos.github.io/crju816/data/chicago-monthly.csv")
+```
+
+Three packages are new this week. tsibble holds time series data, fable fits forecasting models, and feasts has tools for describing a series. If a `library()` call fails, run `install.packages(c("tsibble", "fable", "feasts", "ggtime"))` once. Loading fable also loads fabletools, which has `forecast()`, `accuracy()`, and the other functions that work on any model.
+
+ggtime normally installs along with feasts, and naming it in `install.packages()` makes sure you have it. It holds the plotting functions you use today, `autoplot()` and `gg_season()`. They used to live in feasts and fabletools. In the current versions they still run from there, with a warning that they have moved to ggtime. If code from the reading gives you that warning, load ggtime.
+
+**The data.** One row of `monthly` is one month and one offense type. `n` is the number of incidents of that type that the Chicago police recorded with a date of occurrence in that month. The portal notes that the date is sometimes a best estimate. `primary_type` is the offense category as the city's data portal spells it. `crime_category` is the grouping from the [Resources](../resources.qmd#data) page: Violent, Property, or Other. The file runs from January 2001 through September 2026. The counts were added up on the [portal](https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2) on `r pulled`.
+
+Four things to know before you start:
+
+- **These are reported incidents.** The counts are crimes reported to and recorded by the police, not all crime that occurred. The portal's description of the dataset says that classifications are preliminary and can change, and that the information "should not be used for comparison purposes over time." A forecast built on these counts is a forecast of what the police will record.
+- **The portal revises its records.** This file is a snapshot from `r pulled`, and it has `r big(total_2025)` incidents for 2025. The community area file you used in earlier sessions came from a July 2026 snapshot and has `r big(areas_2025)`.
+- **Records are added late.** On the day of the pull the latest incident on the portal was dated `r latest_incident`, so October 2026 was a whole calendar month. It is not in the file. Record numbers generally rise with the date of the incident, so a record whose number is far above the others from its day was probably added later. The portal does not document how the numbers are assigned, so this is an inference from the pattern. By that measure, in the months from July 2025 to January 2026, `r late_pct("Violent", late_days[1])` percent of violent incidents, `r late_pct("Property", late_days[1])` percent of property incidents, and `r late_pct("Other", late_days[1])` percent of other incidents were added `r late_days[1]` or more days after their month ended. The pull was made `r days_after_october` days after October ended, so October would be short by about those shares. September 2026 and the months just before it will also grow, by less: the shares added `r late_days[2]` or more days after the month ended were `r late_pct("Violent", late_days[2])`, `r late_pct("Property", late_days[2])`, and `r late_pct("Other", late_days[2])` percent.
+- **One category changed its spelling.** The portal writes `CRIM SEXUAL ASSAULT` on records through February 2020 and `CRIMINAL SEXUAL ASSAULT` after that. The file combines them under the second spelling.
+
+**The question:** how many violent crimes will be reported in each of the next 12 months, and how far off should you expect that forecast to be?
+
+## Walkthrough
+
+### 1. Build a monthly series
+
+Add up the violent offense types within each month, starting in January 2010, and turn the result into a tsibble.
+
+```{r}
+#| label: build-series
+violent <- monthly |>
+  filter(crime_category == "Violent", year(month) >= 2010) |>
+  summarize(n = sum(n), .by = month) |>
+  mutate(month = yearmonth(month)) |>
+  as_tsibble(index = month)
+
+violent
+```
+
+`yearmonth()` turns a date into a month. `as_tsibble(index = month)` says which column is time. A tsibble is a tibble that knows its time column, and `filter()`, `mutate()`, and the other dplyr verbs work on it.
+
+**Reading it:** `[1M]` in the first line says that the observations are one month apart. There are `r nrow(violent)` of them. Violent crime here is `r knitr::combine_words(violent_types)`. Homicides are counted by victim and the other types by incident.
+
+Violent crime is the series for this lab for two reasons. It is the category you modeled across community areas in the regression and counts sessions. And its records are added late less often than the others, which matters in step 11, where a forecast is compared with months that ended only weeks before the pull.
+
+### 2. Look first: the time plot
+
+```{r}
+#| label: time-plot
+#| fig-height: 4
+autoplot(violent, n) +
+  labs(x = NULL, y = "Reported violent crimes per month")
+```
+
+```{r}
+#| label: time-plot-values
+#| include: false
+by_year <- violent |>
+  as_tibble() |>
+  mutate(year = year(month)) |>
+  summarize(total = sum(n), low = min(n), high = max(n), months = n(), .by = year)
+yr <- function(y, what) by_year[[what]][by_year$year == y]
+stopifnot(
+  yr(2020, "total") < min(by_year$total[by_year$year %in% 2015:2019]),
+  yr(2021, "total") < min(by_year$total[by_year$year %in% 2015:2019]),
+  all(diff(by_year$total[by_year$year %in% 2021:2024]) > 0),
+  yr(2025, "total") < yr(2024, "total")
+)
+r1 <- cor(violent$n[-1], violent$n[-nrow(violent)])
+r12 <- cor(violent$n[-(1:12)], violent$n[1:(nrow(violent) - 12)])
+```
+
+**Reading it:** three things show in this plot.
+
+- **A trend.** The level fell from 2010 to about 2014: `r big(yr(2010, "total"))` violent crimes in 2010 and `r big(yr(2014, "total"))` in 2014. From 2015 through 2019 the yearly totals stayed between `r big(min(by_year$total[by_year$year %in% 2015:2019]))` and `r big(max(by_year$total[by_year$year %in% 2015:2019]))`. They were lower in 2020 (`r big(yr(2020, "total"))`) and 2021 (`r big(yr(2021, "total"))`), rose to `r big(yr(2024, "total"))` in 2024, and fell to `r big(yr(2025, "total"))` in 2025.
+- **A seasonal pattern.** The same shape repeats every year: low in winter, high in summer.
+- **Something else.** One month in the spring of 2020 drops far below the months around it.
+
+Every model you have fit so far assumed independent observations. These are not independent. The correlation between one month's count and the previous month's is `r num(r1, 2)`. Between a month and the same month a year earlier it is `r num(r12, 2)`. A time series model uses that dependence: the recent past carries information about the near future.
+
+### 3. The seasonal plot
+
+`gg_season()` draws one line for each year, with the months across the bottom.
+
+```{r}
+#| label: season-plot
+#| fig-height: 4
+gg_season(violent, n) +
+  labs(x = NULL, y = "Reported violent crimes per month")
+```
+
+To put numbers on it, find the lowest and the highest month in each complete year:
+
+```{r}
+#| label: season-months
+by_month <- violent |>
+  as_tibble() |>
+  mutate(year = year(month), month_name = month(month, label = TRUE)) |>
+  filter(year <= 2025)
+
+by_month |> slice_min(n, by = year) |> count(month_name, name = "years_lowest")
+by_month |> slice_max(n, by = year) |> count(month_name, name = "years_highest")
+```
+
+```{r}
+#| label: season-values
+#| include: false
+low_months <- by_month |> slice_min(n, by = year) |> count(month_name)
+high_months <- by_month |> slice_max(n, by = year) |> count(month_name)
+n_years <- n_distinct(by_month$year)
+feb_low <- low_months$n[low_months$month_name == "Feb"]
+high_text <- high_months |>
+  arrange(desc(n)) |>
+  mutate(text = paste0(month.name[as.integer(month_name)], " in ", n)) |>
+  pull(text) |>
+  knitr::combine_words()
+apr <- by_month |> filter(month_name == "Apr")
+apr_2020 <- apr$n[apr$year == 2020]
+apr_other_low <- min(apr$n[apr$year != 2020])
+```
+
+**Reading it:** the lines have the same shape and sit at different heights. The lowest month was February in `r feb_low` of the `r n_years` complete years. The highest month was `r high_text`. The line for 2020 leaves the pattern in April: `r big(apr_2020)` violent crimes, when the lowest April in any other year was `r big(apr_other_low)`.
+
+### 4. A decomposition
+
+A decomposition splits the series into three parts that add up to it:
+
+$$y_t = T_t + S_t + R_t$$
+
+$T_t$ is the trend, $S_t$ is the seasonal part, and $R_t$ is the remainder, which is whatever the other two leave. `STL()` estimates the three parts with a smoother.
+
+```{r}
+#| label: stl
+#| fig-height: 6
+dcmp <- violent |>
+  model(stl = STL(n)) |>
+  components()
+
+autoplot(dcmp)
+```
+
+```{r}
+#| label: stl-values
+#| include: false
+dc <- as_tibble(dcmp) |> mutate(year = year(month), month_name = month(month, label = TRUE))
+season_2025 <- dc |> filter(year == 2025)
+s_low <- season_2025 |> slice_min(season_year)
+s_high <- season_2025 |> slice_max(season_year)
+s10_low <- dc |> filter(year == 2010) |> slice_min(season_year)
+s10_high <- dc |> filter(year == 2010) |> slice_max(season_year)
+r_low <- dc |> slice_min(remainder)
+stopifnot(abs(r_low$remainder) == max(abs(dc$remainder)))
+```
+
+**Reading it:** the top panel is the series. The next three are the parts, and they add up to the top panel in every month.
+
+- **`trend`** is the level with the seasonal pattern removed. It shows the fall to 2014, the roughly level years through 2019, the dip in 2020 and 2021, the rise to 2024, and a fall since then.
+- **`season_year`** is the pattern that repeats every 12 months. In 2025 it runs from `r big(abs(s_low$season_year))` below the trend in `r month.name[as.integer(s_low$month_name)]` to `r big(s_high$season_year)` above it in `r month.name[as.integer(s_high$month_name)]`. STL lets this pattern change slowly from year to year. In 2010, when the level was higher, it ran from `r big(abs(s10_low$season_year))` below to `r big(s10_high$season_year)` above.
+- **`remainder`** is what is left. Its largest value is in `r format(r_low$month, "%B %Y")`: `r big(abs(r_low$remainder))` below what the trend and the season account for.
+
+The gray bar at the left of each panel marks the same number of crimes in all four, so a long bar means that panel is drawn on a magnified scale.
+
+The decomposition describes the past. It is not a forecast, but it tells you what a forecast has to get right: the level and the seasonal pattern.
+
+### 5. Hold out a test year
+
+A model's fit to the data it was estimated on says little about how well it forecasts. To find out, fit the model to one part of the series and forecast a part it did not see.
+
+```{r}
+#| label: train-test
+train <- violent |> filter(year(month) <= 2018)
+```
+
+`train` is the **training period**, 2010 through 2018. The 12 months of 2019 are the **test period**. Every method below sees only `train`.
+
+### 6. Benchmarks
+
+Start with three methods that need no model.
+
+- **Mean:** every future month is forecast at the average of the training period.
+- **Naive:** every future month is forecast at the last observed value.
+- **Seasonal naive:** each future month is forecast at the value of the same month one year earlier.
+
+```{r}
+#| label: benchmarks
+#| fig-height: 4
+bench_fit <- train |>
+  model(
+    mean = MEAN(n),
+    naive = NAIVE(n),
+    snaive = SNAIVE(n)
+  )
+
+bench_fc <- bench_fit |> forecast(h = 12)
+
+autoplot(bench_fc, filter(violent, year(month) %in% 2016:2019), level = NULL) +
+  labs(x = NULL, y = "Reported violent crimes per month", color = "Method")
+```
+
+`model()` fits each method to the training data. `forecast(h = 12)` forecasts 12 months past its end. The black line is what happened.
+
+`accuracy()` takes the forecasts and the whole series. It finds the months that were forecast and compares.
+
+Four measures of the errors are in common use. With $e_t = y_t - \hat{y}_t$, the observed value minus the forecast:
+
+| Measure | Formula | In words |
+|:--|:--|:--|
+| MAE | $\text{mean}(\lvert e_t \rvert)$ | The average size of a miss, in crimes per month |
+| RMSE | $\sqrt{\text{mean}(e_t^2)}$ | Also in crimes per month. Large misses count for more. |
+| MAPE | $\text{mean}(\lvert 100\, e_t / y_t \rvert)$ | The average miss as a percent of the observed value |
+| MASE | $\text{MAE} / Q$ | The MAE divided by $Q$, the MAE of the seasonal naive method inside the training period |
+
+```{r}
+#| label: benchmark-accuracy
+accuracy(bench_fc, violent) |>
+  select(.model, MAE, RMSE, MAPE, MASE)
+```
+
+```{r}
+#| label: benchmark-values
+#| include: false
+acc_bench <- accuracy(bench_fc, violent)
+ab <- function(model, measure) acc_bench[[measure]][acc_bench$.model == model]
+q_scale <- mean(abs(diff(train$n, lag = 12)))
+stopifnot(abs(ab("snaive", "MAE") / q_scale - ab("snaive", "MASE")) < 1e-6)
+homicide <- monthly |>
+  filter(primary_type == "HOMICIDE", year(month) %in% 2010:2019) |>
+  transmute(month = yearmonth(month), n) |>
+  as_tsibble(index = month)
+acc_hom <- homicide |>
+  filter(year(month) <= 2018) |>
+  model(snaive = SNAIVE(n)) |>
+  forecast(h = 12) |>
+  accuracy(homicide)
+```
+
+**Reading it:**
+
+- The seasonal naive forecast missed by `r big(ab("snaive", "MAE"))` violent crimes a month on average, which is `r num(ab("snaive", "MAPE"))` percent of the observed counts. The naive forecast missed by `r big(ab("naive", "MAE"))` and the mean by `r big(ab("mean", "MAE"))`. Neither one has a seasonal pattern.
+- The MASE of the seasonal naive forecast is `r num(ab("snaive", "MASE"), 2)`, not 1. $Q$ comes from the training period. Inside it, a month differed from the same month a year earlier by `r big(q_scale)` crimes on average, and the level was falling for about the first half of those years. In 2019 the same method missed by `r big(ab("snaive", "MAE"))`.
+
+MAPE is a percent, which makes it easy to report. It misleads when counts are small. Run the same seasonal naive forecast on homicides alone and it misses by `r num(acc_hom$MAE, 0)` homicides a month, with a MAPE of `r num(acc_hom$MAPE, 0)` percent. By MAPE the homicide forecast looks `r num(acc_hom$MAPE / ab("snaive", "MAPE"), 0)` times worse than the violent crime forecast. The same miss is a small share of a large count and a large share of a small one. When a count is zero, the percent error cannot be computed at all. To compare accuracy across series of different sizes, use MASE. For the homicide forecast it is `r num(acc_hom$MASE, 2)`: the forecast missed by about as much as last year's value usually did in that series.
+
+**A method is worth using only if it beats these.** For a seasonal series, the benchmark to beat is the seasonal naive forecast.
+
+### 7. ETS and ARIMA
+
+Two families of models are the standard tools. You do not choose the form of either one. The software does.
+
+- **ETS** (error, trend, season) keeps a running estimate of the level, and if needed of a trend and a seasonal pattern. Each is updated every month as a weighted average of the newest observation and the previous estimate, so recent months count for more than distant ones.
+- **ARIMA** first differences the series (this month minus last month, or minus the same month last year) until it has no trend or seasonal pattern left. It then models what remains with its own past values (the AR terms) and its own past forecast errors (the MA terms).
+
+```{r}
+#| label: fit-models
+fit <- train |>
+  model(
+    snaive = SNAIVE(n),
+    ets = ETS(n),
+    arima = ARIMA(n)
+  )
+
+fit
+```
+
+```{r}
+#| label: fit-values
+#| include: false
+gl <- glance(fit)
+aicc <- function(model) gl$AICc[gl$.model == model]
+ets_name <- format(fit$ets)
+arima_name <- format(fit$arima)
+# The two bullets below describe these forms in words
+stopifnot(ets_name == "<ETS(M,N,M)>", arima_name == "<ARIMA(0,1,1)(0,1,1)[12]>")
+```
+
+**Reading it:** the table holds three fitted models. The names say what the software chose.
+
+- **`r ets_name`.** The three letters are the error, the trend, and the season. M is multiplicative, A is additive, N is none. This model has no trend term and a seasonal pattern that multiplies the level, so the summer peak is larger in crimes when the level is higher.
+- **`r arima_name`.** The first three numbers are the count of AR terms, the number of differences, and the count of MA terms. The second three are the same for the seasonal part, and 12 is the length of the season. This model takes one ordinary difference and one seasonal difference, and has one MA term and one seasonal MA term.
+
+`report()` prints the estimates for one model:
+
+```{r}
+#| label: report-ets
+fit |> select(ets) |> report()
+```
+
+How did the software choose? `ETS()` fits each form it allows, and `ARIMA()` searches through its family step by step. Each keeps the form with the lowest AICc. AICc is an information criterion: it rewards fit to the training data and charges for each parameter.
+
+```{r}
+#| label: glance-models
+glance(fit) |> select(.model, AICc)
+```
+
+The `snaive` row is `NA`. fable does not report an AICc for the seasonal naive method.
+
+Two cautions.
+
+- AICc ranks models inside one family. It cannot rank an ETS model against an ARIMA model. The two values above are `r big(aicc("ets"))` and `r big(aicc("arima"))` on the same data, and that gap says nothing about which forecasts better. The ARIMA likelihood is computed on the differenced series, which is a different set of numbers.
+- The lowest AICc on the training data is not the same thing as the most accurate forecast of data the model did not see. That is a separate question, and you answer it with the test year.
+
+```{r}
+#| label: model-accuracy
+fc <- fit |> forecast(h = 12)
+
+accuracy(fc, violent) |>
+  select(.model, MAE, RMSE, MAPE, MASE)
+```
+
+```{r}
+#| label: model-accuracy-values
+#| include: false
+acc_fit <- accuracy(fc, violent)
+af <- function(model, measure) acc_fit[[measure]][acc_fit$.model == model]
+stopifnot(af("snaive", "MAE") < af("arima", "MAE"), af("arima", "MAE") < af("ets", "MAE"))
+```
+
+**Reading it:** in 2019 neither model beat the benchmark. The seasonal naive forecast missed by `r big(af("snaive", "MAE"))` crimes a month, the ARIMA model by `r big(af("arima", "MAE"))`, and the ETS model by `r big(af("ets", "MAE"))`.
+
+Do not conclude much from this. It is one training period and one test year, which is 12 forecasts whose errors are related to each other. A different test year could rank the three differently.
+
+### 8. Time series cross-validation
+
+To get more than one test, repeat the exercise many times. Fit to the first 60 months and forecast the next 12. Add one month to the training data and do it again. Keep going to the end of the series. Each training set ends at a different month, called the forecast **origin**, so this is also called evaluation with a rolling origin.
+
+`stretch_tsibble()` builds the training sets. `.init = 60` is the size of the first one and `.step = 1` adds one month each time. The series is cut off 12 months before its end so that every forecast has an observed value to be compared with.
+
+```{r}
+#| label: cv-data
+cv_data <- violent |>
+  filter(month <= yearmonth("2025 Sep")) |>
+  stretch_tsibble(.init = 60, .step = 1)
+
+cv_data
+```
+
+```{r}
+#| label: cv-data-values
+#| include: false
+n_origins <- n_distinct(cv_data$.id)
+```
+
+`.id` numbers the training sets. There are `r n_origins`. The first is January 2010 through December 2014 and the last ends in September 2025.
+
+Now fit all three methods to every training set and forecast 12 months from each. The software chooses the ETS and ARIMA forms again for each training set, as it would if you had made each forecast at the time. **This takes a few minutes.** Start it and read on.
+
+```{r}
+#| label: cv-fit
+#| eval: !expr '!cv_cached'
+cv_fit <- cv_data |>
+  model(
+    snaive = SNAIVE(n),
+    ets = ETS(n),
+    arima = ARIMA(n)
+  )
+
+cv_fc <- cv_fit |> forecast(h = 12)
+```
+
+```{r}
+#| label: cv-cache
+#| include: false
+# Read the saved result, or save the one just computed.
+if (cv_cached) {
+  cv_saved <- readRDS(cv_path)
+} else {
+  cv_saved <- list(
+    series = cv_series,
+    fc = cv_fc,
+    forms = as_tibble(cv_fit) |> transmute(.id, ets = format(ets), arima = format(arima))
+  )
+  dir.create(dirname(cv_path), showWarnings = FALSE)
+  saveRDS(cv_saved, cv_path)
+}
+cv_fc <- cv_saved$fc
+cv_forms <- cv_saved$forms
+```
+
+`cv_fc` has `r big(nrow(cv_fc))` forecasts: `r n_origins` origins, three methods, and 12 months ahead from each. Join the observed values, and number the months ahead with `h`, the forecast **horizon**:
+
+```{r}
+#| label: cv-results
+cv_results <- cv_fc |>
+  hilo(level = c(80, 95)) |>
+  as_tibble() |>
+  mutate(h = row_number(), .by = c(.id, .model)) |>
+  left_join(as_tibble(violent) |> rename(actual = n), by = "month") |>
+  mutate(error = actual - .mean)
+
+cv_results |>
+  filter(h %in% c(1, 6, 12)) |>
+  summarize(MAE = mean(abs(error)), RMSE = sqrt(mean(error^2)), .by = c(h, .model)) |>
+  arrange(h, MAE)
+```
+
+`hilo()` adds the 80 and 95 percent intervals, which you need in step 9. The MAE and RMSE are computed from their definitions.
+
+```{r}
+#| label: cv-values
+#| include: false
+cv_acc <- cv_results |>
+  summarize(MAE = mean(abs(error)), RMSE = sqrt(mean(error^2)), n = n(), .by = c(h, .model))
+ca <- function(model, horizon, measure = "MAE") cv_acc[[measure]][cv_acc$.model == model & cv_acc$h == horizon]
+stopifnot(
+  ca("ets", 1) < 0.7 * ca("snaive", 1), ca("arima", 1) < 0.7 * ca("snaive", 1),
+  ca("ets", 6) < ca("snaive", 6), ca("arima", 6) < ca("snaive", 6),
+  abs(ca("ets", 12) - ca("snaive", 12)) < 0.03 * ca("snaive", 12), ca("arima", 12) > 1.1 * ca("snaive", 12),
+  diff(range(cv_acc$MAE[cv_acc$.model == "snaive"])) < 0.05 * ca("snaive", 12)
+)
+n_ets_forms <- n_distinct(cv_forms$ets)
+n_arima_forms <- n_distinct(cv_forms$arima)
+```
+
+**Reading it:**
+
+- **One month ahead**, the two models are far better than the benchmark: an average miss of `r big(ca("ets", 1))` (ETS) and `r big(ca("arima", 1))` (ARIMA) against `r big(ca("snaive", 1))` for the seasonal naive forecast.
+- **Six months ahead**, they are a little better: `r big(ca("ets", 6))` and `r big(ca("arima", 6))` against `r big(ca("snaive", 6))`.
+- **Twelve months ahead**, the ETS model and the benchmark are about even, at `r big(ca("ets", 12))` and `r big(ca("snaive", 12))`. The ARIMA model is worse, at `r big(ca("arima", 12))`.
+
+The seasonal naive forecast misses by about the same amount at every horizon up to 12, because it always uses a value that is one year old. The models use the most recent months as well, and that helps most for the months just ahead.
+
+Each number is an average over `r n_origins` forecasts, and they include the forecasts of 2020. The software did not choose the same form every time: across the `r n_origins` training sets it chose `r n_ets_forms` different ETS forms and `r n_arima_forms` different ARIMA forms.
+
+For a forecast of the next 12 months, this is the evidence for using the ETS model. It was about as accurate as the ARIMA model at short horizons and no worse than the benchmark at 12 months. The rest of the lab uses it.
+
+### 9. Forecast intervals
+
+A forecast is a distribution, not one number. Look at the ETS forecast of 2019 from step 7:
+
+```{r}
+#| label: forecast-distribution
+fc |>
+  filter(.model == "ets") |>
+  print(n = 12, width = 100)
+```
+
+`width = 100` keeps R from hiding the last two columns when the console is narrow. `hilo()` turns each distribution into intervals:
+
+```{r}
+#| label: intervals
+fc |>
+  filter(.model == "ets") |>
+  hilo(level = c(80, 95)) |>
+  select(month, `80%`, `95%`) |>
+  print(n = 12)
+```
+
+```{r}
+#| label: intervals-values
+#| include: false
+iv <- fc |> filter(.model == "ets") |> hilo(level = c(80, 95)) |> as_tibble()
+w <- function(row, level) iv[[level]][row]$upper - iv[[level]][row]$lower
+lim <- function(row, level, side) vctrs::field(iv[[level]][row], side)
+jan_mean <- mean(iv$n[1])
+jan_var <- distributional::variance(iv$n[1])
+```
+
+**Reading it:**
+
+- **`n`** is the forecast distribution. The first row is a normal distribution with a mean of `r big(jan_mean)` and a variance of `r big(jan_var)`, which is a standard deviation of `r big(sqrt(jan_var))`.
+- **`.mean`** is the point forecast, the mean of that distribution.
+- **`80%`** is the interval from the 10th to the 90th percentile of the distribution, and **`95%`** from the 2.5th to the 97.5th. For January 2019 the 80 percent interval runs from `r big(lim(1, "80%", "lower"))` to `r big(lim(1, "80%", "upper"))`.
+
+An 80 percent interval is a statement made by the model. If the series keeps behaving as it did in the training period, and the model describes that behavior well, about 4 outcomes in 5 fall inside.
+
+The intervals get wider as the forecast goes further ahead. The 95 percent interval is `r big(w(1, "95%"))` crimes wide for January and `r big(w(12, "95%"))` wide for December, and the two point forecasts are close to each other. The January forecast depends on one month of unpredictable change. The December forecast depends on twelve.
+
+Cross-validation lets you check the intervals the same way you checked the point forecasts. Count how often the observed value fell inside:
+
+```{r}
+#| label: coverage
+cv_results |>
+  mutate(
+    inside_80 = actual >= `80%`$lower & actual <= `80%`$upper,
+    inside_95 = actual >= `95%`$lower & actual <= `95%`$upper
+  ) |>
+  filter(h %in% c(1, 6, 12)) |>
+  summarize(inside_80 = mean(inside_80), inside_95 = mean(inside_95), .by = c(.model, h))
+```
+
+```{r}
+#| label: coverage-values
+#| include: false
+cv_cov <- cv_results |>
+  mutate(
+    inside_80 = actual >= `80%`$lower & actual <= `80%`$upper,
+    inside_95 = actual >= `95%`$lower & actual <= `95%`$upper
+  )
+cover <- function(model, horizon, level) {
+  d <- cv_cov |> filter(.model == model, h == horizon)
+  mean(d[[paste0("inside_", level)]])
+}
+snaive_gap <- max(abs(c(cover("snaive", 1, 80), cover("snaive", 6, 80), cover("snaive", 12, 80)) - 0.80),
+  abs(c(cover("snaive", 1, 95), cover("snaive", 6, 95), cover("snaive", 12, 95)) - 0.95))
+other_gap <- function(model) max(abs(c(cover(model, 1, 80), cover(model, 6, 80), cover(model, 12, 80)) - 0.80),
+  abs(c(cover(model, 1, 95), cover(model, 6, 95), cover(model, 12, 95)) - 0.95))
+stopifnot(snaive_gap < other_gap("ets"), snaive_gap < other_gap("arima"), cover("arima", 12, 95) < 0.9)
+```
+
+**Reading it:** each number is the share of `r n_origins` forecasts whose interval contained what happened.
+
+- The ETS model's 95 percent intervals contained the outcome `r pct(cover("ets", 1, 95))` percent of the time one month ahead and `r pct(cover("ets", 12, 95))` percent of the time 12 months ahead. Its 80 percent intervals contained it `r pct(cover("ets", 1, 80))` and `r pct(cover("ets", 12, 80))` percent of the time.
+- The ARIMA model's 95 percent intervals contained the outcome `r pct(cover("arima", 1, 95))` percent of the time one month ahead and `r pct(cover("arima", 12, 95))` percent of the time 12 months ahead. At 12 months they held less often than their level says.
+- The seasonal naive intervals came closest to their stated levels.
+
+Read these shares as rough. Forecasts from neighboring origins cover many of the same months, so one unusual period, such as 2020, counts against many of them at once.
+
+These intervals leave out two sources of error. They treat the chosen model and its estimated parameters as known, which tends to make them too narrow. And they assume the future behaves like the past the model saw. Step 10 is about the second.
+
+### 10. A break in the series
+
+Fit through December 2019, forecast 2020, and compare the forecast with what happened.
+
+```{r}
+#| label: break-fit
+#| fig-height: 4
+fit_2019 <- violent |>
+  filter(year(month) <= 2019) |>
+  model(ets = ETS(n))
+
+fc_2020 <- fit_2019 |> forecast(h = 12)
+
+autoplot(fc_2020, filter(violent, year(month) %in% 2017:2020)) +
+  labs(x = NULL, y = "Reported violent crimes per month")
+```
+
+The blue line is the forecast, the dark band is the 80 percent interval, and the light band is the 95 percent interval. The black line is what happened.
+
+```{r}
+#| label: break-table
+check_2020 <- fc_2020 |>
+  hilo(level = 95) |>
+  as_tibble() |>
+  left_join(as_tibble(violent) |> rename(actual = n), by = "month") |>
+  transmute(
+    month,
+    forecast = round(.mean),
+    low_95 = round(`95%`$lower),
+    high_95 = round(`95%`$upper),
+    actual,
+    inside = actual >= low_95 & actual <= high_95
+  )
+
+print(check_2020, n = 12)
+```
+
+```{r}
+#| label: break-values
+#| include: false
+b_total_fc <- sum(check_2020$forecast)
+b_total_actual <- sum(check_2020$actual)
+b_below <- sum(check_2020$actual < check_2020$low_95)
+b_above <- sum(check_2020$actual > check_2020$high_95)
+b_apr <- check_2020 |> filter(month == yearmonth("2020 Apr"))
+b_first_out <- check_2020 |> filter(!inside) |> slice(1)
+stopifnot(all(check_2020$inside[1:2]), b_above == 0)
+```
+
+**Reading it:** the forecast for 2020 added up to `r big(b_total_fc)` violent crimes. The count was `r big(b_total_actual)`, which is `r pct(1 - b_total_actual / b_total_fc)` percent lower. January and February were inside the interval. From `r format(b_first_out$month, "%B")` on, `r b_below` of the months were below the lower limit of the 95 percent interval, and none was above the upper limit. In April the forecast was `r big(b_apr$forecast)`, the lower limit was `r big(b_apr$low_95)`, and the count was `r big(b_apr$actual)`.
+
+A 95 percent interval that misses `r b_below` times in 12 has not failed by bad luck. The drop coincides with the first months of the COVID-19 pandemic. Nothing in the data through 2019 could have told the model that it was coming, and these data cannot tell you which of the many things that changed that spring account for it.
+
+This is what a forecast interval does not cover. Its width comes from the size of the model's errors during the training period. It has no allowance for the series starting to behave differently. Every forecast you hand to someone carries that condition, and you have to say it in words, because the chart does not show it.
+
+### 11. A forecast you can check
+
+Now make the forecast an analyst would have made in January 2026: fit through December 2025 and forecast the 12 months of 2026. The file has nine of those months.
+
+```{r}
+#| label: check-fit
+fit_2025 <- violent |>
+  filter(year(month) <= 2025) |>
+  model(ets = ETS(n))
+
+fit_2025
+
+fc_2026 <- fit_2025 |> forecast(h = 12)
+```
+
+```{r}
+#| label: check-fit-values
+#| include: false
+stopifnot(format(fit_2025$ets) == "<ETS(M,Ad,M)>", format(fit_2019$ets) != format(fit_2025$ets))
+```
+
+The software chose a different form this time. `Ad` is a damped trend: a trend that flattens out as the forecast goes further ahead.
+
+```{r}
+#| label: check-table
+check_2026 <- fc_2026 |>
+  hilo(level = c(80, 95)) |>
+  as_tibble() |>
+  left_join(as_tibble(violent) |> rename(actual = n), by = "month") |>
+  transmute(
+    month,
+    forecast = round(.mean),
+    low_80 = round(`80%`$lower),
+    high_80 = round(`80%`$upper),
+    low_95 = round(`95%`$lower),
+    high_95 = round(`95%`$upper),
+    actual
+  )
+
+print(check_2026, n = 12)
+```
+
+```{r}
+#| label: check-values
+#| include: false
+seen <- check_2026 |> filter(!is.na(actual))
+n_seen <- nrow(seen)
+in_80 <- sum(seen$actual >= seen$low_80 & seen$actual <= seen$high_80)
+in_95 <- sum(seen$actual >= seen$low_95 & seen$actual <= seen$high_95)
+out_80 <- seen |> filter(actual < low_80 | actual > high_80)
+stopifnot(nrow(out_80) == 1, out_80$actual > out_80$high_80)
+mae_2026 <- mean(abs(seen$actual - seen$forecast))
+sum_fc <- sum(seen$forecast)
+sum_actual <- sum(seen$actual)
+jul <- check_2026 |> filter(month == yearmonth("2026 Jul"))
+feb <- check_2026 |> filter(month == yearmonth("2026 Feb"))
+snaive_2026 <- violent |>
+  filter(year(month) <= 2025) |>
+  model(snaive = SNAIVE(n)) |>
+  forecast(h = 12) |>
+  as_tibble() |>
+  inner_join(as_tibble(violent) |> rename(actual = n), by = "month")
+mae_snaive_2026 <- mean(abs(snaive_2026$actual - snaive_2026$.mean))
+
+# How the 2025 model's intervals compare with the 2019 model's
+rel_width <- function(fc_object) {
+  d <- fc_object |> hilo(level = 95) |> as_tibble()
+  (d$`95%`$upper - d$`95%`$lower) / d$.mean
+}
+rw_2019 <- rel_width(fc_2020)
+rw_2025 <- rel_width(fc_2026)
+worst_two <- augment(fit_2025) |> as_tibble() |> slice_max(abs(.innov), n = 2) |> arrange(month)
+var_ratio <- glance(fit_2025)$sigma2 / glance(fit_2019)$sigma2
+stopifnot(
+  all(rw_2025 > rw_2019), var_ratio > 1,
+  all(worst_two$month == yearmonth(c("2020 Mar", "2020 Apr")))
+)
+```
+
+**Reading it:** of the `r n_seen` months observed so far, `r in_95` were inside the 95 percent interval and `r in_80` were inside the 80 percent interval. The month outside the 80 percent interval was `r format(out_80$month, "%B")`, when the count was `r big(out_80$actual)` and the upper limit was `r big(out_80$high_80)`. The forecasts missed by `r big(mae_2026)` crimes a month on average. Over the nine months they added up to `r big(sum_fc)` and the counts to `r big(sum_actual)`. The seasonal naive forecast, which is the 2025 counts, missed by `r big(mae_snaive_2026)` a month.
+
+These intervals are wider than the ones in step 10. One month ahead, the 95 percent interval is `r pct(rw_2025[1])` percent of the point forecast here and was `r pct(rw_2019[1])` percent in the forecast made at the end of 2019. Twelve months ahead it is `r pct(rw_2025[12])` percent against `r pct(rw_2019[12])`. One reason is that the training period now includes 2020. The two largest errors inside it are March and April 2020, and this model's estimate of the error variance is `r pct(var_ratio - 1)` percent larger than the 2019 model's. The model cannot set those months aside as a single event. It counts them as part of how the series ordinarily behaves. The two models also have different forms, so the training period is not the only difference between them.
+
+Two cautions about this check.
+
+- Nine months from one origin is a small test, and the nine errors are related to each other. This forecast did well. Step 8 is the better guide to how well forecasts made this way do on average.
+- The 2026 counts are not final. Going by the late-record shares in the Setup section, September's count of violent crimes is still short by something like `r late_pct("Violent", 44)` percent, about `r big(late_pct("Violent", 44) / 100 * seen$actual[n_seen])` crimes. That is small next to an 80 percent interval that is `r big(seen$high_80[n_seen] - seen$low_80[n_seen])` wide. For a category with more late records it would matter more.
+
+### 12. Present the forecast
+
+**The chart.** A forecast chart for a practitioner needs enough history to show the seasonal pattern, the point forecast, both intervals, and labels that say what is counted and where the data end.
+
+```{r}
+#| label: present-chart
+#| fig-height: 4.5
+autoplot(fc_2026, filter(violent, year(month) %in% 2023:2025)) +
+  geom_point(data = filter(violent, year(month) == 2026), aes(x = month, y = n)) +
+  labs(
+    title = "Reported violent crimes in Chicago: forecast for 2026",
+    subtitle = "Forecast made with data through December 2025",
+    x = NULL,
+    y = "Reported violent crimes per month",
+    caption = "Bands: 80% and 95% forecast intervals, which assume that 2026 behaves like 2010 to 2025.\nPoints: counts reported for January to September 2026, as of November 2026.\nSource: Chicago Police Department, Chicago data portal."
+  )
+```
+
+**The table.** `datasummary_df()` is the function in the modelsummary package that turns a data frame into a formatted table. It takes the same `output` argument as `modelsummary()`, so `output = "forecast.docx"` writes a Word file.
+
+```{r}
+#| label: present-table
+check_2026 |>
+  transmute(
+    Month = format(month, "%B %Y"),
+    Forecast = forecast,
+    `80% low` = low_80,
+    `80% high` = high_80,
+    `95% low` = low_95,
+    `95% high` = high_95,
+    Reported = replace_na(as.character(actual), "")
+  ) |>
+  datasummary_df(
+    fmt = 0,
+    title = "Forecast of reported violent crimes in Chicago, 2026",
+    notes = "ETS model fit to monthly counts, January 2010 to December 2025. Reported counts as of the November 2026 pull; October to December are not yet in the data."
+  )
+```
+
+**A yearly total.** A budget office wants the year, not the months. The point forecast for a total is the sum of the monthly point forecasts. The interval is not the sum of the monthly limits. The monthly errors do not all fall the same way at once, so adding up the 12 lower limits gives a number further from the forecast than a lower limit for the total should be. To get an interval for a total, simulate many possible futures from the model with `generate()`, add up each one, and take percentiles:
+
+```{r}
+#| label: present-total
+set.seed(816)
+paths <- fit_2025 |> generate(h = 12, times = 5000)
+
+paths |>
+  as_tibble() |>
+  summarize(total = sum(.sim), .by = .rep) |>
+  summarize(
+    low_80 = quantile(total, 0.10),
+    middle = median(total),
+    high_80 = quantile(total, 0.90)
+  )
+```
+
+```{r}
+#| label: present-total-values
+#| include: false
+totals <- paths |> as_tibble() |> summarize(total = sum(.sim), .by = .rep)
+t_low <- quantile(totals$total, 0.10)
+t_high <- quantile(totals$total, 0.90)
+t_point <- sum(check_2026$forecast)
+sum_low <- sum(check_2026$low_80)
+sum_high <- sum(check_2026$high_80)
+stopifnot(sum_low < t_low, sum_high > t_high)
+total_2025_violent <- sum(violent$n[year(violent$month) == 2025])
+```
+
+**Reading it:** the forecast for the 2026 total is `r big(t_point)`, with an 80 percent interval from about `r big(round(t_low, -2))` to `r big(round(t_high, -2))`. Adding up the monthly 80 percent limits would have given `r big(sum_low)` to `r big(sum_high)`, which is wider. The 2025 total was `r big(total_2025_violent)`.
+
+**Sentences to model yours on.**
+
+- *For a journal:* "An exponential smoothing (ETS) model fit to monthly counts of reported violent crimes from January 2010 through December 2025 forecast `r big(jul$forecast)` violent crimes for July 2026 (80% interval: `r big(jul$low_80)` to `r big(jul$high_80)`; 95% interval: `r big(jul$low_95)` to `r big(jul$high_95)`). In rolling-origin evaluation over `r n_origins` forecast origins, forecasts made this way had a mean absolute error of `r big(ca("ets", 1))` one month ahead and `r big(ca("ets", 12))` twelve months ahead, against `r big(ca("snaive", 12))` for a seasonal naive forecast, and the 95% intervals contained `r pct(cover("ets", 12, 95))` percent of outcomes twelve months ahead. The counts are incidents recorded by the police."
+- *For a police commander:* "Expect reported violent crime in 2026 to follow its usual pattern: about `r big(round(feb$forecast, -2))` reports in February, rising to about `r big(round(jul$forecast, -2))` in July. Plan for July to come in between `r big(round(jul$low_80, -2))` and `r big(round(jul$high_80, -2))`. Forecasts made this way seven months ahead have missed by about `r big(round(ca("ets", 7), -1))` reports on average. The range assumes 2026 behaves like recent years. It does not cover a change like the one in the spring of 2020."
+
+**What you may not write:**
+
+- that the forecast is a target, or that a month above the forecast is a failure and a month below it is a success. The forecast says what to expect if nothing changes.
+- that the model explains violent crime. It uses the calendar and the series' own past, and nothing else.
+- that these are crimes committed. They are incidents reported to and recorded by the police.
+
+## Your Turn
+
+Same file, different series: **property crime**. Work in your own script. Write every answer as a comment.
+
+```{r}
+#| label: yt-setup
+#| eval: false
+property <- monthly |>
+  filter(crime_category == "Property", year(month) >= 2010) |>
+  summarize(n = sum(n), .by = month) |>
+  mutate(month = yearmonth(month)) |>
+  as_tsibble(index = month)
+```
+
+**1. Look first.** Make the time plot, the seasonal plot, and the STL decomposition. In comments: describe the trend in two or three sentences, with years. Which months are usually lowest and highest? Name two periods where the series does something the seasonal pattern does not account for.
+
+```{r}
+#| label: yt-1
+#| eval: false
+# your code here
+```
+
+**2. Benchmarks and models on a test year.** Fit the mean, the naive, the seasonal naive, an ETS model, and an ARIMA model to 2010 through 2018. Forecast 2019 and get the accuracy table. In comments: which forms did the software choose for ETS and ARIMA? Which methods beat the seasonal naive forecast in 2019, and by how much in crimes per month? What does a MASE above 1 mean?
+
+```{r}
+#| label: yt-2
+#| eval: false
+# your code here
+```
+
+**3. The 2020 forecast.** Fit an ETS model through December 2019 and forecast 2020. Plot the forecast with the observed counts and make the table from step 10. In comments: how far apart were the forecast total and the observed total, in crimes and in percent? How many months fell outside the 95 percent interval, and on which side? Write one sentence, for a reader who has only the chart from December 2019, that says what its interval did and did not cover.
+
+```{r}
+#| label: yt-3
+#| eval: false
+# your code here
+```
+
+**4. The 2026 forecast, presented.** Fit an ETS model through December 2025 and forecast 2026. Make the table that compares the forecast with the nine observed months, and the chart with labels. In comments: how many of the nine months were inside the 80 percent and the 95 percent intervals? Property incidents are added late more often than violent ones. What does that do to this comparison, and in which direction? Then write two sentences about the forecast for one month of your choice: one for a journal article and one for a budget analyst who has never taken a statistics course.
+
+```{r}
+#| label: yt-4
+#| eval: false
+# your code here
+```
+
+## If you have done this before
+
+These two tasks are for students who finished the first four quickly. They are not required. The cross-validation takes a few minutes to run. While the ARIMA models are fit, R may print a few warnings that say `NaNs produced`. They come from the standard errors of the coefficients in a few of the fits, and every fit still returns its forecasts.
+
+**5. Where do the models beat the benchmark?** Run the rolling-origin cross-validation from step 8 on `property`: a seasonal naive forecast, an automatic ETS model, and an automatic ARIMA model, with a first training set of 60 months, one step at a time, 12 months ahead. Report the MAE of each method at horizons of 1, 6, and 12 months. At which horizons, if any, do the models beat the benchmark? Would you use the same method for a forecast of next month and a forecast of the same month next year?
+
+**6. Do the intervals do what they say?** From the forecasts in task 5, compute how often the 80 percent and the 95 percent intervals contained the observed count, for each method at horizons of 1, 6, and 12 months. Then repeat the calculation without the forecasts of months in 2020 and 2021. Report both sets of numbers as they are. Which method's intervals are furthest from their stated level, and is the break the reason?
+
+The file goes back to 2001. If you want more origins for either task, start the series earlier and say in a comment what else that changes.
+
+When you are done, submit your script to Canvas. The lab is graded on completing tasks 1 to 4.

@@ -1,0 +1,341 @@
+---
+title: "Homework: Predictive Models"
+subtitle: "CRJU 816 · due {{< var s.prediction.due >}}"
+---
+
+```{r}
+#| label: setup
+#| include: false
+# Only the numbers in the text below come from this chunk.
+# The code blocks on this page are for the student to run and are not executed here.
+violent_file <- read.csv(here::here("data/compas-broward-violent.csv"))
+broward <- read.csv(here::here("data/compas-broward.csv"))
+keep <- function(d) d[!is.na(d$days_b_screening_arrest) & abs(d$days_b_screening_arrest) <= 30, ]
+violent <- keep(violent_file)
+big <- function(x) format(x, big.mark = ",")
+pct <- function(x, digits = 0) formatC(100 * x, format = "f", digits = digits)
+
+events <- sum(violent$two_year_violent_recid)
+battery <- sum(violent$vr_charge == "Misdemeanor battery", na.rm = TRUE)
+left_out <- broward[!broward$in_violent_file, ]
+high <- violent$v_score_text != "Low"
+yes <- violent$two_year_violent_recid == 1
+sens <- mean(high[yes])
+spec <- mean(!high[!yes])
+lab_base <- mean(keep(broward)$two_year_recid)
+
+stopifnot(
+  # the filter's other three conditions remove no one, so keep() is the whole filter
+  all(violent_file$is_recid != -1), all(violent_file$c_charge_degree != "O"), all(violent_file$v_score_text != "N/A"),
+  # ProPublica's notebook and methodology: 4,020 people and 652 with the outcome
+  nrow(violent) == 4020, events == 652,
+  # who is not in this file
+  all(left_out$two_year_recid == 1),
+  # the numbers typed into the code for question 5
+  round(sens, 3) == 0.531, round(spec, 3) == 0.774, round(lab_base, 3) == 0.455, round(mean(yes), 3) == 0.162
+)
+# Question 7 says the test data have 1,005 people. The key checks that number.
+```
+
+**Instructions:** complete everything below in a single `.R` script. Your script must run from top to bottom when I run it. Write your answers to the questions as comments. Submit the `.R` file through **Canvas**.
+
+Most of the code is given. The work is in reading the output and writing clear sentences about it. Every step is one you ran in the [lab](../labs/prediction.qmd), on a different score and a different outcome. This outcome is rare, and that changes which measures tell you anything.
+
+## The data
+
+The lab validated the COMPAS score for recidivism of any kind. COMPAS also produces a "Risk of Violence" score, and ProPublica built a second file to test it. One row is one person scored with COMPAS in Broward County, Florida, in 2013 or 2014. The file has `r big(nrow(violent_file))` people. ProPublica's notebook applies the filter from the lab, with the label of the violence score in place of the label of the general score, and that leaves `r big(nrow(violent))`.
+
+The variables are the ones in the lab's file, with these differences:
+
+| Variable | Description |
+|:---------|:------------|
+| `v_decile_score`, `v_score_text` | The COMPAS "Risk of Violence" score, from 1 to 10, and its label: Low (1 to 4), Medium (5 to 7), or High (8 to 10) |
+| `two_year_violent_recid` | 1 if ProPublica recorded an arrest for a violent offense within two years of the screening, 0 if not |
+| `vr_charge` | For people with a 1: whether the charge was a felony, a misdemeanor battery, or another misdemeanor |
+
+Read these five points before you write anything about the outcome.
+
+- **It is an arrest.** Everything the lab said about `two_year_recid` applies. `two_year_violent_recid` is a recorded arrest. It is not a violent offense committed, and it is not a conviction.
+- **The column has a different name in ProPublica's file.** There it is called `two_year_recid`, the same name as the outcome in the lab's file. The course copy renames it so that the two cannot be confused. ProPublica's methodology describes this sample as `r big(nrow(violent))` people with `r events` violent recidivists, and the column has `r events` ones among those `r big(nrow(violent))` people.
+- **"Violent" is broader here than the definition suggests.** ProPublica's methodology says it used the FBI's definition of violent crime, and lists murder, manslaughter, forcible rape, robbery, and aggravated assault. Of the `r events` people recorded as rearrested for a violent offense, `r battery` have the charge description "Battery" with a charge degree that begins with M, the letter ProPublica's tables label a misdemeanor. The documentation does not explain the difference.
+- **Some people from the lab's file are not in this one.** The lab's file has `r big(nrow(left_out))` people who are not here. Every one of them was recorded as rearrested within two years, and ProPublica's file flags none of them as rearrested for a violent offense. The documentation does not say why they were left out. Question 2 looks at what that does.
+- **Your numbers will not match ProPublica's published table for this score.** That table counts 6,454 people from a different file, which is not part of the course data. Yours count the people in this file who pass the filter. When you report a number, say which sample it comes from.
+
+**The question:** how well does the COMPAS violence score predict a violent rearrest within two years in this file, and what should a pretrial services director know before acting on its Medium and High labels?
+
+Start your script with:
+
+```r
+library(tidyverse)
+library(modelsummary)
+library(tidymodels)
+
+violent_file <- read_csv("https://smourtgos.github.io/crju816/data/compas-broward-violent.csv")
+broward <- read_csv("https://smourtgos.github.io/crju816/data/compas-broward.csv")
+
+violent <- violent_file |>
+  filter(
+    days_b_screening_arrest <= 30,
+    days_b_screening_arrest >= -30,
+    is_recid != -1,
+    c_charge_degree != "O",
+    v_score_text != "N/A"
+  ) |>
+  mutate(
+    rearrest = factor(if_else(two_year_violent_recid == 1, "yes", "no"), levels = c("yes", "no")),
+    higher_risk = factor(if_else(v_score_text == "Low", "no", "yes"), levels = c("yes", "no"))
+  )
+```
+
+As in the lab, `yes` is the first level of every factor, and race is not a predictor in any model.
+
+## Part 1: The outcome and the base rate
+
+**1.** Count the people and the outcome:
+
+```r
+nrow(violent_file)
+nrow(violent)
+
+count(violent, rearrest) |>
+  mutate(share = n / sum(n))
+
+count(violent, vr_charge)
+```
+
+**In comments:**
+
+- How many people are in the file, and how many pass the filter?
+- What is the base rate? If you predict that no one is rearrested for a violent offense, what share of people do you get right?
+- What share of the recorded violent rearrests were for misdemeanor battery? Write one sentence that says what the outcome is, for a reader who would otherwise take "violent recidivism" to mean a conviction for a violent felony.
+
+**2.** Find out who is not in this file:
+
+```r
+count(broward, in_violent_file, two_year_recid)
+
+count(violent_file, two_year_violent_recid)
+```
+
+**In comments:**
+
+- How many people are in the lab's file and not in this one? What do they have in common?
+- Suppose those people were added to this file and counted as not rearrested for a violent offense. What would the base rate be? Use the counts before the filter, and show the arithmetic.
+- In one sentence, say who is being compared with whom when this file is used as it is.
+
+## Part 2: Validate the score
+
+**3.** Calibration and the AUC:
+
+```r
+by_decile <- violent |>
+  summarize(people = n(), rearrest_rate = mean(rearrest == "yes"), .by = v_decile_score) |>
+  arrange(v_decile_score)
+
+by_decile
+
+ggplot(by_decile, aes(x = v_decile_score, y = rearrest_rate)) +
+  geom_hline(yintercept = mean(violent$rearrest == "yes"), linetype = 2) +
+  geom_line() +
+  geom_point() +
+  scale_x_continuous(breaks = 1:10)
+
+roc_auc(violent, truth = rearrest, v_decile_score)
+```
+
+**In comments:**
+
+- Describe how the rearrest rate changes with the score, with numbers. Between which scores does it fail to rise? How many people are behind the rate at a score of 10?
+- Which scores are above the base rate?
+- State the AUC as a sentence about pairs of people.
+
+**4.** The cutoff between Low and Medium:
+
+```r
+conf_mat(violent, truth = rearrest, estimate = higher_risk)
+
+five <- metric_set(accuracy, sens, spec, ppv, npv)
+five(violent, truth = rearrest, estimate = higher_risk)
+```
+
+**In comments:**
+
+- Compare the accuracy of the score at this cutoff with the accuracy of predicting that no one is rearrested, from question 1. Which is higher?
+- Does that mean the score tells you nothing about who will be rearrested for a violent offense? Use your answers to question 3.
+- Write one sentence for the sensitivity and one for the positive predictive value, each in the form "Of the people who ..., ... percent ...".
+- Of every 100 people the score labels Medium or High, about how many were not rearrested for a violent offense within two years?
+
+**5.** The positive predictive value and the base rate. This function computes the positive predictive value from the base rate, the sensitivity, and the specificity:
+
+```r
+ppv_at <- function(base_rate, sens, spec) {
+  sens * base_rate / (sens * base_rate + (1 - spec) * (1 - base_rate))
+}
+
+ppv_at(base_rate = c(0.455, 0.162, 0.10, 0.05), sens = 0.531, spec = 0.774)
+```
+
+0.531 and 0.774 are the sensitivity and specificity from question 4. 0.455 is the base rate in the lab and 0.162 is the base rate here.
+
+Then count the people from question 2 who would pass the filter, by whether their violence score is Medium or High:
+
+```r
+broward |>
+  filter(!in_violent_file, days_b_screening_arrest <= 30, days_b_screening_arrest >= -30) |>
+  count(v_decile_score >= 5)
+```
+
+**In comments:**
+
+- What happens to the positive predictive value as the base rate falls, with the sensitivity and specificity held where they are? Explain why in two sentences. Think about where false positives come from.
+- Is the second number close to the positive predictive value in question 4?
+- Add the people you just counted to the confusion matrix in question 4, as people who were not rearrested for a violent offense. Which two cells change? Compute the positive predictive value again and show the arithmetic.
+- A colleague says the score's Medium and High labels are "right about a third of the time". What would you want to ask about the sample before repeating that number?
+
+## Part 3: A model
+
+**6.** Split the data, and cross-validate a logistic regression with two predictors:
+
+```r
+set.seed(816)
+split <- initial_split(violent, prop = 0.75, strata = rearrest)
+train <- training(split)
+test <- testing(split)
+
+set.seed(816)
+folds <- vfold_cv(train, v = 10, strata = rearrest)
+
+logit_spec <- logistic_reg() |>
+  set_engine("glm")
+
+wf_two <- workflow() |>
+  add_formula(rearrest ~ age + priors_count) |>
+  add_model(logit_spec)
+
+three <- metric_set(roc_auc, brier_class, accuracy)
+
+cv_two <- fit_resamples(wf_two, resamples = folds, metrics = three)
+collect_metrics(cv_two)
+
+roc_auc(train, truth = rearrest, v_decile_score)
+
+count(test, rearrest)
+```
+
+**In comments:**
+
+- How many people in the test data were rearrested for a violent offense? Why does `strata = rearrest` matter more for this outcome than it did in the lab?
+- Report the model's mean cross-validated AUC and its standard error. Compare it with the AUC of the COMPAS violence score among the people in the training data. By how many standard errors do they differ?
+- Report the model's cross-validated accuracy and compare it with the benchmark from question 1. What does that comparison tell you about accuracy as a way to judge a model of a rare outcome?
+
+**7.** Open the test data once, and then look at two cutoffs:
+
+```r
+final_two <- last_fit(wf_two, split, metrics = three)
+collect_metrics(final_two)
+
+roc_auc(test, truth = rearrest, v_decile_score)
+
+fit_two <- fit(wf_two, data = train)
+test_two <- augment(fit_two, new_data = test)
+
+conf_mat(test_two, truth = rearrest, estimate = .pred_class)
+five(test_two, truth = rearrest, estimate = .pred_class)
+
+test_two <- test_two |>
+  mutate(above_20 = factor(if_else(.pred_yes >= 0.20, "yes", "no"), levels = c("yes", "no")))
+
+conf_mat(test_two, truth = rearrest, estimate = above_20)
+five(test_two, truth = rearrest, estimate = above_20)
+```
+
+`.pred_class` uses a cutoff of 0.5. `above_20` uses a cutoff of 0.20.
+
+**In comments:**
+
+- On the test data, what are the AUC of the model and the AUC of the COMPAS violence score? Question 6 suggested the model was ahead. Is it?
+- With a cutoff of 0.5, how many of the 1,005 people in the test data does the model classify as `yes`? What are its accuracy and its sensitivity?
+- With a cutoff of 0.20, what happens to the accuracy, the sensitivity, and the positive predictive value?
+- Which cutoff has the higher accuracy? Which would you use if the purpose were to find the people who go on to be rearrested for a violent offense? Write one sentence on why accuracy does not answer that.
+- Name two things you would need to know to choose a cutoff that are not in these data.
+
+**8.** Calibration and the Brier score of the model, on the test data:
+
+```r
+calibration <- test_two |>
+  mutate(bin = ntile(.pred_yes, 10)) |>
+  summarize(people = n(), predicted = mean(.pred_yes), observed = mean(rearrest == "yes"), .by = bin) |>
+  arrange(bin)
+
+calibration
+
+ggplot(calibration, aes(x = predicted, y = observed)) +
+  geom_abline(linetype = 2) +
+  geom_point()
+
+brier_class(test_two, truth = rearrest, .pred_yes)
+
+mean((mean(train$rearrest == "yes") - (test$rearrest == "yes"))^2)
+```
+
+**In comments:**
+
+- What does the plot show? Where is the largest gap, and how large is it in percentage points?
+- About how many people are in each group, and about how many of them were rearrested for a violent offense in a typical group? What does that say about how much weight one gap can bear?
+- Compare the model's Brier score with the Brier score of giving everyone the base rate.
+
+## Part 4: Error rates by group
+
+**9.** Go back to the COMPAS violence score and everyone who passes the filter. Compare the two largest groups:
+
+```r
+two_groups <- violent |>
+  filter(race %in% c("African-American", "Caucasian"))
+
+group_measures <- two_groups |>
+  group_by(race) |>
+  five(truth = rearrest, estimate = higher_risk) |>
+  select(race, .metric, .estimate) |>
+  pivot_wider(names_from = .metric, values_from = .estimate) |>
+  mutate(false_positive_rate = 1 - spec, false_negative_rate = 1 - sens)
+
+base_rates <- two_groups |>
+  summarize(people = n(), base_rate = mean(rearrest == "yes"), .by = race)
+
+group_measures |>
+  left_join(base_rates, by = "race") |>
+  mutate(from_the_formula = base_rate / (1 - base_rate) * (1 - ppv) / ppv * (1 - false_negative_rate)) |>
+  select(race, people, base_rate, false_positive_rate, false_negative_rate, ppv, npv, from_the_formula)
+```
+
+**In comments:**
+
+- Report the base rate, the false positive rate, the false negative rate, and the positive predictive value for Black defendants and for White defendants. Each sentence has to say what the measure is a share of.
+- In the lab, the predictive values of the two groups were closer together than their error rates. Is that so here?
+- Does `from_the_formula` match the false positive rate in each group? What does the formula say has to happen to the false positive rates of two groups that have different base rates and the same predictive value and false negative rate?
+- Name two things these numbers cannot tell you.
+
+ProPublica's methodology reports false positive rates of 38 and 18 percent for this score. Those come from its table of 6,454 people. Yours come from the `r big(nrow(violent))` who pass the filter in this file. Report yours, and name the sample.
+
+## Part 5: Present it
+
+**10.** Make the validation table for the violence score, with three columns: all defendants, Black defendants, and White defendants. Start from `validate()` in step 14 of the lab and change `decile_score` and `score_text` to the columns for the violence score. Give the table a title, and a note that names the sample, the outcome, and the cutoff. Then make one figure: the rearrest rate by score from question 3, with a line for the base rate, axis labels a reader outside the field could follow, and a caption that says what was counted as the outcome.
+
+**11. In comments,** write two versions of your answer to the question at the top of this page:
+
+- three or four sentences for the results section of a journal article
+- three or four sentences for a pretrial services director who has never taken a statistics course
+
+Each version has to say what was counted as the outcome, give the base rate, say what a Medium or High label has meant in this file, say how the score did against the benchmark, and name one thing the table cannot show.
+
+## R4DS Exercises (optional)
+
+From [*R for Data Science*](https://r4ds.hadley.nz/) Ch. 25 (Functions). These are **optional and not graded**. You wrote or used four functions this week (`validate()`, `three_numbers()`, `sim_rates()`, and `ppv_at()`), and the chapter is about how to write your own. If you do the exercises, put them in the same `.R` script under a `# ---- R4DS ----` header. None of the five needs a package beyond the tidyverse.
+
+The full text of each exercise is in the book. The numbers below are the section and the exercise within it.
+
+- **25.2.5**, exercise **1**: three sets of repeated lines. Turn each set into a function, name it, and say how many arguments it needs.
+- **25.2.5**, exercise **3**: write a function that takes a vector of birthdates and returns ages in years.
+- **25.2.5**, exercise **5**: write `both_na()`, which counts the positions where two vectors of the same length are both missing.
+- **25.3.5**, exercise **3**: change the book's `count_prop()` so that it counts by any number of variables. Try it on `violent` with `race` and `v_score_text`.
+- **25.4.4**, exercise **1** (the only exercise in that section): build a plotting function in three steps. It draws a scatterplot from a data frame and two variables, then adds a straight line of best fit, then adds a title.

@@ -1,0 +1,38 @@
+/*-- scss:defaults --*/
+
+$presentation-heading-color: #73000A;
+$link-color: #73000A;
+$presentation-font-size-root: 36px;
+$code-block-font-size: 0.62em;
+
+/*-- scss:rules --*/
+
+.reveal .slide-logo {
+  max-height: 2em;
+}
+
+// Slightly muted footer
+.reveal .footer {
+  color: #6c757d;
+  font-size: 0.45em;
+}
+
+// Slide videos: use plain <video> tags (NOT the {{< video >}} shortcode,
+// whose video.js fluid player mis-sizes and letterboxes in reveal slides).
+// Quarto auto-stretches images but never videos, so cap height to fit the
+// 700px slide canvas under a title.
+.reveal .slides section video {
+  max-height: 480px;
+  width: auto;
+  max-width: 100%;
+  display: block;
+  margin: 0 auto;
+}
+
+// Callout for "your turn" moments in lecture
+.your-turn {
+  background-color: #fdf3e7;
+  border-left: 6px solid #F2BA66;
+  padding: 0.4em 0.8em;
+  border-radius: 4px;
+}
