@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Homework: Policy Evaluation – CRJU 816</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-84cb686640d042177fa90b9a4eb69106.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+</head>
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top"><nav class="navbar navbar-expand-lg " data-bs-theme="dark"><div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">CRJU 816</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+<li class="nav-item">
+    <a class="nav-link" href="../schedule.html"> 
+<span class="menu-text">Schedule</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../syllabus.html"> 
+<span class="menu-text">Syllabus</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../start-here.html"> 
+<span class="menu-text">Start Here</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-sessions" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Sessions</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-sessions">
+<li>
+    <a class="dropdown-item" href="../sessions/regression.html">
+ <span class="dropdown-text">Session 1 · Multiple Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/logistic.html">
+ <span class="dropdown-text">Session 2 · Logistic Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/counts.html">
+ <span class="dropdown-text">Session 3 · Counts and Rates</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/missing-data.html">
+ <span class="dropdown-text">Session 4 · Missing Data and Imputation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/mapping.html">
+ <span class="dropdown-text">Session 5 · Crime Mapping</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/forecasting.html">
+ <span class="dropdown-text">Session 6 · Time Series and Forecasting</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/midterm.html">
+ <span class="dropdown-text">Session 7 · Midterm Exam</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/prediction.html">
+ <span class="dropdown-text">Session 8 · Predictive Models</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/grouped-data.html">
+ <span class="dropdown-text">Session 9 · Grouped Data</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/policy-evaluation.html">
+ <span class="dropdown-text">Session 10 · Policy Evaluation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/workshop.html">
+ <span class="dropdown-text">Session 11 · Project Workshop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/presentations.html">
+ <span class="dropdown-text">Session 12 · Project Presentations</span></a>
+  </li>  
+    </ul>
+</li>
+  <li class="nav-item">
+    <a class="nav-link" href="../project.html"> 
+<span class="menu-text">Final Project</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../resources.html"> 
+<span class="menu-text">Resources</span></a>
+  </li>  
+</ul>
+</div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active"><h2 id="toc-title">On this page</h2>
+   
+  <ul>
+<li><a href="#the-data" id="toc-the-data" class="nav-link active" data-scroll-target="#the-data">The data</a></li>
+  <li><a href="#part-1-the-rollout" id="toc-part-1-the-rollout" class="nav-link" data-scroll-target="#part-1-the-rollout">Part 1: The rollout</a></li>
+  <li><a href="#part-2-a-comparison-that-falls-short" id="toc-part-2-a-comparison-that-falls-short" class="nav-link" data-scroll-target="#part-2-a-comparison-that-falls-short">Part 2: A comparison that falls short</a></li>
+  <li><a href="#part-3-two-way-fixed-effects" id="toc-part-3-two-way-fixed-effects" class="nav-link" data-scroll-target="#part-3-two-way-fixed-effects">Part 3: Two-way fixed effects</a></li>
+  <li><a href="#part-4-group-time-estimates" id="toc-part-4-group-time-estimates" class="nav-link" data-scroll-target="#part-4-group-time-estimates">Part 4: Group-time estimates</a></li>
+  <li><a href="#part-5-present-it" id="toc-part-5-present-it" class="nav-link" data-scroll-target="#part-5-present-it">Part 5: Present it</a></li>
+  <li><a href="#project-checkpoint-2" id="toc-project-checkpoint-2" class="nav-link" data-scroll-target="#project-checkpoint-2">Project checkpoint 2</a></li>
+  </ul><div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="policy-evaluation.docx"><i class="bi bi-file-word"></i>MS Word</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title">
+<h1 class="title">Homework: Policy Evaluation</h1>
+<p class="subtitle lead">CRJU 816 · due Sunday, April 4, 11:59 pm</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header><p><strong>Instructions:</strong> complete everything below in a single <code>.R</code> script. Your script must run from top to bottom when I run it. Write your answers to the questions as comments. Submit the <code>.R</code> file through <strong>Canvas</strong>.</p>
+<p>Most of the code is given. The work is in reading the output and writing clear sentences about it. Every step is one you ran in the <a href="../labs/policy-evaluation.html">lab</a>, on different data. The evidence in these data is weaker and less tidy than in the lab. Some estimates will disagree with each other, and some will be indistinguishable from zero. Report what you find. A plain statement that the evidence is weak or mixed earns full credit when that is what the output shows.</p>
+<section id="the-data" class="level2"><h2 class="anchored" data-anchor-id="the-data">The data</h2>
+<p>Between 2012 and 2016 the Chicago Police Department trained its officers in procedural justice, in a one-day course. The file follows 4,000 officers for 72 months, from January 2011 (period 1) through December 2016 (period 72). One row is one officer in one month, so the file has 288,000 rows.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead><tr class="header">
+<th>Variable</th>
+<th>What it is</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>officer</code></td>
+<td>Officer number in this file, 1 to 4,000</td>
+</tr>
+<tr class="even">
+<td><code>period</code></td>
+<td>Month of the observation, 1 to 72. Period 1 is January 2011 and period 13 is January 2012.</td>
+</tr>
+<tr class="odd">
+<td><code>first_trained</code></td>
+<td>The period in which the officer was first trained, 13 to 72</td>
+</tr>
+<tr class="even">
+<td><code>force</code></td>
+<td>Number of times the officer used force in the month</td>
+</tr>
+<tr class="odd">
+<td><code>complaints</code></td>
+<td>Number of complaints against the officer in the month</td>
+</tr>
+<tr class="even">
+<td><code>sustained</code></td>
+<td>Number of those complaints that were sustained or settled</td>
+</tr>
+</tbody>
+</table>
+<p>Things to know before you start:</p>
+<ul>
+<li>
+<strong>The source.</strong> The file is a random sample of 4,000 of the 7,785 officers in the data frame <code>pj_officer_level_balanced</code> of the R package staggered. The study is Wood, Tyler, and Papachristos (2020), “Procedural justice training reduces police use of force and complaints against officers,” <em>PNAS</em> 117(18): 9815-9821, <a href="https://doi.org/10.1073/pnas.1920671117" class="uri">https://doi.org/10.1073/pnas.1920671117</a>.</li>
+<li>
+<strong>The article was corrected.</strong> The correction is in <em>PNAS</em> 118(27): e2110138118 (2021), <a href="https://doi.org/10.1073/pnas.2110138118" class="uri">https://doi.org/10.1073/pnas.2110138118</a>. The original article reported reductions in complaints, sustained complaints, and use of force. After the correction, the authors report evidence of a reduction in use of force with a wide confidence interval, and no statistically significant evidence of an effect on complaints or sustained complaints. The corrected analysis uses officer-level data and the Callaway and Sant’Anna method, which is the method in Part 4.</li>
+<li>
+<strong>Your estimates will differ from the published ones.</strong> You have a sample of about half the officers, so your standard errors are larger than the published ones and your estimates will not match them. Do not describe your results as a replication.</li>
+<li>
+<strong>How officers got their training dates.</strong> The Chicago Police Department trained its officers on different dates over about five years. Roth and Sant’Anna describe the timing as randomly assigned, with exceptions (a pilot group, special units, and some early volunteers), and the data frame used here includes officers covered by those exceptions. The file has no column that identifies them. Roth and Sant’Anna’s paper is “Efficient Estimation for Staggered Rollout Designs,” <em>Journal of Political Economy Microeconomics</em> 1(4): 669-709 (2023), <a href="https://doi.org/10.1086/726581" class="uri">https://doi.org/10.1086/726581</a>. These pages used its arXiv version.</li>
+<li>
+<strong>No officer is never trained.</strong> Every officer in the file is trained by December 2016. Every comparison in this homework uses officers who are not yet trained.</li>
+<li>
+<strong>What the outcomes count.</strong> The article says use of force comes from reports that officers are required to file when they use force, and it notes that there is no guarantee officers file one every time. It says complaints reflect civilians’ assessments, which may or may not line up with conduct that broke a law or a rule. The package’s help page describes <code>complaints</code> as “Number of complaints (setlled and sustained)” and <code>sustained</code> as “Number of sustained complaints.” These pages read <code>complaints</code> as all complaints received and <code>sustained</code> as complaints that were sustained or ended in a settlement. That reading is an inference. In the 12 months before training, the means of the two columns match the figures the corrected analysis reports for all complaints and for sustained or settled complaints. No package document says so.</li>
+<li>
+<strong><code>sustained</code> is rare.</strong> It is 0 in 99.7 percent of the rows, and it is 0 for every officer in the last two months of the file. The documentation does not say how complete the late records are. This homework does not use <code>sustained</code> as an outcome, and you should not interpret its fall at the end of the file.</li>
+<li>
+<strong><code>first_trained</code> is a month, not a date.</strong> In the package’s data it is the date the help page calls the “Exact date of first training assignment,” rounded to the nearest first of the month. An officer whose date is March 20 has <code>first_trained</code> equal to the period for April. For those officers the month before <code>first_trained</code> contains the date. Question 6 comes back to this.</li>
+</ul>
+<p><strong>The question:</strong> did use of force and complaints change after officers were trained, compared with officers who had not yet been trained, and how much does the answer depend on how the comparison is made?</p>
+<p>Start your script with:</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org">tidyverse</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://bcallaway11.github.io/did/">did</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://lrberge.github.io/fixest/">fixest</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://modelsummary.com">modelsummary</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">pj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/pj-training-sample.csv"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>trained <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html">as.integer</a></span><span class="op">(</span><span class="va">period</span> <span class="op">&gt;=</span> <span class="va">first_trained</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The file is about 5 MB. <code>trained</code> is 1 from the officer’s first trained month on.</p>
+<p>All the outcomes are small numbers: the average officer uses force about once in two years. To make them readable, multiply a mean or an estimate by 100 and read it as a number per 100 officers per month.</p>
+</section><section id="part-1-the-rollout" class="level2"><h2 class="anchored" data-anchor-id="part-1-the-rollout">Part 1: The rollout</h2>
+<p><strong>1.</strong> Count the officers trained in each month, and compute the yearly means:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">cohorts</span> <span class="op">&lt;-</span> <span class="va">pj</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html">distinct</a></span><span class="op">(</span><span class="va">officer</span>, <span class="va">first_trained</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">first_trained</span>, name <span class="op">=</span> <span class="st">"officers"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">cohorts</span><span class="op">)</span></span>
+<span><span class="va">cohorts</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="va">officers</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="fl">12</span><span class="op">)</span></span>
+<span><span class="va">cohorts</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/desc.html">desc</a></span><span class="op">(</span><span class="va">officers</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">pj</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2011</span> <span class="op">+</span> <span class="op">(</span><span class="va">period</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html">%/%</a></span> <span class="fl">12</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span></span>
+<span>    share_trained <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">trained</span><span class="op">)</span>,</span>
+<span>    force <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">force</span><span class="op">)</span>,</span>
+<span>    complaints <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">complaints</span><span class="op">)</span>,</span>
+<span>    .by <span class="op">=</span> <span class="va">year</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>How many training months (cohorts) are there? How many of them have fewer than 10 officers in this file?</li>
+<li>In which year does the share of officer-months that are trained first pass one half?</li>
+<li>What happened to use of force and to complaints per 100 officers per month between 2011 and 2016? Describe it. Do not explain it.</li>
+</ul>
+<p><strong>2.</strong> Plot the share of officers trained by month:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">pj</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>share_trained <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">trained</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">period</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">period</span>, <span class="va">share_trained</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Period (1 is January 2011)"</span>, y <span class="op">=</span> <span class="st">"Share of officers trained"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>In the last 12 periods, about what share of officers are not yet trained? What does that mean for any comparison that needs not-yet-trained officers in those months?</li>
+</ul></section><section id="part-2-a-comparison-that-falls-short" class="level2"><h2 class="anchored" data-anchor-id="part-2-a-comparison-that-falls-short">Part 2: A comparison that falls short</h2>
+<p><strong>3.</strong> Compare the officer-months after training with the officer-months before it:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">pj</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span></span>
+<span>    officer_months <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>    force <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">force</span><span class="op">)</span>,</span>
+<span>    complaints <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">complaints</span><span class="op">)</span>,</span>
+<span>    .by <span class="op">=</span> <span class="va">trained</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>By how much do use of force and complaints differ between trained and not-yet-trained officer-months?</li>
+<li>Give two reasons this difference is not an estimate of what the training did. Use your answers to question 1.</li>
+</ul></section><section id="part-3-two-way-fixed-effects" class="level2"><h2 class="anchored" data-anchor-id="part-3-two-way-fixed-effects">Part 3: Two-way fixed effects</h2>
+<p><strong>4.</strong> Fit the two-way fixed effects model for each outcome:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">twfe_force</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://lrberge.github.io/fixest/reference/feols.html">feols</a></span><span class="op">(</span><span class="va">force</span> <span class="op">~</span> <span class="va">trained</span> <span class="op">|</span> <span class="va">officer</span> <span class="op">+</span> <span class="va">period</span>, data <span class="op">=</span> <span class="va">pj</span>, cluster <span class="op">=</span> <span class="op">~</span><span class="va">officer</span><span class="op">)</span></span>
+<span><span class="va">twfe_complaints</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://lrberge.github.io/fixest/reference/feols.html">feols</a></span><span class="op">(</span><span class="va">complaints</span> <span class="op">~</span> <span class="va">trained</span> <span class="op">|</span> <span class="va">officer</span> <span class="op">+</span> <span class="va">period</span>, data <span class="op">=</span> <span class="va">pj</span>, cluster <span class="op">=</span> <span class="op">~</span><span class="va">officer</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/modelsummary/man/modelsummary.html">modelsummary</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="st">"Use of force"</span> <span class="op">=</span> <span class="va">twfe_force</span>, <span class="st">"Complaints"</span> <span class="op">=</span> <span class="va">twfe_complaints</span><span class="op">)</span>,</span>
+<span>  fmt <span class="op">=</span> <span class="st">"%.4f"</span>,</span>
+<span>  gof_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"nobs"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>Report each coefficient with its 95 percent interval, per 100 officers per month.</li>
+<li>Compare the sign of the coefficient for use of force with the difference in question 3.</li>
+<li>Every officer is eventually trained. For an officer trained late in the rollout, which officers does this model use as the comparison? Why is that a problem if what training does to an officer changes over the months after it? Step 6 of the lab has the argument.</li>
+</ul></section><section id="part-4-group-time-estimates" class="level2"><h2 class="anchored" data-anchor-id="part-4-group-time-estimates">Part 4: Group-time estimates</h2>
+<p>Each <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> call below takes up to a minute. The standard errors come from a bootstrap, so set the seed on the line before every <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> and every <code><a href="https://bcallaway11.github.io/did/reference/aggte.html">aggte()</a></code>.</p>
+<p><strong>5.</strong> Estimate the group-time effects for use of force, with officers who are not yet trained as the comparison group, and average them:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">cs_force</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt</a></span><span class="op">(</span></span>
+<span>  yname <span class="op">=</span> <span class="st">"force"</span>,</span>
+<span>  tname <span class="op">=</span> <span class="st">"period"</span>,</span>
+<span>  idname <span class="op">=</span> <span class="st">"officer"</span>,</span>
+<span>  gname <span class="op">=</span> <span class="st">"first_trained"</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">pj</span>,</span>
+<span>  control_group <span class="op">=</span> <span class="st">"notyettreated"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">simple_force</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://bcallaway11.github.io/did/reference/aggte.html">aggte</a></span><span class="op">(</span><span class="va">cs_force</span>, type <span class="op">=</span> <span class="st">"simple"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html">summary</a></span><span class="op">(</span><span class="va">simple_force</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>What do the warnings from <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> say, and what do they limit?</li>
+<li>Report the estimate with its 95 percent interval, per 100 officers per month. Does the interval include zero?</li>
+<li>Compare the estimate with the mean for not-yet-trained officer-months in question 3. About what percent of that mean is it?</li>
+<li>Compare the sign with the two-way fixed effects coefficient in question 4. Which of the two do you trust more here, and why?</li>
+<li>Write one sentence that reports this estimate under its assumption. Name the assumption in terms of officers and months, not in the words “parallel trends” alone.</li>
+</ul>
+<p><strong>6.</strong> Look at the estimates by months since training:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">dynamic_force</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://bcallaway11.github.io/did/reference/aggte.html">aggte</a></span><span class="op">(</span><span class="va">cs_force</span>, type <span class="op">=</span> <span class="st">"dynamic"</span>, min_e <span class="op">=</span> <span class="op">-</span><span class="fl">12</span>, max_e <span class="op">=</span> <span class="fl">24</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://bcallaway11.github.io/did/reference/ggdid.html">ggdid</a></span><span class="op">(</span><span class="va">dynamic_force</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Months since first trained"</span>, y <span class="op">=</span> <span class="st">"Uses of force per officer per month"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">broom</span><span class="fu">::</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="va">dynamic_force</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">event.time</span> <span class="op">&gt;=</span> <span class="op">-</span><span class="fl">6</span>, <span class="va">event.time</span> <span class="op">&lt;=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">event.time</span>, <span class="va">estimate</span>, <span class="va">std.error</span>, <span class="va">conf.low</span>, <span class="va">conf.high</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>Among the 12 months before training, which estimate stands out? How large is it next to the average estimate in question 5?</li>
+<li>
+<code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> measures every estimate after training against the month before <code>first_trained</code>. If use of force was unusually high in that month, what does that do to the estimates after training?</li>
+<li>Reread the note on <code>first_trained</code> in the data description. Give one reason the month before <code>first_trained</code> might not be an ordinary month before training. Say what the data can and cannot tell you about that.</li>
+</ul>
+<p><strong>7.</strong> Repeat question 5 for complaints (<code>yname = "complaints"</code>), with <code>set.seed(816)</code> before <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> and before <code>aggte(type = "simple")</code>.</p>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>Report the estimate with its 95 percent interval, per 100 officers per month.</li>
+<li>Write the sentence a careful author would write about complaints. “No effect” is not that sentence.</li>
+</ul>
+<p><strong>8.</strong> Change the base month. <code>anticipation = 1</code> tells <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> to measure against the month two months before <code>first_trained</code>. It also takes out of the comparison group, for each month, the officers who are first trained in the month after it:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">cs_force_2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt</a></span><span class="op">(</span></span>
+<span>  yname <span class="op">=</span> <span class="st">"force"</span>,</span>
+<span>  tname <span class="op">=</span> <span class="st">"period"</span>,</span>
+<span>  idname <span class="op">=</span> <span class="st">"officer"</span>,</span>
+<span>  gname <span class="op">=</span> <span class="st">"first_trained"</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">pj</span>,</span>
+<span>  control_group <span class="op">=</span> <span class="st">"notyettreated"</span>,</span>
+<span>  anticipation <span class="op">=</span> <span class="fl">1</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">simple_force_2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://bcallaway11.github.io/did/reference/aggte.html">aggte</a></span><span class="op">(</span><span class="va">cs_force_2</span>, type <span class="op">=</span> <span class="st">"simple"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html">summary</a></span><span class="op">(</span><span class="va">simple_force_2</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>Report the estimate with its 95 percent interval. How far did it move from the estimate in question 5, and in which direction?</li>
+<li>Neither base month is the correct one by any rule you can check in these data. What do the two estimates together let you say about use of force after training in this sample?</li>
+</ul></section><section id="part-5-present-it" class="level2"><h2 class="anchored" data-anchor-id="part-5-present-it">Part 5: Present it</h2>
+<p><strong>9.</strong> Make one table and one figure.</p>
+<ul>
+<li>
+<strong>The table:</strong> build a data frame with one row for each estimate of the change in use of force (the difference in question 3, the two-way fixed effects coefficient, the <code><a href="https://bcallaway11.github.io/did/reference/aggte.html">aggte()</a></code> estimate from question 5, and the <code><a href="https://bcallaway11.github.io/did/reference/aggte.html">aggte()</a></code> estimate from question 8) and columns for the estimate and its 95 percent interval, all per 100 officers per month. Add the two rows for complaints from questions 4 and 7. Pass it to <code><a href="https://rdrr.io/pkg/modelsummary/man/datasummary_df.html">datasummary_df()</a></code> with a title and a note that names the data, the number of officers, and the comparison group.</li>
+<li>
+<strong>The figure:</strong> the plot from question 6, with a title, a subtitle that says what the bars are, and axis labels a reader outside the department could understand.</li>
+</ul>
+<p><strong>10. In comments,</strong> write two versions of your answer to the question at the top of this page:</p>
+<ul>
+<li>four or five sentences for the results section of a journal article</li>
+<li>four or five sentences for the deputy chief who oversees the department’s training division, who has never taken a statistics course and has to decide whether to keep paying for the training</li>
+</ul>
+<p>Each version has to give an estimate with its interval, name the comparison and the assumption it rests on, say how the estimate changed when the base month changed, and say what this sample cannot show. Neither version may say that the training reduced, increased, or did not change anything as a plain fact.</p>
+</section><section id="project-checkpoint-2" class="level2"><h2 class="anchored" data-anchor-id="project-checkpoint-2">Project checkpoint 2</h2>
+<p>This homework includes the second checkpoint of your final project: your first results. The instructions are on the <a href="../project.html#checkpoint-2">Final Project page</a>. Submit the checkpoint as its own <code>.R</code> script, separate from your homework script. It is due with this homework, Sunday, April 4, 11:59 pm.</p>
+
+
+</section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer"><div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>CRJU 816 · Spring 2027 · Scott M. Mourtgos · University of South Carolina</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+</body></html>

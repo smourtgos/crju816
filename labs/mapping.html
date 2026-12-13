@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Lab: Crime Mapping – CRJU 816</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-84cb686640d042177fa90b9a4eb69106.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script><link href="../site_libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet">
+<script src="../site_libs/htmlwidgets-1.6.4/htmlwidgets.js"></script><script src="../site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script><link href="../site_libs/leaflet-1.3.1/leaflet.css" rel="stylesheet">
+<script src="../site_libs/leaflet-1.3.1/leaflet.js"></script><link href="../site_libs/leafletfix-1.0.0/leafletfix.css" rel="stylesheet">
+<script src="../site_libs/proj4-2.6.2/proj4.min.js"></script><script src="../site_libs/Proj4Leaflet-1.0.1/proj4leaflet.js"></script><link href="../site_libs/rstudio_leaflet-1.3.1/rstudio_leaflet.css" rel="stylesheet">
+<script src="../site_libs/leaflet-binding-2.2.3/leaflet.js"></script><script src="../site_libs/leaflet-providers-2.0.0/leaflet-providers_2.0.0.js"></script><script src="../site_libs/leaflet-providers-plugin-2.2.3/leaflet-providers-plugin.js"></script>
+</head>
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top"><nav class="navbar navbar-expand-lg " data-bs-theme="dark"><div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">CRJU 816</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+<li class="nav-item">
+    <a class="nav-link" href="../schedule.html"> 
+<span class="menu-text">Schedule</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../syllabus.html"> 
+<span class="menu-text">Syllabus</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../start-here.html"> 
+<span class="menu-text">Start Here</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-sessions" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Sessions</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-sessions">
+<li>
+    <a class="dropdown-item" href="../sessions/regression.html">
+ <span class="dropdown-text">Session 1 · Multiple Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/logistic.html">
+ <span class="dropdown-text">Session 2 · Logistic Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/counts.html">
+ <span class="dropdown-text">Session 3 · Counts and Rates</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/missing-data.html">
+ <span class="dropdown-text">Session 4 · Missing Data and Imputation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/mapping.html">
+ <span class="dropdown-text">Session 5 · Crime Mapping</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/forecasting.html">
+ <span class="dropdown-text">Session 6 · Time Series and Forecasting</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/midterm.html">
+ <span class="dropdown-text">Session 7 · Midterm Exam</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/prediction.html">
+ <span class="dropdown-text">Session 8 · Predictive Models</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/grouped-data.html">
+ <span class="dropdown-text">Session 9 · Grouped Data</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/policy-evaluation.html">
+ <span class="dropdown-text">Session 10 · Policy Evaluation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/workshop.html">
+ <span class="dropdown-text">Session 11 · Project Workshop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/presentations.html">
+ <span class="dropdown-text">Session 12 · Project Presentations</span></a>
+  </li>  
+    </ul>
+</li>
+  <li class="nav-item">
+    <a class="nav-link" href="../project.html"> 
+<span class="menu-text">Final Project</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../resources.html"> 
+<span class="menu-text">Resources</span></a>
+  </li>  
+</ul>
+</div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active"><h2 id="toc-title">On this page</h2>
+   
+  <ul>
+<li><a href="#setup" id="toc-setup" class="nav-link active" data-scroll-target="#setup">Setup</a></li>
+  <li>
+<a href="#walkthrough" id="toc-walkthrough" class="nav-link" data-scroll-target="#walkthrough">Walkthrough</a>
+  <ul class="collapse">
+<li><a href="#look-at-the-incident-table" id="toc-look-at-the-incident-table" class="nav-link" data-scroll-target="#look-at-the-incident-table">1. Look at the incident table</a></li>
+  <li><a href="#turn-the-table-into-points" id="toc-turn-the-table-into-points" class="nav-link" data-scroll-target="#turn-the-table-into-points">2. Turn the table into points</a></li>
+  <li><a href="#project-the-points" id="toc-project-the-points" class="nav-link" data-scroll-target="#project-the-points">3. Project the points</a></li>
+  <li><a href="#a-first-map" id="toc-a-first-map" class="nav-link" data-scroll-target="#a-first-map">4. A first map</a></li>
+  <li><a href="#a-spatial-join" id="toc-a-spatial-join" class="nav-link" data-scroll-target="#a-spatial-join">5. A spatial join</a></li>
+  <li><a href="#check-the-join" id="toc-check-the-join" class="nav-link" data-scroll-target="#check-the-join">6. Check the join</a></li>
+  <li><a href="#counts-and-rates-by-area" id="toc-counts-and-rates-by-area" class="nav-link" data-scroll-target="#counts-and-rates-by-area">7. Counts and rates by area</a></li>
+  <li><a href="#class-breaks" id="toc-class-breaks" class="nav-link" data-scroll-target="#class-breaks">8. Class breaks</a></li>
+  <li><a href="#a-kernel-density-estimate" id="toc-a-kernel-density-estimate" class="nav-link" data-scroll-target="#a-kernel-density-estimate">9. A kernel density estimate</a></li>
+  <li><a href="#bandwidth" id="toc-bandwidth" class="nav-link" data-scroll-target="#bandwidth">10. Bandwidth</a></li>
+  <li><a href="#crime-concentration" id="toc-crime-concentration" class="nav-link" data-scroll-target="#crime-concentration">11. Crime concentration</a></li>
+  <li><a href="#the-finished-map" id="toc-the-finished-map" class="nav-link" data-scroll-target="#the-finished-map">12. The finished map</a></li>
+  <li><a href="#check-the-hot-spots-on-a-street-map" id="toc-check-the-hot-spots-on-a-street-map" class="nav-link" data-scroll-target="#check-the-hot-spots-on-a-street-map">13. Check the hot spots on a street map</a></li>
+  </ul>
+</li>
+  <li><a href="#your-turn" id="toc-your-turn" class="nav-link" data-scroll-target="#your-turn">Your Turn</a></li>
+  <li><a href="#if-you-have-done-this-before" id="toc-if-you-have-done-this-before" class="nav-link" data-scroll-target="#if-you-have-done-this-before">If you have done this before</a></li>
+  </ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title">
+<h1 class="title">Lab: Crime Mapping</h1>
+<p class="subtitle lead">CRJU 816 · Session 5</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header><p><strong>Goal:</strong> make the maps a crime analyst makes, and see which choices change the picture. The Walkthrough maps robbery across Chicago in 2025: points, counts and rates by community area, a kernel density hot spot map, and a measure of how concentrated robbery is. In Your Turn you do the same for burglary.</p>
+<p><strong>How labs work:</strong> run the Setup chunk as it is, follow the Walkthrough with me, then complete the <strong>Your Turn</strong> tasks in your own script. That script is what you submit to Canvas before you leave.</p>
+<section id="setup" class="level2"><h2 class="anchored" data-anchor-id="setup">Setup</h2>
+<p>Open RStudio, start a new R script, and run:</p>
+<div class="cell">
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org">tidyverse</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://r-spatial.github.io/sf/">sf</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/r-tmap/tmap">tmap</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">incidents</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/chicago-points-2025.csv"</span><span class="op">)</span></span>
+<span><span class="va">blocks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/chicago-blocks-2025.csv"</span><span class="op">)</span></span>
+<span><span class="va">areas</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/chicago-areas.csv"</span><span class="op">)</span></span>
+<span><span class="va">boundaries</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_read.html">st_read</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/chicago-community-areas.geojson"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>sf</code> and <code>tmap</code> are new this week. If <code><a href="https://r-spatial.github.io/sf/">library(sf)</a></code> fails, run <code>install.packages(c("sf", "tmap"))</code> once. You also need one function from MASS, <code><a href="https://rdrr.io/pkg/MASS/man/kde2d.html">MASS::kde2d()</a></code>. As in the counts lab, call it by its full name and do not run <code><a href="http://www.stats.ox.ac.uk/pub/MASS4/">library(MASS)</a></code>.</p>
+<p>The four files hold the same city at three units of analysis:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 19%">
+<col style="width: 29%">
+<col style="width: 14%">
+<col style="width: 36%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Object</th>
+<th style="text-align: left;">One row is</th>
+<th style="text-align: right;">Rows</th>
+<th style="text-align: left;">What it holds</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>incidents</code></td>
+<td style="text-align: left;">one reported incident</td>
+<td style="text-align: right;">32,818</td>
+<td style="text-align: left;">every robbery, burglary, and motor vehicle theft reported for 2025, with its block, community area, and coordinates</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>blocks</code></td>
+<td style="text-align: left;">one block</td>
+<td style="text-align: right;">28,357</td>
+<td style="text-align: left;">every block with at least one reported incident of any kind in 2025, with counts</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>areas</code></td>
+<td style="text-align: left;">one community area</td>
+<td style="text-align: right;">77</td>
+<td style="text-align: left;">the file from the regression and counts sessions. Today it supplies the number of residents.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>boundaries</code></td>
+<td style="text-align: left;">one community area</td>
+<td style="text-align: right;">77</td>
+<td style="text-align: left;">the outline of each area</td>
+</tr>
+</tbody>
+</table>
+<p><code>incidents</code>, <code>blocks</code>, and <code>boundaries</code> come from the <a href="https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2">City of Chicago data portal</a> and were pulled on November 14, 2026. On that day the portal held 238,229 incidents for 2025. <code>areas</code> was built from an earlier pull that held 237,472. The portal revises its records, so counts from the two pulls do not agree exactly. The queries are in <code>R/build-mapping-data.R</code> in the course repository.</p>
+<p><strong>The question:</strong> where was robbery concentrated in Chicago in 2025, and how much does the answer depend on the choices the analyst makes?</p>
+</section><section id="walkthrough" class="level2"><h2 class="anchored" data-anchor-id="walkthrough">Walkthrough</h2>
+<section id="look-at-the-incident-table" class="level3"><h3 class="anchored" data-anchor-id="look-at-the-incident-table">1. Look at the incident table</h3>
+<div class="cell">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">robberies</span> <span class="op">&lt;-</span> <span class="va">incidents</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">primary_type</span> <span class="op">==</span> <span class="st">"ROBBERY"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html">glimpse</a></span><span class="op">(</span><span class="va">robberies</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Rows: 5,816
+Columns: 8
+$ id                   &lt;dbl&gt; 13707933, 13708050, 13708784, 13708051, 13708027,…
+$ date                 &lt;dttm&gt; 2025-01-01 01:40:00, 2025-01-01 02:50:00, 2025-0…
+$ primary_type         &lt;chr&gt; "ROBBERY", "ROBBERY", "ROBBERY", "ROBBERY", "ROBB…
+$ location_description &lt;chr&gt; "APARTMENT", "SIDEWALK", "STREET", "PARKING LOT /…
+$ block                &lt;chr&gt; "0000X W 37TH ST", "004XX N WELLS ST", "076XX S Y…
+$ community_area       &lt;dbl&gt; 35, 8, 43, 8, 32, 28, 46, 43, 44, 68, 22, 25, 68,…
+$ latitude             &lt;dbl&gt; 41.82734, 41.88954, 41.75671, 41.88971, 41.87939,…
+$ longitude            &lt;dbl&gt; -87.62812, -87.63402, -87.56633, -87.63402, -87.6…</code></pre>
+</div>
+</div>
+<p>One row is one reported robbery. Three things about the columns, from the portal’s documentation:</p>
+<ul>
+<li>
+<code>date</code> is the date and time of the incident. The portal says it is sometimes a best estimate. The file carries no time zone, so R labels the times UTC. The portal does not say which zone they are in. This lab treats them as Chicago clock times, which fits the hourly pattern: robberies are fewest from 6 to 9 in the morning and most frequent at 9 in the evening.</li>
+<li>
+<code>block</code> is the address with its last digits replaced by X.</li>
+<li>
+<code>latitude</code> and <code>longitude</code> are not the true location. The portal says each published location is shifted from the actual one and falls on the same block.</li>
+</ul>
+<p>Some robberies have no coordinates. Count them by month:</p>
+<div class="cell">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">robberies</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span>month <span class="op">=</span> <span class="fu"><a href="https://lubridate.tidyverse.org/reference/month.html">month</a></span><span class="op">(</span><span class="va">date</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>robberies <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, no_coordinates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">latitude</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 12 × 3
+   month robberies no_coordinates
+   &lt;dbl&gt;     &lt;int&gt;          &lt;int&gt;
+ 1     1       545              2
+ 2     2       406              1
+ 3     3       436             18
+ 4     4       424             14
+ 5     5       538              1
+ 6     6       617              1
+ 7     7       570              1
+ 8     8       564              0
+ 9     9       444             16
+10    10       436              1
+11    11       450              0
+12    12       386              0</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> 55 of the 5,816 robberies have no coordinates, and 48 of those 55 are in March, April, and September. A point map can show only the robberies that have coordinates. In the terms of the missing-data session, that is a complete-case analysis, and here the missing values depend on the month. For a map of the year the loss is 0.9 percent. For a map of September alone it is 3.6 percent. The sample of 30,000 incidents from the logistic session has the same kind of gap: 190 incidents without coordinates, 172 of them in March and April.</p>
+<p>Now check the community area numbers. Chicago’s areas are numbered 1 to 77.</p>
+<div class="cell">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">robberies</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span>area_is_zero <span class="op">=</span> <span class="va">community_area</span> <span class="op">==</span> <span class="fl">0</span>, no_coordinates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">latitude</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 3
+  area_is_zero no_coordinates     n
+  &lt;lgl&gt;        &lt;lgl&gt;          &lt;int&gt;
+1 FALSE        FALSE           5761
+2 FALSE        TRUE              47
+3 TRUE         TRUE               8</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> 8 robberies have a community area of 0. There is no area 0. It is a missing value that is not written as <code>NA</code>, like the <code>Unknown</code> race in the missing-data homework. All 8 also have no coordinates, so these robberies cannot be placed on any map in this lab.</p>
+</section><section id="turn-the-table-into-points" class="level3"><h3 class="anchored" data-anchor-id="turn-the-table-into-points">2. Turn the table into points</h3>
+<p>So far <code>robberies</code> is an ordinary table that has two columns of numbers called <code>latitude</code> and <code>longitude</code>. <code><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html">st_as_sf()</a></code> turns it into a spatial object. It needs the names of the coordinate columns, x first and then y, and a code that says what kind of coordinates they are. Rows without coordinates have to be dropped first.</p>
+<div class="cell">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">robbery_sf</span> <span class="op">&lt;-</span> <span class="va">robberies</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">latitude</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html">st_as_sf</a></span><span class="op">(</span>coords <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"longitude"</span>, <span class="st">"latitude"</span><span class="op">)</span>, crs <span class="op">=</span> <span class="fl">4326</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">robbery_sf</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Simple feature collection with 5761 features and 6 fields
+Geometry type: POINT
+Dimension:     XY
+Bounding box:  xmin: -87.87642 ymin: 41.64918 xmax: -87.52527 ymax: 42.02036
+Geodetic CRS:  WGS 84
+# A tibble: 5,761 × 7
+         id date                primary_type location_description          block
+ *    &lt;dbl&gt; &lt;dttm&gt;              &lt;chr&gt;        &lt;chr&gt;                         &lt;chr&gt;
+ 1 13707933 2025-01-01 01:40:00 ROBBERY      APARTMENT                     0000…
+ 2 13708050 2025-01-01 02:50:00 ROBBERY      SIDEWALK                      004X…
+ 3 13708784 2025-01-01 02:52:00 ROBBERY      STREET                        076X…
+ 4 13708051 2025-01-01 03:00:00 ROBBERY      PARKING LOT / GARAGE (NON RE… 004X…
+ 5 13708027 2025-01-01 03:41:00 ROBBERY      SMALL RETAIL STORE            001X…
+ 6 13708201 2025-01-01 04:00:00 ROBBERY      SIDEWALK                      025X…
+ 7 13708670 2025-01-01 04:00:00 ROBBERY      RESIDENCE                     087X…
+ 8 13710807 2025-01-01 04:05:00 ROBBERY      STREET                        020X…
+ 9 13708066 2025-01-01 04:37:00 ROBBERY      STREET                        009X…
+10 13708263 2025-01-01 05:40:00 ROBBERY      STREET                        069X…
+# ℹ 5,751 more rows
+# ℹ 2 more variables: community_area &lt;dbl&gt;, geometry &lt;POINT [°]&gt;</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> an sf object is a data frame with one more column, <code>geometry</code>, that holds the location of each row. Everything you know about data frames still works: <code><a href="https://dplyr.tidyverse.org/reference/filter.html">filter()</a></code>, <code><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate()</a></code>, <code><a href="https://dplyr.tidyverse.org/reference/count.html">count()</a></code>, joins. The header says the geometry type is <code>POINT</code> and the coordinate reference system is WGS 84. That is what the code 4326 means: longitude and latitude in degrees, the system GPS uses.</p>
+</section><section id="project-the-points" class="level3"><h3 class="anchored" data-anchor-id="project-the-points">3. Project the points</h3>
+<p>Longitude and latitude are angles, not distances. Measure one degree of each from a point in Chicago:</p>
+<div class="cell">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/sfc.html">st_sfc</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st.html">st_point</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">87.7</span>, <span class="fl">41.8</span><span class="op">)</span><span class="op">)</span>, <span class="co"># a point in Chicago: longitude, then latitude</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st.html">st_point</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">86.7</span>, <span class="fl">41.8</span><span class="op">)</span><span class="op">)</span>, <span class="co"># one degree of longitude to the east</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st.html">st_point</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">87.7</span>, <span class="fl">42.8</span><span class="op">)</span><span class="op">)</span>, <span class="co"># one degree of latitude to the north</span></span>
+<span>  crs <span class="op">=</span> <span class="fl">4326</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_measures.html">st_distance</a></span><span class="op">(</span><span class="va">p</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">p</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Units: [m]
+         [,1]
+[1,] 82892.81</code></pre>
+</div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_measures.html">st_distance</a></span><span class="op">(</span><span class="va">p</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">p</span><span class="op">[</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Units: [m]
+         [,1]
+[1,] 111195.1</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> at Chicago one degree of longitude is about 83 kilometers and one degree of latitude is about 111. <code><a href="https://r-spatial.github.io/sf/reference/geos_measures.html">st_distance()</a></code> got this right because sf measures on the globe when the coordinates are longitude and latitude. A function that takes x and y as plain numbers does not. <code>kde2d()</code>, which you use in step 9, is one of those. Given degrees, it would smooth 1.34 times as far north to south as east to west, and its bandwidth would be in degrees.</p>
+<p>A <strong>projected</strong> coordinate reference system puts the city on a flat grid with x and y in units of distance. Each one is built for a region. For Chicago, use the State Plane system for eastern Illinois, in meters. Its code is 26971. Check a code before you use it:</p>
+<div class="cell">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_crs.html">st_crs</a></span><span class="op">(</span><span class="fl">26971</span><span class="op">)</span><span class="op">$</span><span class="va">Name</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "NAD83 / Illinois East"</code></pre>
+</div>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_crs.html">st_crs</a></span><span class="op">(</span><span class="fl">26971</span><span class="op">)</span><span class="op">$</span><span class="va">units_gdal</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "metre"</code></pre>
+</div>
+</div>
+<p>Transform the points and the boundaries. Every layer has to be in the same system before you combine them.</p>
+<div class="cell">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">robbery_sf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_transform.html">st_transform</a></span><span class="op">(</span><span class="va">robbery_sf</span>, <span class="fl">26971</span><span class="op">)</span></span>
+<span><span class="va">boundaries</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_transform.html">st_transform</a></span><span class="op">(</span><span class="va">boundaries</span>, <span class="fl">26971</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_coordinates.html">st_coordinates</a></span><span class="op">(</span><span class="va">robbery_sf</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>            X        Y
+[1,] 358583.6 573165.7
+[2,] 358037.4 580070.3
+[3,] 363787.1 565364.9</code></pre>
+</div>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_measures.html">st_area</a></span><span class="op">(</span><span class="va">boundaries</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>598145591 [m^2]</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the coordinates are now meters east and north of the projection’s origin. A difference of 500 in X is 500 meters on the ground. The 77 areas cover 598,145,591 square meters, which is 598 square kilometers.</p>
+</section><section id="a-first-map" class="level3"><h3 class="anchored" data-anchor-id="a-first-map">4. A first map</h3>
+<p><code><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf()</a></code> draws whatever geometry an sf object holds. Add <code><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html">theme_void()</a></code> to drop the axes, which a map does not need.</p>
+<div class="cell">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">boundaries</span>, fill <span class="op">=</span> <span class="st">"grey95"</span>, color <span class="op">=</span> <span class="st">"grey60"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">robbery_sf</span>, size <span class="op">=</span> <span class="fl">0.4</span>, alpha <span class="op">=</span> <span class="fl">0.4</span>, color <span class="op">=</span> <span class="st">"#73000A"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="mapping_files/figure-html/dot-map-1.png" class="img-fluid figure-img" width="576"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Reading it:</strong> there are many dots downtown, across the West Side, and over a wide part of the South Side, and few on the Northwest and Southwest Sides. Beyond that, a dot map is hard to read. Dots pile on top of each other, and you cannot tell ten robberies at one corner from one. The 5,761 robberies with coordinates sit at only 4,910 different points, and one point has 19.</p>
+</section><section id="a-spatial-join" class="level3"><h3 class="anchored" data-anchor-id="a-spatial-join">5. A spatial join</h3>
+<p>A <strong>spatial join</strong> attaches columns from one layer to another by location. Here it answers: which community area contains each robbery? <code>join = st_within</code> matches a point to the polygon it falls inside.</p>
+<div class="cell">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">joined</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_join.html">st_join</a></span><span class="op">(</span></span>
+<span>  <span class="va">robbery_sf</span>,</span>
+<span>  <span class="va">boundaries</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span>area_joined <span class="op">=</span> <span class="va">community_area</span>, <span class="va">community</span><span class="op">)</span>,</span>
+<span>  join <span class="op">=</span> <span class="va">st_within</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">joined</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_drop_geometry</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">community</span>, sort <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 2
+  community                  n
+  &lt;chr&gt;                  &lt;int&gt;
+1 Austin                   339
+2 Near North Side          253
+3 Loop                     230
+4 Greater Grand Crossing   227
+5 South Shore              219</code></pre>
+</div>
+</div>
+<p><code><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_drop_geometry()</a></code> turns the result back into an ordinary table, which is all <code><a href="https://dplyr.tidyverse.org/reference/count.html">count()</a></code> needs.</p>
+</section><section id="check-the-join" class="level3"><h3 class="anchored" data-anchor-id="check-the-join">6. Check the join</h3>
+<p>The file already has the area the police recorded, in <code>community_area</code>. That makes it possible to check the join against something.</p>
+<div class="cell">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">joined</span> <span class="op">&lt;-</span> <span class="va">joined</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>check <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/case-and-replace-when.html">case_when</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">area_joined</span><span class="op">)</span> <span class="op">~</span> <span class="st">"outside every area"</span>,</span>
+<span>    <span class="va">area_joined</span> <span class="op">==</span> <span class="va">community_area</span> <span class="op">~</span> <span class="st">"same area as recorded"</span>,</span>
+<span>    <span class="cn">TRUE</span> <span class="op">~</span> <span class="st">"different area"</span></span>
+<span>  <span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">joined</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_drop_geometry</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">check</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  check                     n
+  &lt;chr&gt;                 &lt;int&gt;
+1 different area          193
+2 outside every area       26
+3 same area as recorded  5542</code></pre>
+</div>
+</div>
+<p>How far are the robberies in the first two rows from the area the police recorded?</p>
+<div class="cell">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">differ</span> <span class="op">&lt;-</span> <span class="va">joined</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">check</span> <span class="op">!=</span> <span class="st">"same area as recorded"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">recorded_area</span> <span class="op">&lt;-</span> <span class="va">boundaries</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html">match</a></span><span class="op">(</span><span class="va">differ</span><span class="op">$</span><span class="va">community_area</span>, <span class="va">boundaries</span><span class="op">$</span><span class="va">community_area</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">differ</span><span class="op">$</span><span class="va">meters</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_measures.html">st_distance</a></span><span class="op">(</span><span class="va">differ</span>, <span class="va">recorded_area</span>, by_element <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">differ</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_drop_geometry</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">check</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span></span>
+<span>    robberies <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>    median_meters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html">median</a></span><span class="op">(</span><span class="va">meters</span><span class="op">)</span>,</span>
+<span>    within_10_meters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">meters</span> <span class="op">&lt;</span> <span class="fl">10</span><span class="op">)</span>,</span>
+<span>    farthest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">max</a></span><span class="op">(</span><span class="va">meters</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 5
+  check              robberies median_meters within_10_meters farthest
+  &lt;chr&gt;                  &lt;int&gt;         &lt;dbl&gt;            &lt;dbl&gt;    &lt;dbl&gt;
+1 different area           193         0.774            0.886   811.  
+2 outside every area        26         0.655            1         1.75</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the join agrees with the recorded area for 5,542 of the 5,761 robberies. It puts 193 in a different area (3.4 percent) and 26 outside every area. Nearly all of these sit on a line. Of the 193, 89 percent are within 10 meters of the area the police recorded, and the 26 that fall outside every area are all within 2 meters of the area the police recorded. The farthest of the 193 is 811 meters from its recorded area.</p>
+<p>The disagreement comes from where these points sit, not from a mistake in the join. A point within a few meters of a boundary can land on either side of it, and a position that close to a line cannot be trusted in these data: the published coordinates are shifted within the block, and the boundary file for this course was simplified to within 5 meters of the portal’s lines.</p>
+<p>It would not matter if few robberies happened on boundaries. Compare the two counts for each area:</p>
+<div class="cell">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">full_join</a></span><span class="op">(</span></span>
+<span>  <span class="va">robberies</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">community_area</span>, name <span class="op">=</span> <span class="st">"recorded"</span><span class="op">)</span>,</span>
+<span>  <span class="va">joined</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_drop_geometry</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span>community_area <span class="op">=</span> <span class="va">area_joined</span>, name <span class="op">=</span> <span class="st">"by_join"</span><span class="op">)</span>,</span>
+<span>  by <span class="op">=</span> <span class="st">"community_area"</span></span>
+<span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="va">areas</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">community_area</span>, <span class="va">community</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"community_area"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>difference <span class="op">=</span> <span class="va">by_join</span> <span class="op">-</span> <span class="va">recorded</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/desc.html">desc</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html">abs</a></span><span class="op">(</span><span class="va">difference</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">community</span>, <span class="va">recorded</span>, <span class="va">by_join</span>, <span class="va">difference</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 4
+  community              recorded by_join difference
+  &lt;chr&gt;                     &lt;int&gt;   &lt;int&gt;      &lt;int&gt;
+1 Greater Grand Crossing      196     227         31
+2 Chatham                     188     161        -27
+3 Fuller Park                  56      33        -23
+4 Englewood                   149     166         17
+5 Austin                      354     339        -15</code></pre>
+</div>
+</div>
+<p>Fuller Park has 56 robberies by the police record and 33 by the join. Look at where its robberies are:</p>
+<div class="cell">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fuller</span> <span class="op">&lt;-</span> <span class="va">boundaries</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">community</span> <span class="op">==</span> <span class="st">"Fuller Park"</span><span class="op">)</span></span>
+<span><span class="va">box</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_bbox.html">st_bbox</a></span><span class="op">(</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_unary.html">st_buffer</a></span><span class="op">(</span><span class="va">fuller</span>, <span class="fl">400</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">boundaries</span>, fill <span class="op">=</span> <span class="st">"grey96"</span>, color <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">fuller</span>, fill <span class="op">=</span> <span class="st">"#F8DDB3"</span>, color <span class="op">=</span> <span class="st">"grey40"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span>data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">joined</span>, <span class="va">community_area</span> <span class="op">==</span> <span class="fl">37</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>color <span class="op">=</span> <span class="va">check</span>, shape <span class="op">=</span> <span class="va">check</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">coord_sf</a></span><span class="op">(</span>xlim <span class="op">=</span> <span class="va">box</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"xmin"</span>, <span class="st">"xmax"</span><span class="op">)</span><span class="op">]</span>, ylim <span class="op">=</span> <span class="va">box</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"ymin"</span>, <span class="st">"ymax"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html">scale_color_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"different area"</span> <span class="op">=</span> <span class="st">"#73000A"</span>, <span class="st">"same area as recorded"</span> <span class="op">=</span> <span class="st">"#1B2A4A"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html">scale_shape_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"different area"</span> <span class="op">=</span> <span class="fl">17</span>, <span class="st">"same area as recorded"</span> <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"The join puts it in"</span>, shape <span class="op">=</span> <span class="st">"The join puts it in"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="mapping_files/figure-html/fuller-map-1.png" class="img-fluid figure-img" width="528"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><code><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">coord_sf()</a></code> with <code>xlim</code> and <code>ylim</code> zooms the map. The limits are in the units of the projection, meters, and <code><a href="https://r-spatial.github.io/sf/reference/st_bbox.html">st_bbox()</a></code> supplies them.</p>
+<p><strong>Reading it:</strong> the points are the robberies the police recorded in Fuller Park, the shaded area. Most of the ones the join puts somewhere else, the triangles, are in a cluster on the area’s southern edge. The cluster sits on the line.</p>
+<p>For counts by community area, use the recorded column. It does not depend on which side of a line a shifted point lands, and it includes the robberies that have no coordinates. Use a spatial join when the file does not carry the unit you need: a police beat, a census tract, a grid cell, a buffer around a school.</p>
+</section><section id="counts-and-rates-by-area" class="level3"><h3 class="anchored" data-anchor-id="counts-and-rates-by-area">7. Counts and rates by area</h3>
+<p>Count the robberies in each area, attach the counts and the population to the boundaries, and compute a rate. Robbery is rare enough that a rate per 10,000 residents is easier to read than a rate per 1,000.</p>
+<div class="cell">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">area_counts</span> <span class="op">&lt;-</span> <span class="va">robberies</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">community_area</span>, name <span class="op">=</span> <span class="st">"robberies"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">area_map</span> <span class="op">&lt;-</span> <span class="va">boundaries</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="va">areas</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">community_area</span>, <span class="va">population</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"community_area"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="va">area_counts</span>, by <span class="op">=</span> <span class="st">"community_area"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">area_map</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_drop_geometry</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">robberies</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  community_area   community population robberies
+1              9 Edison Park      11558        NA</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> Edison Park has no row in <code>area_counts</code>, so the join left its count missing. No robbery was reported there in 2025. <code><a href="https://dplyr.tidyverse.org/reference/count.html">count()</a></code> counts rows, and a place with no incidents has no rows. An incident file never says where nothing happened. You have to put the zeros in yourself:</p>
+<div class="cell">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">area_map</span> <span class="op">&lt;-</span> <span class="va">area_map</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span></span>
+<span>    robberies <span class="op">=</span> <span class="fu"><a href="https://tidyr.tidyverse.org/reference/replace_na.html">replace_na</a></span><span class="op">(</span><span class="va">robberies</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>    rate <span class="op">=</span> <span class="va">robberies</span> <span class="op">/</span> <span class="va">population</span> <span class="op">*</span> <span class="fl">10000</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="va">area_map</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_drop_geometry</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/desc.html">desc</a></span><span class="op">(</span><span class="va">robberies</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">community</span>, <span class="va">population</span>, <span class="va">robberies</span>, <span class="va">rate</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>        community population robberies     rate
+1          Austin      97452       354 36.32558
+2 Near North Side     107331       254 23.66511
+3     South Shore      53588       232 43.29327
+4            Loop      42550       229 53.81904
+5  Near West Side      68165       217 31.83452</code></pre>
+</div>
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">area_map</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_drop_geometry</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/desc.html">desc</a></span><span class="op">(</span><span class="va">rate</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">community</span>, <span class="va">population</span>, <span class="va">robberies</span>, <span class="va">rate</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>               community population robberies      rate
+1            Fuller Park   2344.578        56 238.84892
+2     West Garfield Park  15096.000       150  99.36407
+3 Greater Grand Crossing  29143.000       196  67.25457
+4              Englewood  23195.000       149  64.23798
+5                Chatham  29941.563       188  62.78897</code></pre>
+</div>
+</div>
+<p>The first table is the top five areas by count. The second is the top five by rate. Map both. A map that colors areas by a value is a <strong>choropleth</strong>.</p>
+<div class="cell">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">area_map</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">robberies</span><span class="op">)</span>, color <span class="op">=</span> <span class="st">"white"</span>, linewidth <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html">scale_fill_distiller</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span>, direction <span class="op">=</span> <span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Robberies"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="mapping_files/figure-html/choropleth-count-1.png" class="img-fluid figure-img" width="576"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">area_map</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">rate</span><span class="op">)</span>, color <span class="op">=</span> <span class="st">"white"</span>, linewidth <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html">scale_fill_distiller</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span>, direction <span class="op">=</span> <span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Robberies\nper 10,000\nresidents"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="mapping_files/figure-html/choropleth-rate-1.png" class="img-fluid figure-img" width="576"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Reading it:</strong> the two maps do not show the same city. By count, Austin is the darkest area, with 354 robberies, followed by the Near North Side, South Shore, the Loop, and the Near West Side. By rate, Fuller Park is far above every other area, at 239 robberies per 10,000 residents. The next highest is West Garfield Park, at 99. With Fuller Park on the scale, most of the other areas are hard to tell apart. Austin, first by count, ranks 18 of 77 by rate.</p>
+<p>Neither map is the right one in general. A count answers “where are the most robberies?”, which is often the question behind a decision about where to send officers. A rate answers “where is robbery most common relative to the people there?”, and that depends on the exposure being right. Check it for the two areas you already know from the counts session:</p>
+<div class="cell">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">rail</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"CTA TRAIN"</span>, <span class="st">"CTA PLATFORM"</span>, <span class="st">"CTA STATION"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">robberies</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">community_area</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">32</span>, <span class="fl">37</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">community_area</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>robberies <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, on_rail <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">location_description</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="va">rail</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 3
+  community_area robberies on_rail
+           &lt;dbl&gt;     &lt;int&gt;   &lt;int&gt;
+1             32       229      48
+2             37        56      34</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> area 37 is Fuller Park. It has about 2,345 residents, and 34 of its 56 robberies were recorded on a Chicago Transit Authority train, on a platform, or in a station. Area 32 is the Loop, where 48 of 229 were. The people robbed on trains and platforms are riders, and a rider need not live in the area. As in the counts session, the number of residents is the wrong exposure for these areas, and these data have no count of the people who pass through.</p>
+</section><section id="class-breaks" class="level3"><h3 class="anchored" data-anchor-id="class-breaks">8. Class breaks</h3>
+<p>The two maps above shade each area on a continuous scale. Published choropleths often put the areas into a few classes instead, because five colors are easier to tell apart than 77 shades. Then someone has to choose where one class ends and the next begins. Here are three ways to cut the robbery rate into five classes:</p>
+<div class="cell">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">breaks_equal</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">max</a></span><span class="op">(</span><span class="va">area_map</span><span class="op">$</span><span class="va">rate</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
+<span><span class="va">breaks_quantile</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html">quantile</a></span><span class="op">(</span><span class="va">area_map</span><span class="op">$</span><span class="va">rate</span>, probs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0.2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">breaks_hand</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span>, <span class="fl">20</span>, <span class="fl">40</span>, <span class="fl">80</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">max</a></span><span class="op">(</span><span class="va">area_map</span><span class="op">$</span><span class="va">rate</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html">rbind</a></span><span class="op">(</span><span class="va">breaks_equal</span>, <span class="va">breaks_quantile</span>, <span class="va">breaks_hand</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                0%  20%  40%   60%   80%  100%
+breaks_equal     0 47.8 95.5 143.3 191.1 238.8
+breaks_quantile  0  8.2 14.5  20.9  37.9 238.8
+breaks_hand      0 10.0 20.0  40.0  80.0 238.8</code></pre>
+</div>
+</div>
+<ul>
+<li>
+<strong>Equal intervals</strong> split the range from the lowest rate to the highest into five pieces of the same width.</li>
+<li>
+<strong>Quantiles</strong> put the same number of areas in each class.</li>
+<li>
+<strong>Chosen by hand:</strong> round numbers, each about double the one before.</li>
+</ul>
+<p><code><a href="https://rdrr.io/r/base/cut.html">cut()</a></code> assigns each area to a class. Stack the three versions and draw them side by side:</p>
+<div class="cell">
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">classed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html">bind_rows</a></span><span class="op">(</span></span>
+<span>  <span class="va">area_map</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="st">"Equal intervals"</span>, class <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html">cut</a></span><span class="op">(</span><span class="va">rate</span>, <span class="va">breaks_equal</span>, labels <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, include.lowest <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="va">area_map</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="st">"Quantiles"</span>, class <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html">cut</a></span><span class="op">(</span><span class="va">rate</span>, <span class="va">breaks_quantile</span>, labels <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, include.lowest <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="va">area_map</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="st">"Chosen by hand"</span>, class <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html">cut</a></span><span class="op">(</span><span class="va">rate</span>, <span class="va">breaks_hand</span>, labels <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, include.lowest <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>scheme <span class="op">=</span> <span class="fu"><a href="https://forcats.tidyverse.org/reference/fct_inorder.html">fct_inorder</a></span><span class="op">(</span><span class="va">scheme</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">classed</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_drop_geometry</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">scheme</span>, <span class="va">class</span>, .drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">class</span>, values_from <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 6
+  scheme            `1`   `2`   `3`   `4`   `5`
+  &lt;fct&gt;           &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt;
+1 Equal intervals    68     7     1     0     1
+2 Quantiles          16    15    15    15    16
+3 Chosen by hand     22    22    18    13     2</code></pre>
+</div>
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">classed</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="va">class</span><span class="op">)</span>, color <span class="op">=</span> <span class="st">"white"</span>, linewidth <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">scheme</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html">scale_fill_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span>, name <span class="op">=</span> <span class="st">"Class\n(5 = highest)"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="mapping_files/figure-html/breaks-map-1.png" class="img-fluid figure-img" width="864"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Reading it:</strong> the same 77 rates give three different maps.</p>
+<ul>
+<li>With equal intervals, 68 of the 77 areas are in the lowest class. Fuller Park stretches the range, so the map shows one dark area and a city that looks nearly uniform.</li>
+<li>With quantiles, each class has 15 or 16 areas, so about a fifth of the city is in the darkest class whatever the rates are. The darkest class runs from 37.9 to 238.8 robberies per 10,000. Areas that differ by a factor of 6 get the same color.</li>
+<li>The breaks chosen by hand fall between the two. They put 2 areas in the top class and 22 in the bottom one.</li>
+</ul>
+<p>No scheme is correct. Quantile and equal-interval breaks are computed from the data, so they move every time the data change, and two maps made that way cannot be compared by color. Breaks chosen by hand can stay fixed from one month or one offense to the next. Whatever you choose, print the breaks in the legend, in the units of the rate. For a map with one scheme, leave <code>labels = 1:5</code> out of <code><a href="https://rdrr.io/r/base/cut.html">cut()</a></code>, and each class is labeled with its range. <code><a href="https://r-spatial.github.io/classInt/reference/classIntervals.html">classInt::classIntervals()</a></code> computes other schemes, including natural breaks, which mapping programs commonly offer.</p>
+</section><section id="a-kernel-density-estimate" class="level3"><h3 class="anchored" data-anchor-id="a-kernel-density-estimate">9. A kernel density estimate</h3>
+<p>A choropleth can only show differences between areas. Robbery does not stop at an area’s edge, and a large area can hide a small cluster. A <strong>kernel density estimate</strong> does not use areas at all. The idea:</p>
+<ul>
+<li>lay a fine grid over the city</li>
+<li>put a normal curve on top of every robbery</li>
+<li>at each grid point, add up the heights of all the curves</li>
+</ul>
+<p>Where many robberies are close together the curves stack up, and the total is high. The <strong>bandwidth</strong> is the width of each curve. Here it is the standard deviation of the normal curve, in meters.</p>
+<p><code><a href="https://rdrr.io/pkg/MASS/man/kde2d.html">MASS::kde2d()</a></code> does the computing. It takes the x and y coordinates as two plain vectors, which is why the points had to be projected.</p>
+<div class="cell">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">sigma</span> <span class="op">&lt;-</span> <span class="fl">500</span> <span class="co"># bandwidth: the standard deviation of each normal curve, in meters</span></span>
+<span></span>
+<span><span class="va">xy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_coordinates.html">st_coordinates</a></span><span class="op">(</span><span class="va">robbery_sf</span><span class="op">)</span></span>
+<span><span class="va">city</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_combine.html">st_union</a></span><span class="op">(</span><span class="va">boundaries</span><span class="op">)</span></span>
+<span><span class="va">box</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_bbox.html">st_bbox</a></span><span class="op">(</span><span class="va">city</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">k</span> <span class="op">&lt;-</span> <span class="fu">MASS</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/MASS/man/kde2d.html">kde2d</a></span><span class="op">(</span></span>
+<span>  x <span class="op">=</span> <span class="va">xy</span><span class="op">[</span>, <span class="st">"X"</span><span class="op">]</span>,</span>
+<span>  y <span class="op">=</span> <span class="va">xy</span><span class="op">[</span>, <span class="st">"Y"</span><span class="op">]</span>,</span>
+<span>  h <span class="op">=</span> <span class="fl">4</span> <span class="op">*</span> <span class="va">sigma</span>,</span>
+<span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">box</span><span class="op">[</span><span class="st">"xmax"</span><span class="op">]</span> <span class="op">-</span> <span class="va">box</span><span class="op">[</span><span class="st">"xmin"</span><span class="op">]</span>, <span class="va">box</span><span class="op">[</span><span class="st">"ymax"</span><span class="op">]</span> <span class="op">-</span> <span class="va">box</span><span class="op">[</span><span class="st">"ymin"</span><span class="op">]</span><span class="op">)</span> <span class="op">/</span> <span class="fl">200</span><span class="op">)</span>,</span>
+<span>  lims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">box</span><span class="op">[</span><span class="st">"xmin"</span><span class="op">]</span>, <span class="va">box</span><span class="op">[</span><span class="st">"xmax"</span><span class="op">]</span>, <span class="va">box</span><span class="op">[</span><span class="st">"ymin"</span><span class="op">]</span>, <span class="va">box</span><span class="op">[</span><span class="st">"ymax"</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/str.html">str</a></span><span class="op">(</span><span class="va">k</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>List of 3
+ $ x: num [1:174] 332578 332779 332980 333181 333382 ...
+ $ y: num [1:210] 552875 553076 553277 553478 553679 ...
+ $ z: num [1:174, 1:210] 5.40e-319 1.26e-312 2.50e-306 4.24e-300 6.09e-294 ...</code></pre>
+</div>
+</div>
+<p>What each argument does:</p>
+<ul>
+<li>
+<code>h</code> is the bandwidth, but not in the units you would expect. <code>kde2d()</code> divides <code>h</code> by 4 and uses the result as the standard deviation of the normal curve. To get a standard deviation of 500 meters you have to pass <code>h = 4 * 500</code>. Type <code><a href="https://rdrr.io/pkg/MASS/man/kde2d.html">MASS::kde2d</a></code> in the console to see the line <code>h &lt;- h/4</code> in the function. Other programs define bandwidth in other ways, so a bandwidth is not comparable across programs until you know what each one means by it.</li>
+<li>
+<code>lims</code> is the rectangle the grid covers: the bounding box of the city.</li>
+<li>
+<code>n</code> is the number of grid points in each direction. Dividing the width and the height of the box by 200 gives grid points about 200 meters apart.</li>
+</ul>
+<p><code>kde2d()</code> returns the grid coordinates, <code>x</code> and <code>y</code>, and a matrix <code>z</code> with the estimate at each grid point. Check what <code>z</code> adds up to:</p>
+<div class="cell">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">cell_area</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">k</span><span class="op">$</span><span class="va">x</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">-</span> <span class="va">k</span><span class="op">$</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="op">*</span> <span class="op">(</span><span class="va">k</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">-</span> <span class="va">k</span><span class="op">$</span><span class="va">y</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">cell_area</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 40381.19</code></pre>
+</div>
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">k</span><span class="op">$</span><span class="va">z</span><span class="op">)</span> <span class="op">*</span> <span class="va">cell_area</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.9987129</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> each grid point stands for a cell of about 40,381 square meters. <code>z</code> times the cell area, added over the grid, is 0.999. So <code>z</code> is a probability density: the share of all robberies per square meter. It is just under 1 because a little of the outermost curves falls outside the box.</p>
+<p>A share per square meter is not a useful unit for a map. Multiply by the number of robberies to get robberies per square meter, and by 1,000,000 to get robberies per square kilometer. Then put the grid into a table and keep the grid points that are inside the city:</p>
+<div class="cell">
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">density_500</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand_grid.html">expand_grid</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">k</span><span class="op">$</span><span class="va">y</span>, x <span class="op">=</span> <span class="va">k</span><span class="op">$</span><span class="va">x</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>per_km2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html">as.vector</a></span><span class="op">(</span><span class="va">k</span><span class="op">$</span><span class="va">z</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">xy</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1e6</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html">st_as_sf</a></span><span class="op">(</span>coords <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span><span class="op">)</span>, crs <span class="op">=</span> <span class="fl">26971</span>, remove <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_join.html">st_filter</a></span><span class="op">(</span><span class="va">city</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html">geom_tile</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">density_500</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">y</span>, fill <span class="op">=</span> <span class="va">per_km2</span><span class="op">)</span>, width <span class="op">=</span> <span class="fl">210</span>, height <span class="op">=</span> <span class="fl">210</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">boundaries</span>, fill <span class="op">=</span> <span class="cn">NA</span>, color <span class="op">=</span> <span class="st">"white"</span>, linewidth <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html">scale_fill_distiller</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span>, direction <span class="op">=</span> <span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Robberies\nper sq km"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="mapping_files/figure-html/kde-grid-1.png" class="img-fluid figure-img" width="624"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><code>expand_grid(y = k$y, x = k$x)</code> lists every grid point in the same order that <code>as.vector(k$z)</code> lists the estimates. <code><a href="https://r-spatial.github.io/sf/reference/st_join.html">st_filter()</a></code> keeps the grid points that fall inside the city outline. <code><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html">geom_tile()</a></code> draws one small rectangle per grid point. The grid points are about 200 meters apart. A <code>width</code> and <code>height</code> of 210 make the rectangles overlap a little. Without that, thin white gaps show between them.</p>
+<p><strong>Reading it:</strong> the units are robberies per square kilometer in 2025. The city as a whole had 5,761 located robberies on 598 square kilometers, which is 9.6 per square kilometer. The estimate reaches 107 downtown, near the line between the Loop and the Near North Side. Of the 14,782 grid points in the city, 87 have an estimate above 50, and 84 of those are in these two areas. A paler band crosses the West Side, and there are several separate patches on the South Side.</p>
+<p>What this map does not account for:</p>
+<ul>
+<li>
+<strong>Where people are.</strong> It shows robberies per square kilometer of ground, not per person. Downtown is also where many people are on the street, and these data have no count of them. The map says nothing about a person’s risk.</li>
+<li>
+<strong>Reporting.</strong> These are robberies reported to the police and recorded by them.</li>
+<li>
+<strong>The edge of the city.</strong> Part of each curve near the lake or the city limits falls outside the city, where there are no robberies to add, so the estimate is somewhat too low near the edges.</li>
+</ul></section><section id="bandwidth" class="level3"><h3 class="anchored" data-anchor-id="bandwidth">10. Bandwidth</h3>
+<p>The bandwidth is the analyst’s choice, and the map depends on it. To try several, put step 9 into a function. This is the same code with the points, the bandwidth, and the outline as arguments:</p>
+<div class="cell">
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">density_grid</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">points_sf</span>, <span class="va">sigma</span>, <span class="va">outline</span>, <span class="va">cell</span> <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">xy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_coordinates.html">st_coordinates</a></span><span class="op">(</span><span class="va">points_sf</span><span class="op">)</span></span>
+<span>  <span class="va">box</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_bbox.html">st_bbox</a></span><span class="op">(</span><span class="va">outline</span><span class="op">)</span></span>
+<span>  <span class="va">k</span> <span class="op">&lt;-</span> <span class="fu">MASS</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/MASS/man/kde2d.html">kde2d</a></span><span class="op">(</span></span>
+<span>    x <span class="op">=</span> <span class="va">xy</span><span class="op">[</span>, <span class="st">"X"</span><span class="op">]</span>,</span>
+<span>    y <span class="op">=</span> <span class="va">xy</span><span class="op">[</span>, <span class="st">"Y"</span><span class="op">]</span>,</span>
+<span>    h <span class="op">=</span> <span class="fl">4</span> <span class="op">*</span> <span class="va">sigma</span>,</span>
+<span>    n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">box</span><span class="op">[</span><span class="st">"xmax"</span><span class="op">]</span> <span class="op">-</span> <span class="va">box</span><span class="op">[</span><span class="st">"xmin"</span><span class="op">]</span>, <span class="va">box</span><span class="op">[</span><span class="st">"ymax"</span><span class="op">]</span> <span class="op">-</span> <span class="va">box</span><span class="op">[</span><span class="st">"ymin"</span><span class="op">]</span><span class="op">)</span> <span class="op">/</span> <span class="va">cell</span><span class="op">)</span>,</span>
+<span>    lims <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">box</span><span class="op">[</span><span class="st">"xmin"</span><span class="op">]</span>, <span class="va">box</span><span class="op">[</span><span class="st">"xmax"</span><span class="op">]</span>, <span class="va">box</span><span class="op">[</span><span class="st">"ymin"</span><span class="op">]</span>, <span class="va">box</span><span class="op">[</span><span class="st">"ymax"</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand_grid.html">expand_grid</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">k</span><span class="op">$</span><span class="va">y</span>, x <span class="op">=</span> <span class="va">k</span><span class="op">$</span><span class="va">x</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>per_km2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html">as.vector</a></span><span class="op">(</span><span class="va">k</span><span class="op">$</span><span class="va">z</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">xy</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1e6</span>, sigma <span class="op">=</span> <span class="va">sigma</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html">st_as_sf</a></span><span class="op">(</span>coords <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span><span class="op">)</span>, crs <span class="op">=</span> <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_crs.html">st_crs</a></span><span class="op">(</span><span class="va">points_sf</span><span class="op">)</span>, remove <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_join.html">st_filter</a></span><span class="op">(</span><span class="va">outline</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Run it at three bandwidths and stack the results:</p>
+<div class="cell">
+<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">three</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html">bind_rows</a></span><span class="op">(</span></span>
+<span>  <span class="fu">density_grid</span><span class="op">(</span><span class="va">robbery_sf</span>, sigma <span class="op">=</span> <span class="fl">250</span>, outline <span class="op">=</span> <span class="va">city</span><span class="op">)</span>,</span>
+<span>  <span class="fu">density_grid</span><span class="op">(</span><span class="va">robbery_sf</span>, sigma <span class="op">=</span> <span class="fl">500</span>, outline <span class="op">=</span> <span class="va">city</span><span class="op">)</span>,</span>
+<span>  <span class="fu">density_grid</span><span class="op">(</span><span class="va">robbery_sf</span>, sigma <span class="op">=</span> <span class="fl">1000</span>, outline <span class="op">=</span> <span class="va">city</span><span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>panel <span class="op">=</span> <span class="fu"><a href="https://forcats.tidyverse.org/reference/fct_inorder.html">fct_inorder</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="st">"Bandwidth"</span>, <span class="va">sigma</span>, <span class="st">"m"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html">geom_tile</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">three</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">y</span>, fill <span class="op">=</span> <span class="va">per_km2</span><span class="op">)</span>, width <span class="op">=</span> <span class="fl">210</span>, height <span class="op">=</span> <span class="fl">210</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">city</span>, fill <span class="op">=</span> <span class="cn">NA</span>, color <span class="op">=</span> <span class="st">"grey50"</span>, linewidth <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">panel</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html">scale_fill_distiller</a></span><span class="op">(</span></span>
+<span>    palette <span class="op">=</span> <span class="st">"Reds"</span>, direction <span class="op">=</span> <span class="fl">1</span>, trans <span class="op">=</span> <span class="st">"sqrt"</span>,</span>
+<span>    breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">25</span>, <span class="fl">50</span>, <span class="fl">100</span>, <span class="fl">150</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"Robberies\nper sq km"</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html">theme_void</a></span><span class="op">(</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="mapping_files/figure-html/bandwidths-1.png" class="img-fluid figure-img" width="864"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><code>trans = "sqrt"</code> spaces the colors by the square root of the density, so that the lower values in the third panel can still be told apart. The legend is still in robberies per square kilometer.</p>
+<p>Now compare the highest value in the city, and the highest value inside each of two areas, at the three bandwidths. Greater Grand Crossing is on the South Side and West Garfield Park is on the West Side.</p>
+<div class="cell">
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">three</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_join.html">st_join</a></span><span class="op">(</span><span class="va">boundaries</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">community</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html">st_drop_geometry</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">panel</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span></span>
+<span>    city <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">max</a></span><span class="op">(</span><span class="va">per_km2</span><span class="op">)</span>,</span>
+<span>    greater_grand_crossing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">max</a></span><span class="op">(</span><span class="va">per_km2</span><span class="op">[</span><span class="va">community</span> <span class="op">==</span> <span class="st">"Greater Grand Crossing"</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>    west_garfield_park <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">max</a></span><span class="op">(</span><span class="va">per_km2</span><span class="op">[</span><span class="va">community</span> <span class="op">==</span> <span class="st">"West Garfield Park"</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 4
+  panel             city greater_grand_crossing west_garfield_park
+  &lt;fct&gt;            &lt;dbl&gt;                  &lt;dbl&gt;              &lt;dbl&gt;
+1 Bandwidth 250 m  184.                   108.                76.3
+2 Bandwidth 500 m  107.                    44.5               50.2
+3 Bandwidth 1000 m  51.2                   26.7               33.8</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> all three panels show the same 5,761 robberies.</p>
+<ul>
+<li>
+<strong>The numbers change.</strong> The highest value in the city is 184 robberies per square kilometer at 250 meters, 107 at 500, and 51 at 1,000. A wider curve spreads each robbery over more ground, so the peaks are lower. A density from one bandwidth cannot be compared with a density from another.</li>
+<li>
+<strong>The picture changes.</strong> At 250 meters the map is a scatter of small spots. At 1,000 meters it is a few broad regions.</li>
+<li>
+<strong>The ranking changes.</strong> Downtown is highest at every bandwidth. Below it the order depends on the bandwidth. At 250 meters Greater Grand Crossing reaches 108 and West Garfield Park 76. At 1,000 meters Greater Grand Crossing reaches 27 and West Garfield Park 34. Greater Grand Crossing has two blocks with 20 and 17 robberies. No block in West Garfield Park has more than 8. Over its whole extent, though, West Garfield Park has 45 robberies per square kilometer and Greater Grand Crossing has 25. A narrow bandwidth ranks the place with the tight clusters higher. A wide one ranks the place where robberies are spread all through the area higher.</li>
+</ul>
+<p>A small bandwidth shows single blocks, and it also shows noise. At 250 meters one robbery adds 2.5 robberies per square kilometer at its own location, so a few robberies at one corner make a spot. A large bandwidth shows regions and hides the blocks. There is no correct bandwidth. Choose one that fits the decision the map is for, state it on the map, and look at one narrower and one wider before you believe a hot spot.</p>
+<p>If you leave <code>h</code> out, <code>kde2d()</code> chooses a bandwidth from the spread of the coordinates, separately for each direction. For these points that is a standard deviation of 866 meters east to west and 1,717 meters north to south. The help page for <code><a href="https://rdrr.io/pkg/MASS/man/bandwidth.nrd.html">MASS::bandwidth.nrd()</a></code> calls the rule a rule of thumb, and it is based on the normal distribution. Robberies in a city do not follow one normal distribution. Set <code>h</code> yourself.</p>
+</section><section id="crime-concentration" class="level3"><h3 class="anchored" data-anchor-id="crime-concentration">11. Crime concentration</h3>
+<p>A different question about the same robberies: what share of places accounts for half of them? The <code>blocks</code> file has one row for every block where at least one incident of any kind was reported in 2025.</p>
+<div class="cell">
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">blocks</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/desc.html">desc</a></span><span class="op">(</span><span class="va">robbery</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 7
+  block        incidents robbery burglary motor_vehicle_theft latitude longitude
+  &lt;chr&gt;            &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;               &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
+1 002XX W 47T…        63      22        0                   0     41.8     -87.6
+2 0000X W 95T…       157      21        0                   0     41.7     -87.6
+3 0000X W 79T…       115      20        0                   0     41.8     -87.6
+4 001XX W 35T…        67      18        0                   0     41.8     -87.6
+5 001XX W CER…        67      18        0                   0     41.9     -87.6</code></pre>
+</div>
+<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">blocks</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>blocks <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, with_a_robbery <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">robbery</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span>, robberies <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">robbery</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 3
+  blocks with_a_robbery robberies
+   &lt;int&gt;          &lt;int&gt;     &lt;dbl&gt;
+1  28357           3902      5816</code></pre>
+</div>
+</div>
+<p>Sort the blocks from the most robberies to the fewest and count how many it takes to reach half of the total. You will do this several times, so make it a function:</p>
+<div class="cell">
+<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">blocks_for_half</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">counts</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html">sort</a></span><span class="op">(</span><span class="va">counts</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/which.html">which</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cumsum.html">cumsum</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">n_half</span> <span class="op">&lt;-</span> <span class="fu">blocks_for_half</span><span class="op">(</span><span class="va">blocks</span><span class="op">$</span><span class="va">robbery</span><span class="op">)</span></span>
+<span><span class="va">n_half</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1000</code></pre>
+</div>
+<div class="sourceCode" id="cb64"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">n_half</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">blocks</span><span class="op">$</span><span class="va">robbery</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.2562788</code></pre>
+</div>
+<div class="sourceCode" id="cb66"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">n_half</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">blocks</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.03526466</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> half of the 5,816 robberies were on 1,000 blocks. What share of places that is depends on which places you count:</p>
+<ul>
+<li>25.6 percent of the 3,902 blocks that had a robbery</li>
+<li>3.5 percent of the 28,357 blocks that had a reported incident of any kind</li>
+<li>a smaller share still of all the blocks in Chicago. That number cannot be computed from this file. A block where nothing was reported in 2025 is not in an incident file, and these data do not say how many such blocks there are. You would need a list of every block in the city, such as a street centerline file.</li>
+</ul>
+<p>When you read “X percent of places account for half of crime”, find out which places are in the denominator before you compare it with another study.</p>
+<p><strong>A benchmark for chance.</strong> There are about 5 blocks in the file for every robbery. Even if robbers chose blocks at random, most blocks would have none, and the robberies would look concentrated. Deal the same number of robberies to the same blocks at random, with every block equally likely, and compute the same number:</p>
+<div class="cell">
+<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">random_block</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">blocks</span><span class="op">)</span>, size <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">blocks</span><span class="op">$</span><span class="va">robbery</span><span class="op">)</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">random_counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tabulate.html">tabulate</a></span><span class="op">(</span><span class="va">random_block</span>, nbins <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">blocks</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">blocks_for_half</span><span class="op">(</span><span class="va">random_counts</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 2350</code></pre>
+</div>
+<div class="sourceCode" id="cb70"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu">blocks_for_half</span><span class="op">(</span><span class="va">random_counts</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">blocks</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.08287195</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> at random, half of the robberies land on about 2,350 blocks, 8.3 percent of the blocks in the file. The real figure is 1,000 blocks, 3.5 percent. Robbery is more concentrated than chance alone would make it: half of it fits on 43 percent as many blocks. But chance alone already puts half of the robberies on 8.3 percent of the blocks, because there are far fewer robberies than blocks. The concentration to explain is the difference between 8.3 and 3.5 percent, not the difference between 50 and 3.5. Report the benchmark next to the number. Every run of <code><a href="https://rdrr.io/r/base/sample.html">sample()</a></code> gives a slightly different benchmark. Yours matches this page only if you ran <code>set.seed(816)</code> in the Setup chunk and nothing random since.</p>
+<p>Now look at the top of the list. Which blocks had 15 or more robberies, and where on those blocks were the robberies recorded?</p>
+<div class="cell">
+<div class="sourceCode" id="cb72"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">top_blocks</span> <span class="op">&lt;-</span> <span class="va">blocks</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">robbery</span> <span class="op">&gt;=</span> <span class="fl">15</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/desc.html">desc</a></span><span class="op">(</span><span class="va">robbery</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">top_table</span> <span class="op">&lt;-</span> <span class="va">robberies</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">block</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="va">top_blocks</span><span class="op">$</span><span class="va">block</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">block</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>robberies <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, on_rail <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">location_description</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="va">rail</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/desc.html">desc</a></span><span class="op">(</span><span class="va">robberies</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">top_table</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 3
+  block                 robberies on_rail
+  &lt;chr&gt;                     &lt;int&gt;   &lt;int&gt;
+1 002XX W 47TH ST              22      20
+2 0000X W 95TH ST              21      20
+3 0000X W 79TH ST              20      18
+4 001XX W 35TH ST              18      17
+5 001XX W CERMAK RD            18      17
+6 0000X W 69TH ST              17      15
+7 002XX W GARFIELD BLVD        17      14
+8 035XX N CLARK ST             17       0
+9 002XX W 63RD ST              16      14</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> 9 blocks had 15 or more robberies. On 8 of them, most of the robberies were recorded on a train, on a platform, or in a station (<code>on_rail</code>): 135 of 149 on those blocks together. A robbery on a train still gets one block in the file. The file does not say how that block was chosen, so read these as the places where the robberies were recorded.</p>
+</section><section id="the-finished-map" class="level3"><h3 class="anchored" data-anchor-id="the-finished-map">12. The finished map</h3>
+<p>A map for someone else needs four things the maps above do not have: a title that states the finding, a legend with units, the top blocks marked and explained, and a note that gives the source, the date, the bandwidth, and what is left out.</p>
+<div class="cell">
+<div class="sourceCode" id="cb74"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">top_sf</span> <span class="op">&lt;-</span> <span class="va">top_blocks</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html">st_as_sf</a></span><span class="op">(</span>coords <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"longitude"</span>, <span class="st">"latitude"</span><span class="op">)</span>, crs <span class="op">=</span> <span class="fl">4326</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_transform.html">st_transform</a></span><span class="op">(</span><span class="fl">26971</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">finished</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html">geom_tile</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">density_500</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">y</span>, fill <span class="op">=</span> <span class="va">per_km2</span><span class="op">)</span>, width <span class="op">=</span> <span class="fl">210</span>, height <span class="op">=</span> <span class="fl">210</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">boundaries</span>, fill <span class="op">=</span> <span class="cn">NA</span>, color <span class="op">=</span> <span class="st">"white"</span>, linewidth <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">city</span>, fill <span class="op">=</span> <span class="cn">NA</span>, color <span class="op">=</span> <span class="st">"grey40"</span>, linewidth <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">top_sf</span>, shape <span class="op">=</span> <span class="fl">1</span>, size <span class="op">=</span> <span class="fl">2.5</span>, stroke <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html">scale_fill_distiller</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Reds"</span>, direction <span class="op">=</span> <span class="fl">1</span>, name <span class="op">=</span> <span class="st">"Robberies per\nsquare kilometer"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span></span>
+<span>    title <span class="op">=</span> <span class="st">"Robbery in 2025 was densest downtown"</span>,</span>
+<span>    subtitle <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste0</a></span><span class="op">(</span></span>
+<span>      <span class="st">"Reported robberies per square kilometer.\n"</span>,</span>
+<span>      <span class="st">"Circles mark the "</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">top_table</span><span class="op">)</span>, <span class="st">" blocks with 15 or more. On "</span>,</span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">top_table</span><span class="op">$</span><span class="va">on_rail</span> <span class="op">&gt;</span> <span class="va">top_table</span><span class="op">$</span><span class="va">robberies</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span>, <span class="st">" of them, most were\n"</span>,</span>
+<span>      <span class="st">"recorded on transit trains or platforms or in stations."</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    caption <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste0</a></span><span class="op">(</span></span>
+<span>      <span class="st">"Source: Chicago Police Department incidents, City of Chicago data portal, pulled November 14, 2026.\n"</span>,</span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/format.html">format</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">robberies</span><span class="op">)</span>, big.mark <span class="op">=</span> <span class="st">","</span><span class="op">)</span>, <span class="st">" robberies reported for 2025. The "</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">robberies</span><span class="op">$</span><span class="va">latitude</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>      <span class="st">" without coordinates are not shown.\n"</span>,</span>
+<span>      <span class="st">"Kernel density estimate, normal kernel, standard deviation 500 m. White lines are community areas."</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html">theme_void</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html">theme</a></span><span class="op">(</span></span>
+<span>    plot.caption <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html">element_text</a></span><span class="op">(</span>hjust <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
+<span>    plot.title <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html">element_text</a></span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span>,</span>
+<span>    plot.title.position <span class="op">=</span> <span class="st">"plot"</span>,</span>
+<span>    plot.caption.position <span class="op">=</span> <span class="st">"plot"</span>,</span>
+<span>    legend.position <span class="op">=</span> <span class="st">"inside"</span>,</span>
+<span>    legend.position.inside <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>    legend.justification <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="va">finished</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="mapping_files/figure-html/finished-map-1.png" class="img-fluid figure-img" width="633"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The two <code>position</code> lines line the title and the caption up with the left edge of the figure. The three <code>legend</code> lines put the legend inside the map, in the empty lower left corner, so the map can use the full width. <code><a href="https://rdrr.io/r/base/paste.html">paste0()</a></code> builds the subtitle and the caption from the data, so the counts in them cannot go out of date. The date is typed, because it is a fact about the file and not something R can compute.</p>
+<p><strong>The sentence that goes with it:</strong> in 2025, reported robberies in Chicago were densest downtown, at about 107 per square kilometer against a citywide average of about 10, and on 8 of the 9 blocks with the most robberies, most were recorded on transit trains or platforms or in stations.</p>
+<p>Save it at a size and resolution fit for a report:</p>
+<div class="cell">
+<div class="sourceCode" id="cb75"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html">ggsave</a></span><span class="op">(</span><span class="st">"robbery-hot-spots.png"</span>, <span class="va">finished</span>, width <span class="op">=</span> <span class="fl">6.6</span>, height <span class="op">=</span> <span class="fl">7.6</span>, dpi <span class="op">=</span> <span class="fl">300</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>A district commander wants a map of the district, not of the city. The same map zooms with <code><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">coord_sf()</a></code>, as in step 6. This one covers six South Side areas and labels the blocks:</p>
+<div class="cell">
+<div class="sourceCode" id="cb76"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">south</span> <span class="op">&lt;-</span> <span class="va">boundaries</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">community</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span></span>
+<span>    <span class="st">"Armour Square"</span>, <span class="st">"Fuller Park"</span>, <span class="st">"Englewood"</span>,</span>
+<span>    <span class="st">"Greater Grand Crossing"</span>, <span class="st">"Chatham"</span>, <span class="st">"Roseland"</span></span>
+<span>  <span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/geos_unary.html">st_buffer</a></span><span class="op">(</span><span class="fl">3000</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_bbox.html">st_bbox</a></span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">finished</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">geom_sf_text</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">top_sf</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>label <span class="op">=</span> <span class="va">block</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">2.8</span>, hjust <span class="op">=</span> <span class="fl">0</span>, nudge_x <span class="op">=</span> <span class="fl">300</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsf.html">coord_sf</a></span><span class="op">(</span>xlim <span class="op">=</span> <span class="va">south</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"xmin"</span>, <span class="st">"xmax"</span><span class="op">)</span><span class="op">]</span>, ylim <span class="op">=</span> <span class="va">south</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"ymin"</span>, <span class="st">"ymax"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Robbery on part of the South Side, 2025"</span>, subtitle <span class="op">=</span> <span class="cn">NULL</span>, caption <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"right"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="mapping_files/figure-html/zoom-map-1.png" class="img-fluid figure-img" width="576"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><code>st_buffer(3000)</code> widens the six areas by 3,000 meters before <code><a href="https://r-spatial.github.io/sf/reference/st_bbox.html">st_bbox()</a></code> takes their bounding box, which leaves room for the labels. At this zoom the 200 meter grid cells show. For a map of one district, run <code>density_grid()</code> again with a smaller <code>cell</code>, and make the <code>width</code> and <code>height</code> in <code><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html">geom_tile()</a></code> a little larger than the new spacing.</p>
+</section><section id="check-the-hot-spots-on-a-street-map" class="level3"><h3 class="anchored" data-anchor-id="check-the-hot-spots-on-a-street-map">13. Check the hot spots on a street map</h3>
+<p>Before you hand a hot spot map to anyone, look at what is on the ground under each hot spot. tmap has an interactive mode that draws your layer on top of a street map you can zoom.</p>
+<div class="cell">
+<div class="sourceCode" id="cb77"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tmap_mode.html">tmap_mode</a></span><span class="op">(</span><span class="st">"view"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tm_shape.html">tm_shape</a></span><span class="op">(</span><span class="va">top_sf</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tm_symbols.html">tm_bubbles</a></span><span class="op">(</span>size <span class="op">=</span> <span class="st">"robbery"</span>, fill <span class="op">=</span> <span class="st">"#73000A"</span>, hover <span class="op">=</span> <span class="st">"block"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://r-tmap.github.io/tmap/reference/tm_basemap.html">tm_basemap</a></span><span class="op">(</span><span class="st">"OpenStreetMap"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<style>#legend01 { background: #FFFFFF; opacity: 1}</style>
+<div class="leaflet html-widget html-fill-item" id="htmlwidget-f0ecc747e6af9cb8755f" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-f0ecc747e6af9cb8755f">{"x":{"options":{"crs":{"crsClass":"L.CRS.EPSG3857","code":null,"proj4def":null,"projectedBounds":null,"options":{}},"attributionControl":true},"calls":[{"method":"createMapPane","args":["tmap401",401]},{"method":"addLayersControl","args":[[],"top_sf",{"collapsed":true,"autoZIndex":true,"position":"topleft"}]},{"method":"addProviderTiles","args":["OpenStreetMap",null,"OpenStreetMap",{"minZoom":0,"maxZoom":18,"maxNativeZoom":17,"tileSize":256,"subdomains":"abc","errorTileUrl":"","tms":false,"noWrap":false,"zoomOffset":0,"zoomReverse":false,"opacity":1,"zIndex":1,"detectRetina":false,"pane":"tilePane"}]},{"method":"addCircleMarkers","args":[[41.80912299999999,41.72163100000001,41.750939,41.83095400000001,41.85286799999999,41.769184,41.794504,41.94628999999999,41.779971],[-87.63198,-87.62463700000001,-87.62538900000001,-87.63067300000002,-87.63086199999999,-87.625809,-87.631632,-87.655783,-87.63129000000001],[9.3331,9.118517293273467,8.898761691688037,8.442106590236177,8.442106590236177,8.204252903137274,8.204252903137274,8.204252903137274,7.959294423274191],["X0000001","X0000002","X0000003","X0000004","X0000005","X0000006","X0000007","X0000008","X0000009"],"top_sf",{"interactive":true,"className":"","pane":"tmap401","stroke":true,"color":["#404040","#404040","#404040","#404040","#404040","#404040","#404040","#404040","#404040"],"weight":[1,1,1,1,1,1,1,1,1],"opacity":[1,1,1,1,1,1,1,1,1],"fill":true,"fillColor":["#73000A","#73000A","#73000A","#73000A","#73000A","#73000A","#73000A","#73000A","#73000A"],"fillOpacity":[1,1,1,1,1,1,1,1,1]},null,null,["<style> div.leaflet-popup-content {width:auto !important;}<\/style><div class=\"tmap-popup\" style=\"max-height:25em;overflow-y:auto;overflow-x:hidden;padding-right:0px;\"><table class=\"tmap-popup-table\"><thead><tr><th class=\"tmap-popup-title\" colspan=\"2\" style=\"text-align:left;\"><\/th><\/tr><\/thead><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>block<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>002XX W 47TH ST<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>incidents<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>63<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>robbery<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>22<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>burglary<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>motor_vehicle_theft<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><\/table><\/div>","<style> div.leaflet-popup-content {width:auto !important;}<\/style><div class=\"tmap-popup\" style=\"max-height:25em;overflow-y:auto;overflow-x:hidden;padding-right:0px;\"><table class=\"tmap-popup-table\"><thead><tr><th class=\"tmap-popup-title\" colspan=\"2\" style=\"text-align:left;\"><\/th><\/tr><\/thead><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>block<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0000X W 95TH ST<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>incidents<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>157<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>robbery<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>21<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>burglary<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>motor_vehicle_theft<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><\/table><\/div>","<style> div.leaflet-popup-content {width:auto !important;}<\/style><div class=\"tmap-popup\" style=\"max-height:25em;overflow-y:auto;overflow-x:hidden;padding-right:0px;\"><table class=\"tmap-popup-table\"><thead><tr><th class=\"tmap-popup-title\" colspan=\"2\" style=\"text-align:left;\"><\/th><\/tr><\/thead><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>block<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0000X W 79TH ST<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>incidents<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>115<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>robbery<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>20<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>burglary<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>motor_vehicle_theft<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><\/table><\/div>","<style> div.leaflet-popup-content {width:auto !important;}<\/style><div class=\"tmap-popup\" style=\"max-height:25em;overflow-y:auto;overflow-x:hidden;padding-right:0px;\"><table class=\"tmap-popup-table\"><thead><tr><th class=\"tmap-popup-title\" colspan=\"2\" style=\"text-align:left;\"><\/th><\/tr><\/thead><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>block<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>001XX W 35TH ST<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>incidents<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>67<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>robbery<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>18<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>burglary<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>motor_vehicle_theft<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><\/table><\/div>","<style> div.leaflet-popup-content {width:auto !important;}<\/style><div class=\"tmap-popup\" style=\"max-height:25em;overflow-y:auto;overflow-x:hidden;padding-right:0px;\"><table class=\"tmap-popup-table\"><thead><tr><th class=\"tmap-popup-title\" colspan=\"2\" style=\"text-align:left;\"><\/th><\/tr><\/thead><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>block<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>001XX W CERMAK RD<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>incidents<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>67<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>robbery<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>18<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>burglary<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>motor_vehicle_theft<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><\/table><\/div>","<style> div.leaflet-popup-content {width:auto !important;}<\/style><div class=\"tmap-popup\" style=\"max-height:25em;overflow-y:auto;overflow-x:hidden;padding-right:0px;\"><table class=\"tmap-popup-table\"><thead><tr><th class=\"tmap-popup-title\" colspan=\"2\" style=\"text-align:left;\"><\/th><\/tr><\/thead><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>block<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0000X W 69TH ST<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>incidents<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>88<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>robbery<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>17<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>burglary<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>motor_vehicle_theft<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><\/table><\/div>","<style> div.leaflet-popup-content {width:auto !important;}<\/style><div class=\"tmap-popup\" style=\"max-height:25em;overflow-y:auto;overflow-x:hidden;padding-right:0px;\"><table class=\"tmap-popup-table\"><thead><tr><th class=\"tmap-popup-title\" colspan=\"2\" style=\"text-align:left;\"><\/th><\/tr><\/thead><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>block<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>002XX W GARFIELD BLVD<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>incidents<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>85<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>robbery<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>17<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>burglary<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>motor_vehicle_theft<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>2<\/nobr><\/td><\/tr><\/table><\/div>","<style> div.leaflet-popup-content {width:auto !important;}<\/style><div class=\"tmap-popup\" style=\"max-height:25em;overflow-y:auto;overflow-x:hidden;padding-right:0px;\"><table class=\"tmap-popup-table\"><thead><tr><th class=\"tmap-popup-title\" colspan=\"2\" style=\"text-align:left;\"><\/th><\/tr><\/thead><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>block<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>035XX N CLARK ST<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>incidents<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>194<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>robbery<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>17<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>burglary<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>motor_vehicle_theft<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>4<\/nobr><\/td><\/tr><\/table><\/div>","<style> div.leaflet-popup-content {width:auto !important;}<\/style><div class=\"tmap-popup\" style=\"max-height:25em;overflow-y:auto;overflow-x:hidden;padding-right:0px;\"><table class=\"tmap-popup-table\"><thead><tr><th class=\"tmap-popup-title\" colspan=\"2\" style=\"text-align:left;\"><\/th><\/tr><\/thead><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>block<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>002XX W 63RD ST<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>incidents<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>94<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>robbery<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>16<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>burglary<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>0<\/nobr><\/td><\/tr><tr><td class=\"tmap-popup-label\" style=\"text-align:left; color:#888888;\"><nobr>motor_vehicle_theft<\/nobr><\/td><td class=\"tmap-popup-value\" style=\"text-align:right;\"><nobr>1<\/nobr><\/td><\/tr><\/table><\/div>"],null,["002XX W 47TH ST ","0000X W 95TH ST ","0000X W 79TH ST ","001XX W 35TH ST ","001XX W CERMAK RD ","0000X W 69TH ST ","002XX W GARFIELD BLVD ","035XX N CLARK ST ","002XX W 63RD ST "],{"interactive":false,"permanent":false,"direction":"auto","opacity":1,"offset":[0,0],"textsize":"10px","textOnly":false,"className":"","sticky":true},null]},{"method":"addControl","args":["<div>\n  <div style=\"font-size: 14px; text-align: left; margin-bottom: 5px; color: #000000;\">robbery<\/div>\n<\/div>\n<div>\n  <img src=\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20version%3D%221.1%22%20width%3D%2210.898761691688%22%20height%3D%2210.898761691688%22%3E%0A%20%20%3Ccircle%20id%3D%22circle%22%20cx%3D%225.44938084584402%22%20cy%3D%225.44938084584402%22%20r%3D%224.44938084584402%22%20stroke%3D%22%23404040%22%20fill%3D%22%2373000A%22%20stroke-opacity%3D%221%22%20fill-opacity%3D%221%22%20stroke-width%3D%221%22%20stroke-dasharray%3D%22%22%20baseSize%3D%2220%22%3E%3C%2Fcircle%3E%0A%3C%2Fsvg%3E\" style=\"vertical-align: middle; margin: 5px; margin-right: 4.44938084584402px; margin-left: 4.44938084584402px\" height=\"10.898761691688\" width=\"10.898761691688\"/>\n  <span style=\"font-size: 14px; vertical-align: middle; margin: 0px;\">5<\/span>\n<\/div>\n<div>\n  <img src=\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20version%3D%221.1%22%20width%3D%2214.5847494727114%22%20height%3D%2214.5847494727114%22%3E%0A%20%20%3Ccircle%20id%3D%22circle%22%20cx%3D%227.29237473635568%22%20cy%3D%227.29237473635568%22%20r%3D%226.29237473635568%22%20stroke%3D%22%23404040%22%20fill%3D%22%2373000A%22%20stroke-opacity%3D%221%22%20fill-opacity%3D%221%22%20stroke-width%3D%221%22%20stroke-dasharray%3D%22%22%20baseSize%3D%2220%22%3E%3C%2Fcircle%3E%0A%3C%2Fsvg%3E\" style=\"vertical-align: middle; margin: 5px; margin-right: 2.60638695533235px; margin-left: 2.60638695533235px\" height=\"14.5847494727114\" width=\"14.5847494727114\"/>\n  <span style=\"font-size: 14px; vertical-align: middle; margin: 0px;\">10<\/span>\n<\/div>\n<div>\n  <img src=\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20version%3D%221.1%22%20width%3D%2217.4131073744513%22%20height%3D%2217.4131073744513%22%3E%0A%20%20%3Ccircle%20id%3D%22circle%22%20cx%3D%228.70655368722563%22%20cy%3D%228.70655368722563%22%20r%3D%227.70655368722563%22%20stroke%3D%22%23404040%22%20fill%3D%22%2373000A%22%20stroke-opacity%3D%221%22%20fill-opacity%3D%221%22%20stroke-width%3D%221%22%20stroke-dasharray%3D%22%22%20baseSize%3D%2220%22%3E%3C%2Fcircle%3E%0A%3C%2Fsvg%3E\" style=\"vertical-align: middle; margin: 5px; margin-right: 1.19220800446241px; margin-left: 1.19220800446241px\" height=\"17.4131073744513\" width=\"17.4131073744513\"/>\n  <span style=\"font-size: 14px; vertical-align: middle; margin: 0px;\">15<\/span>\n<\/div>\n<div>\n  <img src=\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20version%3D%221.1%22%20width%3D%2219.7975233833761%22%20height%3D%2219.7975233833761%22%3E%0A%20%20%3Ccircle%20id%3D%22circle%22%20cx%3D%229.89876169168804%22%20cy%3D%229.89876169168804%22%20r%3D%228.89876169168804%22%20stroke%3D%22%23404040%22%20fill%3D%22%2373000A%22%20stroke-opacity%3D%221%22%20fill-opacity%3D%221%22%20stroke-width%3D%221%22%20stroke-dasharray%3D%22%22%20baseSize%3D%2220%22%3E%3C%2Fcircle%3E%0A%3C%2Fsvg%3E\" style=\"vertical-align: middle; margin: 5px; margin-right: 0px; margin-left: 0px\" height=\"19.7975233833761\" width=\"19.7975233833761\"/>\n  <span style=\"font-size: 14px; vertical-align: middle; margin: 0px;\">20<\/span>\n<\/div>","bottomright","legend01","info legend top_sf leaflegend-group-topsf"]}],"fitBounds":[41.71713782000001,-87.65640592,41.95078317999999,-87.62401408000001,[]],"limits":{"lat":[41.72163100000001,41.94628999999999],"lng":[-87.655783,-87.62463700000001]}},"evals":[],"jsHooks":{"render":[{"code":"function(el, x, data) {\n  return (\nfunction(el, x) {\n  var updateLeafLegend = function() {\n    var controlGroups = el.querySelectorAll(\n      'input.leaflet-control-layers-selector');\n    controlGroups.forEach(g => {\n      var groupName = g.nextSibling.textContent.substr(1);\n      var className = 'leaflegend-group-' +\n        groupName.replace(/[^a-zA-Z0-9]/g, '');\n      var checked = g.checked;\n      el.querySelectorAll('.legend.' + className).forEach(l => {\n        l.hidden = !checked;\n      })\n    })\n  }\n  // wait for the current batch of map updates to finish; rendering is\n  // deferred while the map is hidden and the layers control does not exist\n  // until it completes\n  var updateTimer = null;\n  var scheduleUpdate = function() {\n    clearTimeout(updateTimer);\n    updateTimer = setTimeout(updateLeafLegend, 0);\n  }\n\n  updateLeafLegend();\n  this.on('layeradd', scheduleUpdate);\n  this.on('layerremove', scheduleUpdate);\n  this.on('baselayerchange', scheduleUpdate);\n  this.on('overlayadd', scheduleUpdate);\n  this.on('overlayremove', scheduleUpdate);\n}\n                        ).call(this.getMap(), el, x, data);\n}","data":null}]}}</script>
+</div>
+</div>
+<p>Zoom in on a circle and read what the street map shows at that block. Hover to see the block. Compare what you find with the <code>location_description</code> counts in step 11.</p>
+<p><strong>What you may not write</strong> from anything in this lab: that a place has more robberies <strong>because</strong> of what is there. A hot spot map is a description. It shows where robberies were recorded, by block. It does not show why, it does not show who was robbed or who the robbers were, and it does not show risk per person.</p>
+</section></section><section id="your-turn" class="level2"><h2 class="anchored" data-anchor-id="your-turn">Your Turn</h2>
+<p>Same city, different offense: burglary. Work in your own script. Write every answer as a comment. Copy <code>density_grid()</code> and <code>blocks_for_half()</code> from steps 10 and 11 into your script before you start.</p>
+<p><strong>1. Points and the join.</strong> Filter <code>incidents</code> to <code>primary_type == "BURGLARY"</code>. Count the burglaries without coordinates. Make the rest into points, project them to 26971, and join them to the community areas. In comments: how many burglaries have no coordinates, and in which months? What percent of the joined burglaries land in a different area from the one the police recorded? Which column would you use to count burglaries by area, and why?</p>
+<div class="cell">
+<div class="sourceCode" id="cb78"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># burglaries &lt;- incidents |&gt; filter(primary_type == "BURGLARY")</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>2. Counts, rates, and breaks.</strong> Count burglaries by recorded area, attach the counts and the population to <code>boundaries</code>, and compute burglaries per 10,000 residents. Map the rate twice, with two break schemes of your choice. Then run <code>count(burglaries, location_description, sort = TRUE)</code>. In comments: which five areas have the most burglaries, and which five have the highest rates? Which of your two break schemes would you show a reader, and why? Is the number of residents a reasonable exposure for burglary? Name one exposure that would be better.</p>
+<div class="cell">
+<div class="sourceCode" id="cb79"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>3. Density at two bandwidths.</strong> Use <code>density_grid()</code> to estimate the density of burglary at two bandwidths of your choice, and map both. In comments: what are the units of the estimate? What is the highest value at each bandwidth, and why do the two differ? Which bandwidth would you give to a district commander, and why?</p>
+<div class="cell">
+<div class="sourceCode" id="cb80"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>4. Concentration and a finished map.</strong> Use <code>blocks_for_half()</code> on <code>blocks$burglary</code>. Compute the share of blocks two ways, as in step 11, and run the chance benchmark. Then make one finished map of burglary with a title that states a finding, a legend with units, and a caption with the source, the date, the bandwidth, and what is left out. In comments: how many blocks account for half of the burglaries, and what share is that under each denominator? Is burglary more or less concentrated than robbery, compared with chance? Then write two sentences about your map: one for a journal article and one for a district commander.</p>
+<div class="cell">
+<div class="sourceCode" id="cb81"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section><section id="if-you-have-done-this-before" class="level2"><h2 class="anchored" data-anchor-id="if-you-have-done-this-before">If you have done this before</h2>
+<p>These two tasks are for students who finished the first four quickly. They are not required.</p>
+<p><strong>5. Concentration at a second and a third unit.</strong> Compute how many of the 77 community areas account for half of the robberies. Then build a grid of 500 meter squares over the city with <code>st_make_grid(city, cellsize = 500)</code>, turn it into an sf object with a cell number, count the robberies in each cell with a spatial join, and compute the same share for the cells. This time the cells with no robberies are in the data. In comments: report the three shares (blocks, grid cells, community areas) and explain why they differ. Which of the three would you report, and what would you say about the other two?</p>
+<p><strong>6. Two halves of the year.</strong> Make a density grid for the robberies from January through June and another for July through December, at the same bandwidth. Subtract one from the other and map the difference. Some places will be higher in the second half. Before you report any of them, decide how you would judge whether a difference is more than noise. One approach: shuffle the dates among the robberies, so that each robbery keeps its location and gets a random half of the year, recompute the difference map, and repeat a few hundred times. Compare the largest difference in the real map with the largest differences in the shuffled ones. Write the approach in comments, and run it if you have time. Do not report a change at a place unless it stands out from the shuffled maps.</p>
+<p>When you are done, submit your script to Canvas. The lab is graded on completing tasks 1 to 4.</p>
+
+
+</section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer"><div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>CRJU 816 · Spring 2027 · Scott M. Mourtgos · University of South Carolina</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+</body></html>

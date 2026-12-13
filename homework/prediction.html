@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Homework: Predictive Models – CRJU 816</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-84cb686640d042177fa90b9a4eb69106.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+</head>
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top"><nav class="navbar navbar-expand-lg " data-bs-theme="dark"><div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">CRJU 816</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+<li class="nav-item">
+    <a class="nav-link" href="../schedule.html"> 
+<span class="menu-text">Schedule</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../syllabus.html"> 
+<span class="menu-text">Syllabus</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../start-here.html"> 
+<span class="menu-text">Start Here</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-sessions" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Sessions</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-sessions">
+<li>
+    <a class="dropdown-item" href="../sessions/regression.html">
+ <span class="dropdown-text">Session 1 · Multiple Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/logistic.html">
+ <span class="dropdown-text">Session 2 · Logistic Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/counts.html">
+ <span class="dropdown-text">Session 3 · Counts and Rates</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/missing-data.html">
+ <span class="dropdown-text">Session 4 · Missing Data and Imputation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/mapping.html">
+ <span class="dropdown-text">Session 5 · Crime Mapping</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/forecasting.html">
+ <span class="dropdown-text">Session 6 · Time Series and Forecasting</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/midterm.html">
+ <span class="dropdown-text">Session 7 · Midterm Exam</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/prediction.html">
+ <span class="dropdown-text">Session 8 · Predictive Models</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/grouped-data.html">
+ <span class="dropdown-text">Session 9 · Grouped Data</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/policy-evaluation.html">
+ <span class="dropdown-text">Session 10 · Policy Evaluation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/workshop.html">
+ <span class="dropdown-text">Session 11 · Project Workshop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/presentations.html">
+ <span class="dropdown-text">Session 12 · Project Presentations</span></a>
+  </li>  
+    </ul>
+</li>
+  <li class="nav-item">
+    <a class="nav-link" href="../project.html"> 
+<span class="menu-text">Final Project</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../resources.html"> 
+<span class="menu-text">Resources</span></a>
+  </li>  
+</ul>
+</div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active"><h2 id="toc-title">On this page</h2>
+   
+  <ul>
+<li><a href="#the-data" id="toc-the-data" class="nav-link active" data-scroll-target="#the-data">The data</a></li>
+  <li><a href="#part-1-the-outcome-and-the-base-rate" id="toc-part-1-the-outcome-and-the-base-rate" class="nav-link" data-scroll-target="#part-1-the-outcome-and-the-base-rate">Part 1: The outcome and the base rate</a></li>
+  <li><a href="#part-2-validate-the-score" id="toc-part-2-validate-the-score" class="nav-link" data-scroll-target="#part-2-validate-the-score">Part 2: Validate the score</a></li>
+  <li><a href="#part-3-a-model" id="toc-part-3-a-model" class="nav-link" data-scroll-target="#part-3-a-model">Part 3: A model</a></li>
+  <li><a href="#part-4-error-rates-by-group" id="toc-part-4-error-rates-by-group" class="nav-link" data-scroll-target="#part-4-error-rates-by-group">Part 4: Error rates by group</a></li>
+  <li><a href="#part-5-present-it" id="toc-part-5-present-it" class="nav-link" data-scroll-target="#part-5-present-it">Part 5: Present it</a></li>
+  <li><a href="#r4ds-exercises-optional" id="toc-r4ds-exercises-optional" class="nav-link" data-scroll-target="#r4ds-exercises-optional">R4DS Exercises (optional)</a></li>
+  </ul><div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="prediction.docx"><i class="bi bi-file-word"></i>MS Word</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title">
+<h1 class="title">Homework: Predictive Models</h1>
+<p class="subtitle lead">CRJU 816 · due Sunday, March 21, 11:59 pm</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header><p><strong>Instructions:</strong> complete everything below in a single <code>.R</code> script. Your script must run from top to bottom when I run it. Write your answers to the questions as comments. Submit the <code>.R</code> file through <strong>Canvas</strong>.</p>
+<p>Most of the code is given. The work is in reading the output and writing clear sentences about it. Every step is one you ran in the <a href="../labs/prediction.html">lab</a>, on a different score and a different outcome. This outcome is rare, and that changes which measures tell you anything.</p>
+<section id="the-data" class="level2"><h2 class="anchored" data-anchor-id="the-data">The data</h2>
+<p>The lab validated the COMPAS score for recidivism of any kind. COMPAS also produces a “Risk of Violence” score, and ProPublica built a second file to test it. One row is one person scored with COMPAS in Broward County, Florida, in 2013 or 2014. The file has 4,743 people. ProPublica’s notebook applies the filter from the lab, with the label of the violence score in place of the label of the general score, and that leaves 4,020.</p>
+<p>The variables are the ones in the lab’s file, with these differences:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 43%">
+<col style="width: 56%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Variable</th>
+<th style="text-align: left;">Description</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">
+<code>v_decile_score</code>, <code>v_score_text</code>
+</td>
+<td style="text-align: left;">The COMPAS “Risk of Violence” score, from 1 to 10, and its label: Low (1 to 4), Medium (5 to 7), or High (8 to 10)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>two_year_violent_recid</code></td>
+<td style="text-align: left;">1 if ProPublica recorded an arrest for a violent offense within two years of the screening, 0 if not</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>vr_charge</code></td>
+<td style="text-align: left;">For people with a 1: whether the charge was a felony, a misdemeanor battery, or another misdemeanor</td>
+</tr>
+</tbody>
+</table>
+<p>Read these five points before you write anything about the outcome.</p>
+<ul>
+<li>
+<strong>It is an arrest.</strong> Everything the lab said about <code>two_year_recid</code> applies. <code>two_year_violent_recid</code> is a recorded arrest. It is not a violent offense committed, and it is not a conviction.</li>
+<li>
+<strong>The column has a different name in ProPublica’s file.</strong> There it is called <code>two_year_recid</code>, the same name as the outcome in the lab’s file. The course copy renames it so that the two cannot be confused. ProPublica’s methodology describes this sample as 4,020 people with 652 violent recidivists, and the column has 652 ones among those 4,020 people.</li>
+<li>
+<strong>“Violent” is broader here than the definition suggests.</strong> ProPublica’s methodology says it used the FBI’s definition of violent crime, and lists murder, manslaughter, forcible rape, robbery, and aggravated assault. Of the 652 people recorded as rearrested for a violent offense, 262 have the charge description “Battery” with a charge degree that begins with M, the letter ProPublica’s tables label a misdemeanor. The documentation does not explain the difference.</li>
+<li>
+<strong>Some people from the lab’s file are not in this one.</strong> The lab’s file has 2,476 people who are not here. Every one of them was recorded as rearrested within two years, and ProPublica’s file flags none of them as rearrested for a violent offense. The documentation does not say why they were left out. Question 2 looks at what that does.</li>
+<li>
+<strong>Your numbers will not match ProPublica’s published table for this score.</strong> That table counts 6,454 people from a different file, which is not part of the course data. Yours count the people in this file who pass the filter. When you report a number, say which sample it comes from.</li>
+</ul>
+<p><strong>The question:</strong> how well does the COMPAS violence score predict a violent rearrest within two years in this file, and what should a pretrial services director know before acting on its Medium and High labels?</p>
+<p>Start your script with:</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org">tidyverse</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://modelsummary.com">modelsummary</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tidymodels.tidymodels.org">tidymodels</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">violent_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/compas-broward-violent.csv"</span><span class="op">)</span></span>
+<span><span class="va">broward</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/compas-broward.csv"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">violent</span> <span class="op">&lt;-</span> <span class="va">violent_file</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span></span>
+<span>    <span class="va">days_b_screening_arrest</span> <span class="op">&lt;=</span> <span class="fl">30</span>,</span>
+<span>    <span class="va">days_b_screening_arrest</span> <span class="op">&gt;=</span> <span class="op">-</span><span class="fl">30</span>,</span>
+<span>    <span class="va">is_recid</span> <span class="op">!=</span> <span class="op">-</span><span class="fl">1</span>,</span>
+<span>    <span class="va">c_charge_degree</span> <span class="op">!=</span> <span class="st">"O"</span>,</span>
+<span>    <span class="va">v_score_text</span> <span class="op">!=</span> <span class="st">"N/A"</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span></span>
+<span>    rearrest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html">factor</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">two_year_violent_recid</span> <span class="op">==</span> <span class="fl">1</span>, <span class="st">"yes"</span>, <span class="st">"no"</span><span class="op">)</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"yes"</span>, <span class="st">"no"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    higher_risk <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html">factor</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">v_score_text</span> <span class="op">==</span> <span class="st">"Low"</span>, <span class="st">"no"</span>, <span class="st">"yes"</span><span class="op">)</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"yes"</span>, <span class="st">"no"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>As in the lab, <code>yes</code> is the first level of every factor, and race is not a predictor in any model.</p>
+</section><section id="part-1-the-outcome-and-the-base-rate" class="level2"><h2 class="anchored" data-anchor-id="part-1-the-outcome-and-the-base-rate">Part 1: The outcome and the base rate</h2>
+<p><strong>1.</strong> Count the people and the outcome:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">violent_file</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">violent</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">violent</span>, <span class="va">rearrest</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>share <span class="op">=</span> <span class="va">n</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">violent</span>, <span class="va">vr_charge</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>How many people are in the file, and how many pass the filter?</li>
+<li>What is the base rate? If you predict that no one is rearrested for a violent offense, what share of people do you get right?</li>
+<li>What share of the recorded violent rearrests were for misdemeanor battery? Write one sentence that says what the outcome is, for a reader who would otherwise take “violent recidivism” to mean a conviction for a violent felony.</li>
+</ul>
+<p><strong>2.</strong> Find out who is not in this file:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">broward</span>, <span class="va">in_violent_file</span>, <span class="va">two_year_recid</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">violent_file</span>, <span class="va">two_year_violent_recid</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>How many people are in the lab’s file and not in this one? What do they have in common?</li>
+<li>Suppose those people were added to this file and counted as not rearrested for a violent offense. What would the base rate be? Use the counts before the filter, and show the arithmetic.</li>
+<li>In one sentence, say who is being compared with whom when this file is used as it is.</li>
+</ul></section><section id="part-2-validate-the-score" class="level2"><h2 class="anchored" data-anchor-id="part-2-validate-the-score">Part 2: Validate the score</h2>
+<p><strong>3.</strong> Calibration and the AUC:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">by_decile</span> <span class="op">&lt;-</span> <span class="va">violent</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>people <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, rearrest_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">rearrest</span> <span class="op">==</span> <span class="st">"yes"</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">v_decile_score</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="va">v_decile_score</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">by_decile</span></span>
+<span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">by_decile</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">v_decile_score</span>, y <span class="op">=</span> <span class="va">rearrest_rate</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html">geom_hline</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">violent</span><span class="op">$</span><span class="va">rearrest</span> <span class="op">==</span> <span class="st">"yes"</span><span class="op">)</span>, linetype <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">roc_auc</span><span class="op">(</span><span class="va">violent</span>, truth <span class="op">=</span> <span class="va">rearrest</span>, <span class="va">v_decile_score</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>Describe how the rearrest rate changes with the score, with numbers. Between which scores does it fail to rise? How many people are behind the rate at a score of 10?</li>
+<li>Which scores are above the base rate?</li>
+<li>State the AUC as a sentence about pairs of people.</li>
+</ul>
+<p><strong>4.</strong> The cutoff between Low and Medium:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu">conf_mat</span><span class="op">(</span><span class="va">violent</span>, truth <span class="op">=</span> <span class="va">rearrest</span>, estimate <span class="op">=</span> <span class="va">higher_risk</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">five</span> <span class="op">&lt;-</span> <span class="fu">metric_set</span><span class="op">(</span><span class="va">accuracy</span>, <span class="va">sens</span>, <span class="va">spec</span>, <span class="va">ppv</span>, <span class="va">npv</span><span class="op">)</span></span>
+<span><span class="fu">five</span><span class="op">(</span><span class="va">violent</span>, truth <span class="op">=</span> <span class="va">rearrest</span>, estimate <span class="op">=</span> <span class="va">higher_risk</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>Compare the accuracy of the score at this cutoff with the accuracy of predicting that no one is rearrested, from question 1. Which is higher?</li>
+<li>Does that mean the score tells you nothing about who will be rearrested for a violent offense? Use your answers to question 3.</li>
+<li>Write one sentence for the sensitivity and one for the positive predictive value, each in the form “Of the people who …, … percent …”.</li>
+<li>Of every 100 people the score labels Medium or High, about how many were not rearrested for a violent offense within two years?</li>
+</ul>
+<p><strong>5.</strong> The positive predictive value and the base rate. This function computes the positive predictive value from the base rate, the sensitivity, and the specificity:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">ppv_at</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">base_rate</span>, <span class="va">sens</span>, <span class="va">spec</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">sens</span> <span class="op">*</span> <span class="va">base_rate</span> <span class="op">/</span> <span class="op">(</span><span class="va">sens</span> <span class="op">*</span> <span class="va">base_rate</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">spec</span><span class="op">)</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">base_rate</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="fu">ppv_at</span><span class="op">(</span>base_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">0.455</span>, <span class="fl">0.162</span>, <span class="fl">0.10</span>, <span class="fl">0.05</span><span class="op">)</span>, sens <span class="op">=</span> <span class="fl">0.531</span>, spec <span class="op">=</span> <span class="fl">0.774</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>0.531 and 0.774 are the sensitivity and specificity from question 4. 0.455 is the base rate in the lab and 0.162 is the base rate here.</p>
+<p>Then count the people from question 2 who would pass the filter, by whether their violence score is Medium or High:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">broward</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="op">!</span><span class="va">in_violent_file</span>, <span class="va">days_b_screening_arrest</span> <span class="op">&lt;=</span> <span class="fl">30</span>, <span class="va">days_b_screening_arrest</span> <span class="op">&gt;=</span> <span class="op">-</span><span class="fl">30</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">v_decile_score</span> <span class="op">&gt;=</span> <span class="fl">5</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>What happens to the positive predictive value as the base rate falls, with the sensitivity and specificity held where they are? Explain why in two sentences. Think about where false positives come from.</li>
+<li>Is the second number close to the positive predictive value in question 4?</li>
+<li>Add the people you just counted to the confusion matrix in question 4, as people who were not rearrested for a violent offense. Which two cells change? Compute the positive predictive value again and show the arithmetic.</li>
+<li>A colleague says the score’s Medium and High labels are “right about a third of the time”. What would you want to ask about the sample before repeating that number?</li>
+</ul></section><section id="part-3-a-model" class="level2"><h2 class="anchored" data-anchor-id="part-3-a-model">Part 3: A model</h2>
+<p><strong>6.</strong> Split the data, and cross-validate a logistic regression with two predictors:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">split</span> <span class="op">&lt;-</span> <span class="fu">initial_split</span><span class="op">(</span><span class="va">violent</span>, prop <span class="op">=</span> <span class="fl">0.75</span>, strata <span class="op">=</span> <span class="va">rearrest</span><span class="op">)</span></span>
+<span><span class="va">train</span> <span class="op">&lt;-</span> <span class="fu">training</span><span class="op">(</span><span class="va">split</span><span class="op">)</span></span>
+<span><span class="va">test</span> <span class="op">&lt;-</span> <span class="fu">testing</span><span class="op">(</span><span class="va">split</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">folds</span> <span class="op">&lt;-</span> <span class="fu">vfold_cv</span><span class="op">(</span><span class="va">train</span>, v <span class="op">=</span> <span class="fl">10</span>, strata <span class="op">=</span> <span class="va">rearrest</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">logit_spec</span> <span class="op">&lt;-</span> <span class="fu">logistic_reg</span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">set_engine</span><span class="op">(</span><span class="st">"glm"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">wf_two</span> <span class="op">&lt;-</span> <span class="fu">workflow</span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">add_formula</span><span class="op">(</span><span class="va">rearrest</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">priors_count</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">add_model</span><span class="op">(</span><span class="va">logit_spec</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">three</span> <span class="op">&lt;-</span> <span class="fu">metric_set</span><span class="op">(</span><span class="va">roc_auc</span>, <span class="va">brier_class</span>, <span class="va">accuracy</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">cv_two</span> <span class="op">&lt;-</span> <span class="fu">fit_resamples</span><span class="op">(</span><span class="va">wf_two</span>, resamples <span class="op">=</span> <span class="va">folds</span>, metrics <span class="op">=</span> <span class="va">three</span><span class="op">)</span></span>
+<span><span class="fu">collect_metrics</span><span class="op">(</span><span class="va">cv_two</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">roc_auc</span><span class="op">(</span><span class="va">train</span>, truth <span class="op">=</span> <span class="va">rearrest</span>, <span class="va">v_decile_score</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">test</span>, <span class="va">rearrest</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>How many people in the test data were rearrested for a violent offense? Why does <code>strata = rearrest</code> matter more for this outcome than it did in the lab?</li>
+<li>Report the model’s mean cross-validated AUC and its standard error. Compare it with the AUC of the COMPAS violence score among the people in the training data. By how many standard errors do they differ?</li>
+<li>Report the model’s cross-validated accuracy and compare it with the benchmark from question 1. What does that comparison tell you about accuracy as a way to judge a model of a rare outcome?</li>
+</ul>
+<p><strong>7.</strong> Open the test data once, and then look at two cutoffs:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">final_two</span> <span class="op">&lt;-</span> <span class="fu">last_fit</span><span class="op">(</span><span class="va">wf_two</span>, <span class="va">split</span>, metrics <span class="op">=</span> <span class="va">three</span><span class="op">)</span></span>
+<span><span class="fu">collect_metrics</span><span class="op">(</span><span class="va">final_two</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">roc_auc</span><span class="op">(</span><span class="va">test</span>, truth <span class="op">=</span> <span class="va">rearrest</span>, <span class="va">v_decile_score</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit_two</span> <span class="op">&lt;-</span> <span class="fu">fit</span><span class="op">(</span><span class="va">wf_two</span>, data <span class="op">=</span> <span class="va">train</span><span class="op">)</span></span>
+<span><span class="va">test_two</span> <span class="op">&lt;-</span> <span class="fu">augment</span><span class="op">(</span><span class="va">fit_two</span>, new_data <span class="op">=</span> <span class="va">test</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">conf_mat</span><span class="op">(</span><span class="va">test_two</span>, truth <span class="op">=</span> <span class="va">rearrest</span>, estimate <span class="op">=</span> <span class="va">.pred_class</span><span class="op">)</span></span>
+<span><span class="fu">five</span><span class="op">(</span><span class="va">test_two</span>, truth <span class="op">=</span> <span class="va">rearrest</span>, estimate <span class="op">=</span> <span class="va">.pred_class</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">test_two</span> <span class="op">&lt;-</span> <span class="va">test_two</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>above_20 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html">factor</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">.pred_yes</span> <span class="op">&gt;=</span> <span class="fl">0.20</span>, <span class="st">"yes"</span>, <span class="st">"no"</span><span class="op">)</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"yes"</span>, <span class="st">"no"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">conf_mat</span><span class="op">(</span><span class="va">test_two</span>, truth <span class="op">=</span> <span class="va">rearrest</span>, estimate <span class="op">=</span> <span class="va">above_20</span><span class="op">)</span></span>
+<span><span class="fu">five</span><span class="op">(</span><span class="va">test_two</span>, truth <span class="op">=</span> <span class="va">rearrest</span>, estimate <span class="op">=</span> <span class="va">above_20</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><code>.pred_class</code> uses a cutoff of 0.5. <code>above_20</code> uses a cutoff of 0.20.</p>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>On the test data, what are the AUC of the model and the AUC of the COMPAS violence score? Question 6 suggested the model was ahead. Is it?</li>
+<li>With a cutoff of 0.5, how many of the 1,005 people in the test data does the model classify as <code>yes</code>? What are its accuracy and its sensitivity?</li>
+<li>With a cutoff of 0.20, what happens to the accuracy, the sensitivity, and the positive predictive value?</li>
+<li>Which cutoff has the higher accuracy? Which would you use if the purpose were to find the people who go on to be rearrested for a violent offense? Write one sentence on why accuracy does not answer that.</li>
+<li>Name two things you would need to know to choose a cutoff that are not in these data.</li>
+</ul>
+<p><strong>8.</strong> Calibration and the Brier score of the model, on the test data:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">calibration</span> <span class="op">&lt;-</span> <span class="va">test_two</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>bin <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/ntile.html">ntile</a></span><span class="op">(</span><span class="va">.pred_yes</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>people <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, predicted <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">.pred_yes</span><span class="op">)</span>, observed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">rearrest</span> <span class="op">==</span> <span class="st">"yes"</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">bin</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="va">bin</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">calibration</span></span>
+<span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">calibration</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">predicted</span>, y <span class="op">=</span> <span class="va">observed</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html">geom_abline</a></span><span class="op">(</span>linetype <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html">geom_point</a></span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">brier_class</span><span class="op">(</span><span class="va">test_two</span>, truth <span class="op">=</span> <span class="va">rearrest</span>, <span class="va">.pred_yes</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">rearrest</span> <span class="op">==</span> <span class="st">"yes"</span><span class="op">)</span> <span class="op">-</span> <span class="op">(</span><span class="va">test</span><span class="op">$</span><span class="va">rearrest</span> <span class="op">==</span> <span class="st">"yes"</span><span class="op">)</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>What does the plot show? Where is the largest gap, and how large is it in percentage points?</li>
+<li>About how many people are in each group, and about how many of them were rearrested for a violent offense in a typical group? What does that say about how much weight one gap can bear?</li>
+<li>Compare the model’s Brier score with the Brier score of giving everyone the base rate.</li>
+</ul></section><section id="part-4-error-rates-by-group" class="level2"><h2 class="anchored" data-anchor-id="part-4-error-rates-by-group">Part 4: Error rates by group</h2>
+<p><strong>9.</strong> Go back to the COMPAS violence score and everyone who passes the filter. Compare the two largest groups:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">two_groups</span> <span class="op">&lt;-</span> <span class="va">violent</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">race</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"African-American"</span>, <span class="st">"Caucasian"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">group_measures</span> <span class="op">&lt;-</span> <span class="va">two_groups</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">race</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">five</span><span class="op">(</span>truth <span class="op">=</span> <span class="va">rearrest</span>, estimate <span class="op">=</span> <span class="va">higher_risk</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">race</span>, <span class="va">.metric</span>, <span class="va">.estimate</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">.metric</span>, values_from <span class="op">=</span> <span class="va">.estimate</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>false_positive_rate <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">spec</span>, false_negative_rate <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">sens</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">base_rates</span> <span class="op">&lt;-</span> <span class="va">two_groups</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>people <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, base_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">rearrest</span> <span class="op">==</span> <span class="st">"yes"</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">race</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">group_measures</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="va">base_rates</span>, by <span class="op">=</span> <span class="st">"race"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>from_the_formula <span class="op">=</span> <span class="va">base_rate</span> <span class="op">/</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">base_rate</span><span class="op">)</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">ppv</span><span class="op">)</span> <span class="op">/</span> <span class="va">ppv</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">false_negative_rate</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">race</span>, <span class="va">people</span>, <span class="va">base_rate</span>, <span class="va">false_positive_rate</span>, <span class="va">false_negative_rate</span>, <span class="va">ppv</span>, <span class="va">npv</span>, <span class="va">from_the_formula</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>Report the base rate, the false positive rate, the false negative rate, and the positive predictive value for Black defendants and for White defendants. Each sentence has to say what the measure is a share of.</li>
+<li>In the lab, the predictive values of the two groups were closer together than their error rates. Is that so here?</li>
+<li>Does <code>from_the_formula</code> match the false positive rate in each group? What does the formula say has to happen to the false positive rates of two groups that have different base rates and the same predictive value and false negative rate?</li>
+<li>Name two things these numbers cannot tell you.</li>
+</ul>
+<p>ProPublica’s methodology reports false positive rates of 38 and 18 percent for this score. Those come from its table of 6,454 people. Yours come from the 4,020 who pass the filter in this file. Report yours, and name the sample.</p>
+</section><section id="part-5-present-it" class="level2"><h2 class="anchored" data-anchor-id="part-5-present-it">Part 5: Present it</h2>
+<p><strong>10.</strong> Make the validation table for the violence score, with three columns: all defendants, Black defendants, and White defendants. Start from <code>validate()</code> in step 14 of the lab and change <code>decile_score</code> and <code>score_text</code> to the columns for the violence score. Give the table a title, and a note that names the sample, the outcome, and the cutoff. Then make one figure: the rearrest rate by score from question 3, with a line for the base rate, axis labels a reader outside the field could follow, and a caption that says what was counted as the outcome.</p>
+<p><strong>11. In comments,</strong> write two versions of your answer to the question at the top of this page:</p>
+<ul>
+<li>three or four sentences for the results section of a journal article</li>
+<li>three or four sentences for a pretrial services director who has never taken a statistics course</li>
+</ul>
+<p>Each version has to say what was counted as the outcome, give the base rate, say what a Medium or High label has meant in this file, say how the score did against the benchmark, and name one thing the table cannot show.</p>
+</section><section id="r4ds-exercises-optional" class="level2"><h2 class="anchored" data-anchor-id="r4ds-exercises-optional">R4DS Exercises (optional)</h2>
+<p>From <a href="https://r4ds.hadley.nz/"><em>R for Data Science</em></a> Ch. 25 (Functions). These are <strong>optional and not graded</strong>. You wrote or used four functions this week (<code>validate()</code>, <code>three_numbers()</code>, <code>sim_rates()</code>, and <code>ppv_at()</code>), and the chapter is about how to write your own. If you do the exercises, put them in the same <code>.R</code> script under a <code># ---- R4DS ----</code> header. None of the five needs a package beyond the tidyverse.</p>
+<p>The full text of each exercise is in the book. The numbers below are the section and the exercise within it.</p>
+<ul>
+<li>
+<strong>25.2.5</strong>, exercise <strong>1</strong>: three sets of repeated lines. Turn each set into a function, name it, and say how many arguments it needs.</li>
+<li>
+<strong>25.2.5</strong>, exercise <strong>3</strong>: write a function that takes a vector of birthdates and returns ages in years.</li>
+<li>
+<strong>25.2.5</strong>, exercise <strong>5</strong>: write <code>both_na()</code>, which counts the positions where two vectors of the same length are both missing.</li>
+<li>
+<strong>25.3.5</strong>, exercise <strong>3</strong>: change the book’s <code>count_prop()</code> so that it counts by any number of variables. Try it on <code>violent</code> with <code>race</code> and <code>v_score_text</code>.</li>
+<li>
+<strong>25.4.4</strong>, exercise <strong>1</strong> (the only exercise in that section): build a plotting function in three steps. It draws a scatterplot from a data frame and two variables, then adds a straight line of best fit, then adds a title.</li>
+</ul>
+
+
+</section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer"><div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>CRJU 816 · Spring 2027 · Scott M. Mourtgos · University of South Carolina</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+</body></html>

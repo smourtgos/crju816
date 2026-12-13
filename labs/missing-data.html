@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Lab: Missing Data and Imputation – CRJU 816</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-84cb686640d042177fa90b9a4eb69106.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+</head>
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top"><nav class="navbar navbar-expand-lg " data-bs-theme="dark"><div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">CRJU 816</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+<li class="nav-item">
+    <a class="nav-link" href="../schedule.html"> 
+<span class="menu-text">Schedule</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../syllabus.html"> 
+<span class="menu-text">Syllabus</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../start-here.html"> 
+<span class="menu-text">Start Here</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-sessions" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Sessions</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-sessions">
+<li>
+    <a class="dropdown-item" href="../sessions/regression.html">
+ <span class="dropdown-text">Session 1 · Multiple Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/logistic.html">
+ <span class="dropdown-text">Session 2 · Logistic Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/counts.html">
+ <span class="dropdown-text">Session 3 · Counts and Rates</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/missing-data.html">
+ <span class="dropdown-text">Session 4 · Missing Data and Imputation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/mapping.html">
+ <span class="dropdown-text">Session 5 · Crime Mapping</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/forecasting.html">
+ <span class="dropdown-text">Session 6 · Time Series and Forecasting</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/midterm.html">
+ <span class="dropdown-text">Session 7 · Midterm Exam</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/prediction.html">
+ <span class="dropdown-text">Session 8 · Predictive Models</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/grouped-data.html">
+ <span class="dropdown-text">Session 9 · Grouped Data</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/policy-evaluation.html">
+ <span class="dropdown-text">Session 10 · Policy Evaluation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/workshop.html">
+ <span class="dropdown-text">Session 11 · Project Workshop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/presentations.html">
+ <span class="dropdown-text">Session 12 · Project Presentations</span></a>
+  </li>  
+    </ul>
+</li>
+  <li class="nav-item">
+    <a class="nav-link" href="../project.html"> 
+<span class="menu-text">Final Project</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../resources.html"> 
+<span class="menu-text">Resources</span></a>
+  </li>  
+</ul>
+</div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active"><h2 id="toc-title">On this page</h2>
+   
+  <ul>
+<li><a href="#setup" id="toc-setup" class="nav-link active" data-scroll-target="#setup">Setup</a></li>
+  <li>
+<a href="#walkthrough" id="toc-walkthrough" class="nav-link" data-scroll-target="#walkthrough">Walkthrough</a>
+  <ul class="collapse">
+<li><a href="#part-1-complete-data-values-deleted-by-us" id="toc-part-1-complete-data-values-deleted-by-us" class="nav-link" data-scroll-target="#part-1-complete-data-values-deleted-by-us">Part 1: complete data, values deleted by us</a></li>
+  <li><a href="#part-2-four-ways-to-handle-the-missing-values" id="toc-part-2-four-ways-to-handle-the-missing-values" class="nav-link" data-scroll-target="#part-2-four-ways-to-handle-the-missing-values">Part 2: four ways to handle the missing values</a></li>
+  <li><a href="#part-3-real-nonresponse" id="toc-part-3-real-nonresponse" class="nav-link" data-scroll-target="#part-3-real-nonresponse">Part 3: real nonresponse</a></li>
+  </ul>
+</li>
+  <li><a href="#your-turn" id="toc-your-turn" class="nav-link" data-scroll-target="#your-turn">Your Turn</a></li>
+  <li><a href="#if-you-have-done-this-before" id="toc-if-you-have-done-this-before" class="nav-link" data-scroll-target="#if-you-have-done-this-before">If you have done this before</a></li>
+  </ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title">
+<h1 class="title">Lab: Missing Data and Imputation</h1>
+<p class="subtitle lead">CRJU 816 · Session 4</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header><p><strong>Goal:</strong> see what dropping incomplete cases does to a regression, compare four ways of handling missing values, and use the comparison on a survey with real nonresponse. Parts 1 and 2 of the Walkthrough use arrest records with no missing values, so that we can delete values ourselves and know the answer. Part 3 uses the 2024 General Social Survey, where the values are missing for real and the answer is not known.</p>
+<p><strong>How labs work:</strong> run the Setup chunk as it is, follow the Walkthrough with me, then complete the <strong>Your Turn</strong> tasks in your own script. That script is what you submit to Canvas before you leave.</p>
+<section id="setup" class="level2"><h2 class="anchored" data-anchor-id="setup">Setup</h2>
+<p>Open RStudio, start a new R script, and run:</p>
+<div class="cell">
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org">tidyverse</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://broom.tidymodels.org/">broom</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/amices/mice">mice</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://modelsummary.com">modelsummary</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/njtierney/naniar">naniar</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">arrests_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/toronto-arrests.csv"</span><span class="op">)</span></span>
+<span><span class="va">gss</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/gss-2024.csv"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>mice</code> and <code>naniar</code> are new this week. If <code><a href="https://github.com/amices/mice">library(mice)</a></code> fails, run <code>install.packages(c("mice", "naniar"))</code> first.</p>
+<ul>
+<li>
+<code>arrests_raw</code>: 5,226 people arrested in Toronto for possession of small amounts of marijuana, 1997 to 2002. One row is one arrest. The file ships with R as <code><a href="https://rdrr.io/pkg/carData/man/Arrests.html">carData::Arrests</a></code>. It has no missing values, which is why we use it.</li>
+<li>
+<code>gss</code>: 3,309 respondents to the 2024 General Social Survey. It has many missing values. Part 3 is about what they are.</li>
+</ul>
+<p><strong>The question:</strong> when values are missing, does it matter what you do about them?</p>
+</section><section id="walkthrough" class="level2"><h2 class="anchored" data-anchor-id="walkthrough">Walkthrough</h2>
+<section id="part-1-complete-data-values-deleted-by-us" class="level3"><h3 class="anchored" data-anchor-id="part-1-complete-data-values-deleted-by-us">Part 1: complete data, values deleted by us</h3>
+<section id="the-full-data-model" class="level4"><h4 class="anchored" data-anchor-id="the-full-data-model">1. The full-data model</h4>
+<p>Keep five variables. <code><a href="https://amices.org/mice/reference/mice.html">mice()</a></code>, which we use in Part 2, does not use text columns, so turn each yes/no variable into a number that is 1 or 0. Put age in decades so that its coefficient is large enough to read.</p>
+<div class="cell">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">arrests</span> <span class="op">&lt;-</span> <span class="va">arrests_raw</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html">transmute</a></span><span class="op">(</span></span>
+<span>    <span class="va">checks</span>,</span>
+<span>    age10 <span class="op">=</span> <span class="va">age</span> <span class="op">/</span> <span class="fl">10</span>,</span>
+<span>    employed <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">employed</span> <span class="op">==</span> <span class="st">"Yes"</span>, <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>    white <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">colour</span> <span class="op">==</span> <span class="st">"White"</span>, <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>    male <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">sex</span> <span class="op">==</span> <span class="st">"Male"</span>, <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>checks</code> is the outcome: the number of police databases (previous arrests, previous convictions, parole status, and so on, six in all) in which the arrestee’s name appeared. The predictors are the arrestee’s age, employment status, race (<code>colour</code> in the file, recorded as Black or White), and sex. Run <code><a href="https://rdrr.io/pkg/carData/man/Arrests.html">?carData::Arrests</a></code> for the documentation.</p>
+<div class="cell">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">arrests</span>, <span class="va">checks</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 7 × 2
+  checks     n
+   &lt;dbl&gt; &lt;int&gt;
+1      0  1851
+2      1   854
+3      2   789
+4      3   953
+5      4   643
+6      5   127
+7      6     9</code></pre>
+</div>
+</div>
+<p>A count like this usually calls for the models from Session 3. We use <code><a href="https://rdrr.io/r/stats/lm.html">lm()</a></code> today because a difference in the average number of checks is easy to read, and the subject is the missing values, not the model.</p>
+<div class="cell">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">m_full</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">checks</span> <span class="op">~</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">employed</span> <span class="op">+</span> <span class="va">white</span> <span class="op">+</span> <span class="va">male</span>, data <span class="op">=</span> <span class="va">arrests</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="va">m_full</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 5
+  term        estimate std.error statistic  p.value
+  &lt;chr&gt;          &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;
+1 (Intercept)    1.67     0.107      15.6  7.85e-54
+2 age10          0.183    0.0245      7.49 8.21e-14
+3 employed      -0.829    0.0499    -16.6  2.49e-60
+4 white         -0.481    0.0473    -10.2  5.02e-24
+5 male           0.592    0.0727      8.14 4.80e-16</code></pre>
+</div>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/nobs.html">nobs</a></span><span class="op">(</span><span class="va">m_full</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 5226</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> employed arrestees appeared in about 0.83 fewer databases, on average, than arrestees of the same age, race, and sex who were not employed. <code>employed</code> has the largest t statistic in the table. It is the variable we will delete, and its coefficient is the one to watch.</p>
+<p>These 5 numbers are the answer. Everything below is compared with them.</p>
+</section><section id="delete-values-four-ways" class="level4"><h4 class="anchored" data-anchor-id="delete-values-four-ways">2. Delete values four ways</h4>
+<p><code>runif(n)</code> draws one random number between 0 and 1 for each arrest. An arrest loses its value when its number falls below the probability on the right-hand side. Under the first rule the probability is the same for everyone. Under the next two it depends on something about the arrest.</p>
+<div class="cell">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">arrests</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Rule 1: the same chance for every arrest</span></span>
+<span><span class="va">lost_random</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.33</span></span>
+<span></span>
+<span><span class="co"># Rule 2: the chance depends on a predictor (arrestees under 21)</span></span>
+<span><span class="va">lost_byage</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">arrests</span><span class="op">$</span><span class="va">age10</span> <span class="op">&lt;</span> <span class="fl">2.1</span>, <span class="fl">0.60</span>, <span class="fl">0.15</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Rule 3: the chance depends on the outcome (3 or more checks)</span></span>
+<span><span class="va">lost_bychecks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">arrests</span><span class="op">$</span><span class="va">checks</span> <span class="op">&gt;=</span> <span class="fl">3</span>, <span class="fl">0.70</span>, <span class="fl">0.15</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">arr_random</span>   <span class="op">&lt;-</span> <span class="va">arrests</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>employed <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">lost_random</span>, <span class="cn">NA</span>, <span class="va">employed</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">arr_byage</span>    <span class="op">&lt;-</span> <span class="va">arrests</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>employed <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">lost_byage</span>, <span class="cn">NA</span>, <span class="va">employed</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">arr_bychecks</span> <span class="op">&lt;-</span> <span class="va">arrests</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>employed <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">lost_bychecks</span>, <span class="cn">NA</span>, <span class="va">employed</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Rule 4: the outcome itself is deleted, for the same arrests as rule 3</span></span>
+<span><span class="va">arr_nochecks</span> <span class="op">&lt;-</span> <span class="va">arrests</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>checks <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">lost_bychecks</span>, <span class="cn">NA</span>, <span class="va">checks</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Rules 1 to 3 delete <code>employed</code>. Rule 4 deletes <code>checks</code>, the outcome, and whether it is deleted depends on its own value. In the standard vocabulary, rule 1 is missing completely at random (MCAR), rules 2 and 3 are missing at random (MAR), and rule 4 is missing not at random (MNAR). Each rule removes about a third of the values:</p>
+<div class="cell">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://naniar.njtierney.com/reference/miss_var_summary.html">miss_var_summary</a></span><span class="op">(</span><span class="va">arr_bychecks</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 3
+  variable n_miss pct_miss
+  &lt;chr&gt;     &lt;int&gt;    &lt;num&gt;
+1 employed   1735     33.2
+2 checks        0      0  
+3 age10         0      0  
+4 white         0      0  
+5 male          0      0  </code></pre>
+</div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>rule1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">lost_random</span><span class="op">)</span>, rule2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">lost_byage</span><span class="op">)</span>, rule3 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">lost_bychecks</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    rule1     rule2     rule3 
+0.3289323 0.3572522 0.3319939 </code></pre>
+</div>
+</div>
+<p><code><a href="https://naniar.njtierney.com/reference/miss_var_summary.html">miss_var_summary()</a></code> is from the naniar package. It counts the missing values in every column.</p>
+</section><section id="refit-on-the-complete-cases" class="level4"><h4 class="anchored" data-anchor-id="refit-on-the-complete-cases">3. Refit on the complete cases</h4>
+<p><code><a href="https://rdrr.io/r/stats/lm.html">lm()</a></code> drops every row that has a missing value in any variable in the model. It does not tell you. The only sign is the number of observations.</p>
+<div class="cell">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">m_random</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">checks</span> <span class="op">~</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">employed</span> <span class="op">+</span> <span class="va">white</span> <span class="op">+</span> <span class="va">male</span>, data <span class="op">=</span> <span class="va">arr_random</span><span class="op">)</span></span>
+<span><span class="va">m_byage</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">checks</span> <span class="op">~</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">employed</span> <span class="op">+</span> <span class="va">white</span> <span class="op">+</span> <span class="va">male</span>, data <span class="op">=</span> <span class="va">arr_byage</span><span class="op">)</span></span>
+<span><span class="va">m_bychecks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">checks</span> <span class="op">~</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">employed</span> <span class="op">+</span> <span class="va">white</span> <span class="op">+</span> <span class="va">male</span>, data <span class="op">=</span> <span class="va">arr_bychecks</span><span class="op">)</span></span>
+<span><span class="va">m_nochecks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">checks</span> <span class="op">~</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">employed</span> <span class="op">+</span> <span class="va">white</span> <span class="op">+</span> <span class="va">male</span>, data <span class="op">=</span> <span class="va">arr_nochecks</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>full <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/nobs.html">nobs</a></span><span class="op">(</span><span class="va">m_full</span><span class="op">)</span>, rule3 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/nobs.html">nobs</a></span><span class="op">(</span><span class="va">m_bychecks</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> full rule3 
+ 5226  3491 </code></pre>
+</div>
+</div>
+<p>An analysis that uses only the rows with no missing values is called a <strong>complete-case analysis</strong>, or listwise deletion. It is what <code><a href="https://rdrr.io/r/stats/lm.html">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html">glm()</a></code> do unless you do something else.</p>
+<div class="cell">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">term_labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span></span>
+<span>  <span class="st">"age10"</span> <span class="op">=</span> <span class="st">"Age (decades)"</span>,</span>
+<span>  <span class="st">"employed"</span> <span class="op">=</span> <span class="st">"Employed"</span>,</span>
+<span>  <span class="st">"white"</span> <span class="op">=</span> <span class="st">"White"</span>,</span>
+<span>  <span class="st">"male"</span> <span class="op">=</span> <span class="st">"Male"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://modelsummary.com/man/modelsummary.html">modelsummary</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span></span>
+<span>    <span class="st">"Full data"</span> <span class="op">=</span> <span class="va">m_full</span>,</span>
+<span>    <span class="st">"1. At random"</span> <span class="op">=</span> <span class="va">m_random</span>,</span>
+<span>    <span class="st">"2. By age"</span> <span class="op">=</span> <span class="va">m_byage</span>,</span>
+<span>    <span class="st">"3. By checks"</span> <span class="op">=</span> <span class="va">m_bychecks</span>,</span>
+<span>    <span class="st">"4. Checks missing"</span> <span class="op">=</span> <span class="va">m_nochecks</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  coef_rename <span class="op">=</span> <span class="va">term_labels</span>,</span>
+<span>  gof_map <span class="op">=</span> <span class="st">"nobs"</span>,</span>
+<span>  fmt <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  notes <span class="op">=</span> <span class="st">"Outcome: number of police databases (0 to 6). Standard errors in parentheses. Columns 1 to 4 use complete cases."</span></span>
+<span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.js"></script><script>
+      // Create table-specific functions using external factory
+      const tableFns_19lq96ukt9gvraa9yv0y = TinyTable.createTableFunctions("tinytable_19lq96ukt9gvraa9yv0y");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '11', j: 2 }, { i: '11', j: 3 }, { i: '11', j: 4 }, { i: '11', j: 5 }, { i: '11', j: 6 } ], css_id: 'tinytable_css_quia4lurtuj02y8gw3e6',}, 
+          { positions: [ { i: '10', j: 2 }, { i: '10', j: 3 }, { i: '10', j: 4 }, { i: '10', j: 5 }, { i: '10', j: 6 } ], css_id: 'tinytable_css_swlefrmy6np92j5n6wgu',}, 
+          { positions: [ { i: '1', j: 2 }, { i: '2', j: 2 }, { i: '3', j: 2 }, { i: '4', j: 2 }, { i: '5', j: 2 }, { i: '6', j: 2 }, { i: '7', j: 2 }, { i: '8', j: 2 }, { i: '9', j: 2 }, { i: '1', j: 3 }, { i: '2', j: 3 }, { i: '3', j: 3 }, { i: '4', j: 3 }, { i: '5', j: 3 }, { i: '6', j: 3 }, { i: '7', j: 3 }, { i: '8', j: 3 }, { i: '9', j: 3 }, { i: '1', j: 4 }, { i: '2', j: 4 }, { i: '3', j: 4 }, { i: '4', j: 4 }, { i: '5', j: 4 }, { i: '6', j: 4 }, { i: '7', j: 4 }, { i: '8', j: 4 }, { i: '9', j: 4 }, { i: '1', j: 5 }, { i: '2', j: 5 }, { i: '3', j: 5 }, { i: '4', j: 5 }, { i: '5', j: 5 }, { i: '6', j: 5 }, { i: '7', j: 5 }, { i: '8', j: 5 }, { i: '9', j: 5 }, { i: '1', j: 6 }, { i: '2', j: 6 }, { i: '3', j: 6 }, { i: '4', j: 6 }, { i: '5', j: 6 }, { i: '6', j: 6 }, { i: '7', j: 6 }, { i: '8', j: 6 }, { i: '9', j: 6 } ], css_id: 'tinytable_css_l9b5ernav2rhigr3apkz',}, 
+          { positions: [ { i: '0', j: 2 }, { i: '0', j: 3 }, { i: '0', j: 4 }, { i: '0', j: 5 }, { i: '0', j: 6 } ], css_id: 'tinytable_css_x7e9ebdrven1adtlbc1h',}, 
+          { positions: [ { i: '11', j: 1 } ], css_id: 'tinytable_css_wg5rmxw2qaihpa3t6lw2',}, 
+          { positions: [ { i: '10', j: 1 } ], css_id: 'tinytable_css_85dxcfdqzwu45zg09rg3',}, 
+          { positions: [ { i: '1', j: 1 }, { i: '2', j: 1 }, { i: '3', j: 1 }, { i: '4', j: 1 }, { i: '5', j: 1 }, { i: '6', j: 1 }, { i: '7', j: 1 }, { i: '8', j: 1 }, { i: '9', j: 1 } ], css_id: 'tinytable_css_h32ho6j1p374x4bjighf',}, 
+          { positions: [ { i: '0', j: 1 } ], css_id: 'tinytable_css_y96isfp8t2fqki0ljlpy',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_19lq96ukt9gvraa9yv0y.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.css">
+<style>
+    /* tinytable css entries after */
+    #tinytable_19lq96ukt9gvraa9yv0y td.tinytable_css_quia4lurtuj02y8gw3e6, #tinytable_19lq96ukt9gvraa9yv0y th.tinytable_css_quia4lurtuj02y8gw3e6 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_19lq96ukt9gvraa9yv0y td.tinytable_css_swlefrmy6np92j5n6wgu, #tinytable_19lq96ukt9gvraa9yv0y th.tinytable_css_swlefrmy6np92j5n6wgu {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_19lq96ukt9gvraa9yv0y td.tinytable_css_l9b5ernav2rhigr3apkz, #tinytable_19lq96ukt9gvraa9yv0y th.tinytable_css_l9b5ernav2rhigr3apkz { text-align: center }
+    #tinytable_19lq96ukt9gvraa9yv0y td.tinytable_css_x7e9ebdrven1adtlbc1h, #tinytable_19lq96ukt9gvraa9yv0y th.tinytable_css_x7e9ebdrven1adtlbc1h {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_19lq96ukt9gvraa9yv0y td.tinytable_css_wg5rmxw2qaihpa3t6lw2, #tinytable_19lq96ukt9gvraa9yv0y th.tinytable_css_wg5rmxw2qaihpa3t6lw2 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_19lq96ukt9gvraa9yv0y td.tinytable_css_85dxcfdqzwu45zg09rg3, #tinytable_19lq96ukt9gvraa9yv0y th.tinytable_css_85dxcfdqzwu45zg09rg3 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_19lq96ukt9gvraa9yv0y td.tinytable_css_h32ho6j1p374x4bjighf, #tinytable_19lq96ukt9gvraa9yv0y th.tinytable_css_h32ho6j1p374x4bjighf { text-align: left }
+    #tinytable_19lq96ukt9gvraa9yv0y td.tinytable_css_y96isfp8t2fqki0ljlpy, #tinytable_19lq96ukt9gvraa9yv0y th.tinytable_css_y96isfp8t2fqki0ljlpy {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    </style>
+<div class="container">
+      <table class="tinytable" id="tinytable_19lq96ukt9gvraa9yv0y" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing="true">
+<thead><tr>
+<th scope="col" data-row="0" data-col="1"> </th>
+                <th scope="col" data-row="0" data-col="2">Full data</th>
+                <th scope="col" data-row="0" data-col="3">1. At random</th>
+                <th scope="col" data-row="0" data-col="4">2. By age</th>
+                <th scope="col" data-row="0" data-col="5">3. By checks</th>
+                <th scope="col" data-row="0" data-col="6">4. Checks missing</th>
+              </tr></thead>
+<tfoot><tr><td colspan="6">Outcome: number of police databases (0 to 6). Standard errors in parentheses. Columns 1 to 4 use complete cases.</td></tr></tfoot>
+<tbody>
+<tr>
+<td data-row="1" data-col="1">(Intercept)</td>
+                  <td data-row="1" data-col="2">1.67</td>
+                  <td data-row="1" data-col="3">1.62</td>
+                  <td data-row="1" data-col="4">1.64</td>
+                  <td data-row="1" data-col="5">1.19</td>
+                  <td data-row="1" data-col="6">1.19</td>
+                </tr>
+<tr>
+<td data-row="2" data-col="1"></td>
+                  <td data-row="2" data-col="2">(0.11)</td>
+                  <td data-row="2" data-col="3">(0.13)</td>
+                  <td data-row="2" data-col="4">(0.13)</td>
+                  <td data-row="2" data-col="5">(0.11)</td>
+                  <td data-row="2" data-col="6">(0.11)</td>
+                </tr>
+<tr>
+<td data-row="3" data-col="1">Age (decades)</td>
+                  <td data-row="3" data-col="2">0.18</td>
+                  <td data-row="3" data-col="3">0.19</td>
+                  <td data-row="3" data-col="4">0.17</td>
+                  <td data-row="3" data-col="5">0.15</td>
+                  <td data-row="3" data-col="6">0.15</td>
+                </tr>
+<tr>
+<td data-row="4" data-col="1"></td>
+                  <td data-row="4" data-col="2">(0.02)</td>
+                  <td data-row="4" data-col="3">(0.03)</td>
+                  <td data-row="4" data-col="4">(0.03)</td>
+                  <td data-row="4" data-col="5">(0.03)</td>
+                  <td data-row="4" data-col="6">(0.03)</td>
+                </tr>
+<tr>
+<td data-row="5" data-col="1">Employed</td>
+                  <td data-row="5" data-col="2">-0.83</td>
+                  <td data-row="5" data-col="3">-0.82</td>
+                  <td data-row="5" data-col="4">-0.83</td>
+                  <td data-row="5" data-col="5">-0.70</td>
+                  <td data-row="5" data-col="6">-0.70</td>
+                </tr>
+<tr>
+<td data-row="6" data-col="1"></td>
+                  <td data-row="6" data-col="2">(0.05)</td>
+                  <td data-row="6" data-col="3">(0.06)</td>
+                  <td data-row="6" data-col="4">(0.06)</td>
+                  <td data-row="6" data-col="5">(0.06)</td>
+                  <td data-row="6" data-col="6">(0.06)</td>
+                </tr>
+<tr>
+<td data-row="7" data-col="1">White</td>
+                  <td data-row="7" data-col="2">-0.48</td>
+                  <td data-row="7" data-col="3">-0.51</td>
+                  <td data-row="7" data-col="4">-0.48</td>
+                  <td data-row="7" data-col="5">-0.40</td>
+                  <td data-row="7" data-col="6">-0.40</td>
+                </tr>
+<tr>
+<td data-row="8" data-col="1"></td>
+                  <td data-row="8" data-col="2">(0.05)</td>
+                  <td data-row="8" data-col="3">(0.06)</td>
+                  <td data-row="8" data-col="4">(0.06)</td>
+                  <td data-row="8" data-col="5">(0.05)</td>
+                  <td data-row="8" data-col="6">(0.05)</td>
+                </tr>
+<tr>
+<td data-row="9" data-col="1">Male</td>
+                  <td data-row="9" data-col="2">0.59</td>
+                  <td data-row="9" data-col="3">0.62</td>
+                  <td data-row="9" data-col="4">0.67</td>
+                  <td data-row="9" data-col="5">0.49</td>
+                  <td data-row="9" data-col="6">0.49</td>
+                </tr>
+<tr>
+<td data-row="10" data-col="1"></td>
+                  <td data-row="10" data-col="2">(0.07)</td>
+                  <td data-row="10" data-col="3">(0.09)</td>
+                  <td data-row="10" data-col="4">(0.09)</td>
+                  <td data-row="10" data-col="5">(0.07)</td>
+                  <td data-row="10" data-col="6">(0.07)</td>
+                </tr>
+<tr>
+<td data-row="11" data-col="1">Num.Obs.</td>
+                  <td data-row="11" data-col="2">5226</td>
+                  <td data-row="11" data-col="3">3507</td>
+                  <td data-row="11" data-col="4">3359</td>
+                  <td data-row="11" data-col="5">3491</td>
+                  <td data-row="11" data-col="6">3491</td>
+                </tr>
+</tbody>
+</table>
+</div>
+<!-- hack to avoid NA insertion in last line -->
+</div>
+</div>
+<p><strong>Reading it:</strong></p>
+<ul>
+<li>
+<strong>Rules 1 and 2.</strong> The <code>employed</code> coefficient is -0.82 and -0.83. The full-data value is -0.83. No coefficient in either column is more than 0.8 of its standard errors from the full-data value. The standard errors are larger than in the first column, because a third of the arrests are gone. That is the cost.</li>
+<li>
+<strong>Rule 3.</strong> The <code>employed</code> coefficient is -0.70, about 2.4 of its own standard errors from the full-data value. The intercept and the coefficients for <code>white</code> and <code>male</code> moved by more than one standard error too, although none of those variables has a missing value.</li>
+<li>
+<strong>Rule 4.</strong> The same numbers as rule 3. The two rules remove the same rows, so a complete-case analysis cannot tell them apart.</li>
+</ul>
+<p>Rules 2 and 3 both make missingness depend on something we observed. Only rule 3 moved the estimates by more than chance would. What differs is <strong>which</strong> variable missingness depends on. Under rule 2 it is a predictor that is in the model. Under rule 3 it is the outcome. Dropping cases according to the outcome changes the relationship you are trying to estimate.</p>
+<p>This is one draw of the random numbers, and one draw can mislead. The <a href="../slides/missing-data.html">slides</a> repeat the deletion several hundred times and show where each rule lands on average.</p>
+</section><section id="what-you-can-check-without-knowing-the-answer" class="level4"><h4 class="anchored" data-anchor-id="what-you-can-check-without-knowing-the-answer">4. What you can check without knowing the answer</h4>
+<p>With real data you do not have the first column. You can still compare the cases that are missing a value with the cases that are not.</p>
+<div class="cell">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">arr_bychecks</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span>employed_missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">employed</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, checks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">checks</span><span class="op">)</span>, age10 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">age10</span><span class="op">)</span>, white <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">white</span><span class="op">)</span>, male <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">male</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 6
+  employed_missing     n checks age10 white  male
+  &lt;lgl&gt;            &lt;int&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 FALSE             3491   1.11  2.34 0.776 0.907
+2 TRUE              1735   2.69  2.47 0.708 0.932</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> under rule 3, arrests with no employment status average 2.69 checks. The others average 1.11.</p>
+<p>A difference in the outcome is not enough to settle it. The same comparison under rule 2 shows one too:</p>
+<div class="cell">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">arr_byage</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span>employed_missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">employed</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, checks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">checks</span><span class="op">)</span>, age10 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">age10</span><span class="op">)</span>, white <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">white</span><span class="op">)</span>, male <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">male</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 6
+  employed_missing     n checks age10 white  male
+  &lt;lgl&gt;            &lt;int&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 FALSE             3359   1.71  2.58 0.743 0.918
+2 TRUE              1867   1.51  2.03 0.773 0.911</code></pre>
+</div>
+</div>
+<p>Under rule 2 the arrests with no employment status average 1.51 checks against 1.71, although that rule never looked at checks. They are younger (20.3 years against 25.8), and younger arrestees have fewer checks. The question that matters is narrower: <strong>among cases with the same predictors</strong>, is being missing related to the outcome? A logistic regression of the missingness indicator on the outcome and the predictors answers it.</p>
+<div class="cell">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/glm.html">glm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">employed</span><span class="op">)</span> <span class="op">~</span> <span class="va">checks</span> <span class="op">+</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">white</span> <span class="op">+</span> <span class="va">male</span>, family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">arr_byage</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 5
+  term        estimate std.error statistic  p.value
+  &lt;chr&gt;          &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;
+1 (Intercept)   2.07      0.171     12.1   9.51e-34
+2 checks       -0.0125    0.0205    -0.612 5.41e- 1
+3 age10        -1.17      0.0555   -21.1   4.10e-99
+4 white         0.0324    0.0733     0.442 6.58e- 1
+5 male         -0.0278    0.111     -0.251 8.02e- 1</code></pre>
+</div>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/glm.html">glm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">employed</span><span class="op">)</span> <span class="op">~</span> <span class="va">checks</span> <span class="op">+</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">white</span> <span class="op">+</span> <span class="va">male</span>, family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">arr_bychecks</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 5
+  term        estimate std.error statistic   p.value
+  &lt;chr&gt;          &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;
+1 (Intercept)  -2.11      0.173    -12.2   2.48e- 34
+2 checks        0.747     0.0241    30.9   3.40e-210
+3 age10         0.0238    0.0397     0.601 5.48e-  1
+4 white         0.0311    0.0766     0.406 6.85e-  1
+5 male         -0.0765    0.128     -0.598 5.50e-  1</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> under rule 2, once age is held constant, there is no evidence that checks is related to who is missing (p = 0.54). Under rule 3 the coefficient for checks is 0.75, with a z statistic of 31. That is the condition under which a complete-case analysis is biased.</p>
+<p>For <code>arr_nochecks</code> this check cannot be run: the variable you would need on the right-hand side is the one that is missing. Whether a value is missing because of what the value is can never be checked from the data alone.</p>
+</section></section><section id="part-2-four-ways-to-handle-the-missing-values" class="level3"><h3 class="anchored" data-anchor-id="part-2-four-ways-to-handle-the-missing-values">Part 2: four ways to handle the missing values</h3>
+<p>All of Part 2 uses <code>arr_bychecks</code>, the data from rule 3.</p>
+<section id="mean-imputation" class="level4"><h4 class="anchored" data-anchor-id="mean-imputation">5. Mean imputation</h4>
+<p>Fill every missing value with the mean of the observed values.</p>
+<div class="cell">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">arr_mean</span> <span class="op">&lt;-</span> <span class="va">arr_bychecks</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>employed <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">employed</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">employed</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="va">employed</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">arr_mean</span>, <span class="va">employed</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  employed     n
+     &lt;dbl&gt; &lt;int&gt;
+1    0       606
+2    0.826  1735
+3    1      2885</code></pre>
+</div>
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">m_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">checks</span> <span class="op">~</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">employed</span> <span class="op">+</span> <span class="va">white</span> <span class="op">+</span> <span class="va">male</span>, data <span class="op">=</span> <span class="va">arr_mean</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>Reading it:</strong> 1,735 arrests now have an employment value of 0.83. No arrestee has that value: each one was employed or was not. And every one of them got the same value, whatever their number of checks.</p>
+</section><section id="regression-imputation" class="level4"><h4 class="anchored" data-anchor-id="regression-imputation">6. Regression imputation</h4>
+<p>Use the complete cases to predict <code>employed</code> from the other variables, and fill each missing value with its prediction. <code>employed</code> is 0 or 1, so the prediction model is a logistic regression and the prediction is a probability.</p>
+<div class="cell">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fill_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html">glm</a></span><span class="op">(</span><span class="va">employed</span> <span class="op">~</span> <span class="va">checks</span> <span class="op">+</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">white</span> <span class="op">+</span> <span class="va">male</span>,</span>
+<span>  family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">arr_bychecks</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">arr_reg</span> <span class="op">&lt;-</span> <span class="va">arr_bychecks</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>employed <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">employed</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/stats/predict.html">predict</a></span><span class="op">(</span><span class="va">fill_model</span>, newdata <span class="op">=</span> <span class="va">arr_bychecks</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span>,</span>
+<span>    <span class="va">employed</span></span>
+<span>  <span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">m_reg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">checks</span> <span class="op">~</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">employed</span> <span class="op">+</span> <span class="va">white</span> <span class="op">+</span> <span class="va">male</span>, data <span class="op">=</span> <span class="va">arr_reg</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The filled-in values now differ from arrest to arrest, and they use the outcome. But every filled-in value sits exactly on the fitted curve. Real people with the same number of checks differ from each other. These do not.</p>
+</section><section id="multiple-imputation" class="level4"><h4 class="anchored" data-anchor-id="multiple-imputation">7. Multiple imputation</h4>
+<p>Multiple imputation has three steps, and <code>mice</code> has one function for each.</p>
+<div class="cell">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://amices.org/mice/reference/mice.html">mice</a></span><span class="op">(</span><span class="va">arr_bychecks</span>, m <span class="op">=</span> <span class="fl">20</span>, seed <span class="op">=</span> <span class="fl">816</span>, printFlag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">fit_mi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html">with</a></span><span class="op">(</span><span class="va">imp</span>, <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">checks</span> <span class="op">~</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">employed</span> <span class="op">+</span> <span class="va">white</span> <span class="op">+</span> <span class="va">male</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">pooled</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://amices.org/mice/reference/pool.html">pool</a></span><span class="op">(</span><span class="va">fit_mi</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html">summary</a></span><span class="op">(</span><span class="va">pooled</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>         term   estimate  std.error  statistic         df      p.value
+1 (Intercept)  1.7266783 0.12108499  14.260051  370.24485 4.424254e-37
+2       age10  0.1832024 0.02500356   7.327054 3140.19176 2.976749e-13
+3    employed -0.8784991 0.08646130 -10.160605   42.56833 5.962978e-13
+4       white -0.4700270 0.04936190  -9.522062 1696.20254 5.614615e-21
+5        male  0.5719716 0.07347710   7.784351 4196.90249 8.764379e-15</code></pre>
+</div>
+</div>
+<ul>
+<li>
+<code><a href="https://amices.org/mice/reference/mice.html">mice()</a></code> fills in the missing values 20 times (<code>m = 20</code>), which makes 20 completed datasets. Each missing value is predicted from <strong>every other column in the data frame</strong>, which here includes the outcome. Then a random draw is taken, so the filled-in values vary the way real values do. For a numeric column the default method is predictive mean matching: the value is borrowed from an arrest with a similar prediction whose value was observed. That is why every filled-in value is a real 0 or 1.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/with.html">with()</a></code> fits the same model to each of the 20 datasets.</li>
+<li>
+<code><a href="https://amices.org/mice/reference/pool.html">pool()</a></code> combines the 20 results. The estimate is the average of the 20 coefficients. The standard error has two parts: the usual one, and the amount by which the 20 coefficients differ from each other.</li>
+</ul>
+<p>Look at one completed dataset and at the 20 coefficients:</p>
+<div class="cell">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/complete.html">complete</a></span><span class="op">(</span><span class="va">imp</span>, <span class="fl">1</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">employed</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  employed    n
+1        0 1069
+2        1 4157</code></pre>
+</div>
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html">map_dbl</a></span><span class="op">(</span><span class="va">fit_mi</span><span class="op">$</span><span class="va">analyses</span>, \<span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html">coef</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span><span class="op">[[</span><span class="st">"employed"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] -0.92 -0.75 -0.86 -0.97 -0.86 -0.92 -0.92 -0.89 -0.86 -0.94 -0.80 -0.81
+[13] -0.90 -0.89 -0.81 -1.06 -0.89 -0.86 -0.81 -0.85</code></pre>
+</div>
+</div>
+<p>The 20 coefficients differ because the filled-in values differ. That spread is the uncertainty that comes from not knowing the missing values. Mean imputation and regression imputation fill in one value and then treat it as if it had been observed, so their standard errors leave this part out.</p>
+<p>Compare what each method put in the 1,735 holes with the values we deleted:</p>
+<div class="cell">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html">tibble</a></span><span class="op">(</span></span>
+<span>  `1. True values` <span class="op">=</span> <span class="va">arrests</span><span class="op">$</span><span class="va">employed</span><span class="op">[</span><span class="va">lost_bychecks</span><span class="op">]</span>,</span>
+<span>  `2. Mean imputation` <span class="op">=</span> <span class="va">arr_mean</span><span class="op">$</span><span class="va">employed</span><span class="op">[</span><span class="va">lost_bychecks</span><span class="op">]</span>,</span>
+<span>  `3. Regression imputation` <span class="op">=</span> <span class="va">arr_reg</span><span class="op">$</span><span class="va">employed</span><span class="op">[</span><span class="va">lost_bychecks</span><span class="op">]</span>,</span>
+<span>  `4. One imputed dataset` <span class="op">=</span> <span class="fu"><a href="https://tidyr.tidyverse.org/reference/complete.html">complete</a></span><span class="op">(</span><span class="va">imp</span>, <span class="fl">1</span><span class="op">)</span><span class="op">$</span><span class="va">employed</span><span class="op">[</span><span class="va">lost_bychecks</span><span class="op">]</span></span>
+<span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html">pivot_longer</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/everything.html">everything</a></span><span class="op">(</span><span class="op">)</span>, names_to <span class="op">=</span> <span class="st">"source"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">source</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/sd.html">sd</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span>, min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">min</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span>, max <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">max</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 5
+  source                    mean    sd   min   max
+  &lt;chr&gt;                    &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 1. True values           0.707 0.455 0     1    
+2 2. Mean imputation       0.826 0     0.826 0.826
+3 3. Regression imputation 0.712 0.127 0.282 0.929
+4 4. One imputed dataset   0.733 0.442 0     1    </code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> mean imputation has the wrong average and no spread. Regression imputation has about the right average and too little spread. The multiple-imputation dataset has about the right average and about the right spread.</p>
+</section><section id="the-five-estimates-side-by-side" class="level4"><h4 class="anchored" data-anchor-id="the-five-estimates-side-by-side">8. The five estimates side by side</h4>
+<p><code><a href="https://modelsummary.com/man/modelsummary.html">modelsummary()</a></code> takes the pooled result like any other model.</p>
+<div class="cell">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://modelsummary.com/man/modelsummary.html">modelsummary</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span></span>
+<span>    <span class="st">"Full data"</span> <span class="op">=</span> <span class="va">m_full</span>,</span>
+<span>    <span class="st">"Complete cases"</span> <span class="op">=</span> <span class="va">m_bychecks</span>,</span>
+<span>    <span class="st">"Mean imputation"</span> <span class="op">=</span> <span class="va">m_mean</span>,</span>
+<span>    <span class="st">"Regression imputation"</span> <span class="op">=</span> <span class="va">m_reg</span>,</span>
+<span>    <span class="st">"Multiple imputation"</span> <span class="op">=</span> <span class="va">pooled</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  coef_rename <span class="op">=</span> <span class="va">term_labels</span>,</span>
+<span>  gof_map <span class="op">=</span> <span class="st">"nobs"</span>,</span>
+<span>  fmt <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  notes <span class="op">=</span> <span class="st">"Outcome: number of police databases (0 to 6). Standard errors in parentheses. Employment status deleted under rule 3."</span></span>
+<span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.js"></script><script>
+      // Create table-specific functions using external factory
+      const tableFns_ilierpqzagthkumabsrp = TinyTable.createTableFunctions("tinytable_ilierpqzagthkumabsrp");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '11', j: 2 }, { i: '11', j: 3 }, { i: '11', j: 4 }, { i: '11', j: 5 }, { i: '11', j: 6 } ], css_id: 'tinytable_css_ngiqd87d7cock2tcv6se',}, 
+          { positions: [ { i: '10', j: 2 }, { i: '10', j: 3 }, { i: '10', j: 4 }, { i: '10', j: 5 }, { i: '10', j: 6 } ], css_id: 'tinytable_css_swf8xcqzeowj1rj89n71',}, 
+          { positions: [ { i: '1', j: 2 }, { i: '2', j: 2 }, { i: '3', j: 2 }, { i: '4', j: 2 }, { i: '5', j: 2 }, { i: '6', j: 2 }, { i: '7', j: 2 }, { i: '8', j: 2 }, { i: '9', j: 2 }, { i: '1', j: 3 }, { i: '2', j: 3 }, { i: '3', j: 3 }, { i: '4', j: 3 }, { i: '5', j: 3 }, { i: '6', j: 3 }, { i: '7', j: 3 }, { i: '8', j: 3 }, { i: '9', j: 3 }, { i: '1', j: 4 }, { i: '2', j: 4 }, { i: '3', j: 4 }, { i: '4', j: 4 }, { i: '5', j: 4 }, { i: '6', j: 4 }, { i: '7', j: 4 }, { i: '8', j: 4 }, { i: '9', j: 4 }, { i: '1', j: 5 }, { i: '2', j: 5 }, { i: '3', j: 5 }, { i: '4', j: 5 }, { i: '5', j: 5 }, { i: '6', j: 5 }, { i: '7', j: 5 }, { i: '8', j: 5 }, { i: '9', j: 5 }, { i: '1', j: 6 }, { i: '2', j: 6 }, { i: '3', j: 6 }, { i: '4', j: 6 }, { i: '5', j: 6 }, { i: '6', j: 6 }, { i: '7', j: 6 }, { i: '8', j: 6 }, { i: '9', j: 6 } ], css_id: 'tinytable_css_beqz0sq8372piszg4hv1',}, 
+          { positions: [ { i: '0', j: 2 }, { i: '0', j: 3 }, { i: '0', j: 4 }, { i: '0', j: 5 }, { i: '0', j: 6 } ], css_id: 'tinytable_css_b6t9fk3hp5tl7c77kj2v',}, 
+          { positions: [ { i: '11', j: 1 } ], css_id: 'tinytable_css_76vngojqzp3pjucejwu5',}, 
+          { positions: [ { i: '10', j: 1 } ], css_id: 'tinytable_css_duqx42i5irxibdm8g4kr',}, 
+          { positions: [ { i: '1', j: 1 }, { i: '2', j: 1 }, { i: '3', j: 1 }, { i: '4', j: 1 }, { i: '5', j: 1 }, { i: '6', j: 1 }, { i: '7', j: 1 }, { i: '8', j: 1 }, { i: '9', j: 1 } ], css_id: 'tinytable_css_n5b2g97jgt8o8t725sp6',}, 
+          { positions: [ { i: '0', j: 1 } ], css_id: 'tinytable_css_x5cby25xq12hmgzi876d',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_ilierpqzagthkumabsrp.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.css">
+<style>
+    /* tinytable css entries after */
+    #tinytable_ilierpqzagthkumabsrp td.tinytable_css_ngiqd87d7cock2tcv6se, #tinytable_ilierpqzagthkumabsrp th.tinytable_css_ngiqd87d7cock2tcv6se {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_ilierpqzagthkumabsrp td.tinytable_css_swf8xcqzeowj1rj89n71, #tinytable_ilierpqzagthkumabsrp th.tinytable_css_swf8xcqzeowj1rj89n71 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_ilierpqzagthkumabsrp td.tinytable_css_beqz0sq8372piszg4hv1, #tinytable_ilierpqzagthkumabsrp th.tinytable_css_beqz0sq8372piszg4hv1 { text-align: center }
+    #tinytable_ilierpqzagthkumabsrp td.tinytable_css_b6t9fk3hp5tl7c77kj2v, #tinytable_ilierpqzagthkumabsrp th.tinytable_css_b6t9fk3hp5tl7c77kj2v {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_ilierpqzagthkumabsrp td.tinytable_css_76vngojqzp3pjucejwu5, #tinytable_ilierpqzagthkumabsrp th.tinytable_css_76vngojqzp3pjucejwu5 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_ilierpqzagthkumabsrp td.tinytable_css_duqx42i5irxibdm8g4kr, #tinytable_ilierpqzagthkumabsrp th.tinytable_css_duqx42i5irxibdm8g4kr {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_ilierpqzagthkumabsrp td.tinytable_css_n5b2g97jgt8o8t725sp6, #tinytable_ilierpqzagthkumabsrp th.tinytable_css_n5b2g97jgt8o8t725sp6 { text-align: left }
+    #tinytable_ilierpqzagthkumabsrp td.tinytable_css_x5cby25xq12hmgzi876d, #tinytable_ilierpqzagthkumabsrp th.tinytable_css_x5cby25xq12hmgzi876d {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    </style>
+<div class="container">
+      <table class="tinytable" id="tinytable_ilierpqzagthkumabsrp" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing="true">
+<thead><tr>
+<th scope="col" data-row="0" data-col="1"> </th>
+                <th scope="col" data-row="0" data-col="2">Full data</th>
+                <th scope="col" data-row="0" data-col="3">Complete cases</th>
+                <th scope="col" data-row="0" data-col="4">Mean imputation</th>
+                <th scope="col" data-row="0" data-col="5">Regression imputation</th>
+                <th scope="col" data-row="0" data-col="6">Multiple imputation</th>
+              </tr></thead>
+<tfoot><tr><td colspan="6">Outcome: number of police databases (0 to 6). Standard errors in parentheses. Employment status deleted under rule 3.</td></tr></tfoot>
+<tbody>
+<tr>
+<td data-row="1" data-col="1">(Intercept)</td>
+                  <td data-row="1" data-col="2">1.67</td>
+                  <td data-row="1" data-col="3">1.19</td>
+                  <td data-row="1" data-col="4">1.58</td>
+                  <td data-row="1" data-col="5">2.20</td>
+                  <td data-row="1" data-col="6">1.73</td>
+                </tr>
+<tr>
+<td data-row="2" data-col="1"></td>
+                  <td data-row="2" data-col="2">(0.11)</td>
+                  <td data-row="2" data-col="3">(0.11)</td>
+                  <td data-row="2" data-col="4">(0.12)</td>
+                  <td data-row="2" data-col="5">(0.11)</td>
+                  <td data-row="2" data-col="6">(0.12)</td>
+                </tr>
+<tr>
+<td data-row="3" data-col="1">Age (decades)</td>
+                  <td data-row="3" data-col="2">0.18</td>
+                  <td data-row="3" data-col="3">0.15</td>
+                  <td data-row="3" data-col="4">0.21</td>
+                  <td data-row="3" data-col="5">0.15</td>
+                  <td data-row="3" data-col="6">0.18</td>
+                </tr>
+<tr>
+<td data-row="4" data-col="1"></td>
+                  <td data-row="4" data-col="2">(0.02)</td>
+                  <td data-row="4" data-col="3">(0.03)</td>
+                  <td data-row="4" data-col="4">(0.02)</td>
+                  <td data-row="4" data-col="5">(0.02)</td>
+                  <td data-row="4" data-col="6">(0.03)</td>
+                </tr>
+<tr>
+<td data-row="5" data-col="1">Employed</td>
+                  <td data-row="5" data-col="2">-0.83</td>
+                  <td data-row="5" data-col="3">-0.70</td>
+                  <td data-row="5" data-col="4">-0.67</td>
+                  <td data-row="5" data-col="5">-1.49</td>
+                  <td data-row="5" data-col="6">-0.88</td>
+                </tr>
+<tr>
+<td data-row="6" data-col="1"></td>
+                  <td data-row="6" data-col="2">(0.05)</td>
+                  <td data-row="6" data-col="3">(0.06)</td>
+                  <td data-row="6" data-col="4">(0.07)</td>
+                  <td data-row="6" data-col="5">(0.06)</td>
+                  <td data-row="6" data-col="6">(0.09)</td>
+                </tr>
+<tr>
+<td data-row="7" data-col="1">White</td>
+                  <td data-row="7" data-col="2">-0.48</td>
+                  <td data-row="7" data-col="3">-0.40</td>
+                  <td data-row="7" data-col="4">-0.52</td>
+                  <td data-row="7" data-col="5">-0.40</td>
+                  <td data-row="7" data-col="6">-0.47</td>
+                </tr>
+<tr>
+<td data-row="8" data-col="1"></td>
+                  <td data-row="8" data-col="2">(0.05)</td>
+                  <td data-row="8" data-col="3">(0.05)</td>
+                  <td data-row="8" data-col="4">(0.05)</td>
+                  <td data-row="8" data-col="5">(0.05)</td>
+                  <td data-row="8" data-col="6">(0.05)</td>
+                </tr>
+<tr>
+<td data-row="9" data-col="1">Male</td>
+                  <td data-row="9" data-col="2">0.59</td>
+                  <td data-row="9" data-col="3">0.49</td>
+                  <td data-row="9" data-col="4">0.56</td>
+                  <td data-row="9" data-col="5">0.61</td>
+                  <td data-row="9" data-col="6">0.57</td>
+                </tr>
+<tr>
+<td data-row="10" data-col="1"></td>
+                  <td data-row="10" data-col="2">(0.07)</td>
+                  <td data-row="10" data-col="3">(0.07)</td>
+                  <td data-row="10" data-col="4">(0.07)</td>
+                  <td data-row="10" data-col="5">(0.07)</td>
+                  <td data-row="10" data-col="6">(0.07)</td>
+                </tr>
+<tr>
+<td data-row="11" data-col="1">Num.Obs.</td>
+                  <td data-row="11" data-col="2">5226</td>
+                  <td data-row="11" data-col="3">3491</td>
+                  <td data-row="11" data-col="4">5226</td>
+                  <td data-row="11" data-col="5">5226</td>
+                  <td data-row="11" data-col="6">5226</td>
+                </tr>
+</tbody>
+</table>
+</div>
+<!-- hack to avoid NA insertion in last line -->
+</div>
+</div>
+<p><strong>Reading it:</strong></p>
+<ul>
+<li>
+<strong>Complete cases:</strong> -0.70 where the full data give -0.83.</li>
+<li>
+<strong>Mean imputation:</strong> -0.67 for <code>employed</code>, no closer than complete cases. All the arrests are back in the model, and the <code>male</code> coefficient is close to the full-data value again. The coefficients for age and <code>white</code> are now larger in size than in the full data.</li>
+<li>
+<strong>Regression imputation:</strong> -1.49, far past the full-data value. With no scatter in the filled-in values, the relationship looks stronger than it is. Its standard error (0.06) is smaller than the one multiple imputation reports (0.09), because the analysis treats the filled-in values as if they had been observed.</li>
+<li>
+<strong>Multiple imputation:</strong> -0.88, the closest of the four to -0.83 in this draw. Every coefficient in the column is within one of its standard errors of the full-data value. Its standard error for <code>employed</code> (0.09) is the largest in the row, because it includes the uncertainty about the missing values.</li>
+</ul>
+<p>Multiple imputation did not recover the deleted values. It recovered the relationship, by using the fact that <code>checks</code> was observed for every arrest and that missingness depended on <code>checks</code>.</p>
+</section><section id="a-case-multiple-imputation-does-not-fix" class="level4"><h4 class="anchored" data-anchor-id="a-case-multiple-imputation-does-not-fix">9. A case multiple imputation does not fix</h4>
+<p>Under rule 4 the outcome is missing and its missingness depends on its own value. Nothing in the observed data carries that information.</p>
+<div class="cell">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">imp_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://amices.org/mice/reference/mice.html">mice</a></span><span class="op">(</span><span class="va">arr_nochecks</span>, m <span class="op">=</span> <span class="fl">20</span>, seed <span class="op">=</span> <span class="fl">816</span>, printFlag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">pooled_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://amices.org/mice/reference/pool.html">pool</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/with.html">with</a></span><span class="op">(</span><span class="va">imp_out</span>, <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">checks</span> <span class="op">~</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">employed</span> <span class="op">+</span> <span class="va">white</span> <span class="op">+</span> <span class="va">male</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://modelsummary.com/man/modelsummary.html">modelsummary</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span></span>
+<span>    <span class="st">"Full data"</span> <span class="op">=</span> <span class="va">m_full</span>,</span>
+<span>    <span class="st">"Complete cases"</span> <span class="op">=</span> <span class="va">m_nochecks</span>,</span>
+<span>    <span class="st">"Multiple imputation"</span> <span class="op">=</span> <span class="va">pooled_out</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  coef_rename <span class="op">=</span> <span class="va">term_labels</span>,</span>
+<span>  gof_map <span class="op">=</span> <span class="st">"nobs"</span>,</span>
+<span>  fmt <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  notes <span class="op">=</span> <span class="st">"Outcome: number of police databases (0 to 6). Standard errors in parentheses. Outcome deleted under rule 4."</span></span>
+<span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.js"></script><script>
+      // Create table-specific functions using external factory
+      const tableFns_wtip4sy3ki9bcomciv8m = TinyTable.createTableFunctions("tinytable_wtip4sy3ki9bcomciv8m");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '11', j: 2 }, { i: '11', j: 3 }, { i: '11', j: 4 } ], css_id: 'tinytable_css_ebcenf0q9cg86emmss5m',}, 
+          { positions: [ { i: '10', j: 2 }, { i: '10', j: 3 }, { i: '10', j: 4 } ], css_id: 'tinytable_css_74nsebjor4qdq8019zfv',}, 
+          { positions: [ { i: '1', j: 2 }, { i: '2', j: 2 }, { i: '3', j: 2 }, { i: '4', j: 2 }, { i: '5', j: 2 }, { i: '6', j: 2 }, { i: '7', j: 2 }, { i: '8', j: 2 }, { i: '9', j: 2 }, { i: '1', j: 3 }, { i: '2', j: 3 }, { i: '3', j: 3 }, { i: '4', j: 3 }, { i: '5', j: 3 }, { i: '6', j: 3 }, { i: '7', j: 3 }, { i: '8', j: 3 }, { i: '9', j: 3 }, { i: '1', j: 4 }, { i: '2', j: 4 }, { i: '3', j: 4 }, { i: '4', j: 4 }, { i: '5', j: 4 }, { i: '6', j: 4 }, { i: '7', j: 4 }, { i: '8', j: 4 }, { i: '9', j: 4 } ], css_id: 'tinytable_css_peuo4bgl87d2xuci3oha',}, 
+          { positions: [ { i: '0', j: 2 }, { i: '0', j: 3 }, { i: '0', j: 4 } ], css_id: 'tinytable_css_8znyoinp372ughmbdszf',}, 
+          { positions: [ { i: '11', j: 1 } ], css_id: 'tinytable_css_pidrzegzk6zzup26y5rx',}, 
+          { positions: [ { i: '10', j: 1 } ], css_id: 'tinytable_css_5r2xme6fjple9xo5ngxa',}, 
+          { positions: [ { i: '1', j: 1 }, { i: '2', j: 1 }, { i: '3', j: 1 }, { i: '4', j: 1 }, { i: '5', j: 1 }, { i: '6', j: 1 }, { i: '7', j: 1 }, { i: '8', j: 1 }, { i: '9', j: 1 } ], css_id: 'tinytable_css_cn5j7kjbj2kjsegkn3wt',}, 
+          { positions: [ { i: '0', j: 1 } ], css_id: 'tinytable_css_pgwx6x3rasy9y17fr2uw',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_wtip4sy3ki9bcomciv8m.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.css">
+<style>
+    /* tinytable css entries after */
+    #tinytable_wtip4sy3ki9bcomciv8m td.tinytable_css_ebcenf0q9cg86emmss5m, #tinytable_wtip4sy3ki9bcomciv8m th.tinytable_css_ebcenf0q9cg86emmss5m {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_wtip4sy3ki9bcomciv8m td.tinytable_css_74nsebjor4qdq8019zfv, #tinytable_wtip4sy3ki9bcomciv8m th.tinytable_css_74nsebjor4qdq8019zfv {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_wtip4sy3ki9bcomciv8m td.tinytable_css_peuo4bgl87d2xuci3oha, #tinytable_wtip4sy3ki9bcomciv8m th.tinytable_css_peuo4bgl87d2xuci3oha { text-align: center }
+    #tinytable_wtip4sy3ki9bcomciv8m td.tinytable_css_8znyoinp372ughmbdszf, #tinytable_wtip4sy3ki9bcomciv8m th.tinytable_css_8znyoinp372ughmbdszf {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_wtip4sy3ki9bcomciv8m td.tinytable_css_pidrzegzk6zzup26y5rx, #tinytable_wtip4sy3ki9bcomciv8m th.tinytable_css_pidrzegzk6zzup26y5rx {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_wtip4sy3ki9bcomciv8m td.tinytable_css_5r2xme6fjple9xo5ngxa, #tinytable_wtip4sy3ki9bcomciv8m th.tinytable_css_5r2xme6fjple9xo5ngxa {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_wtip4sy3ki9bcomciv8m td.tinytable_css_cn5j7kjbj2kjsegkn3wt, #tinytable_wtip4sy3ki9bcomciv8m th.tinytable_css_cn5j7kjbj2kjsegkn3wt { text-align: left }
+    #tinytable_wtip4sy3ki9bcomciv8m td.tinytable_css_pgwx6x3rasy9y17fr2uw, #tinytable_wtip4sy3ki9bcomciv8m th.tinytable_css_pgwx6x3rasy9y17fr2uw {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    </style>
+<div class="container">
+      <table class="tinytable" id="tinytable_wtip4sy3ki9bcomciv8m" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing="true">
+<thead><tr>
+<th scope="col" data-row="0" data-col="1"> </th>
+                <th scope="col" data-row="0" data-col="2">Full data</th>
+                <th scope="col" data-row="0" data-col="3">Complete cases</th>
+                <th scope="col" data-row="0" data-col="4">Multiple imputation</th>
+              </tr></thead>
+<tfoot><tr><td colspan="4">Outcome: number of police databases (0 to 6). Standard errors in parentheses. Outcome deleted under rule 4.</td></tr></tfoot>
+<tbody>
+<tr>
+<td data-row="1" data-col="1">(Intercept)</td>
+                  <td data-row="1" data-col="2">1.67</td>
+                  <td data-row="1" data-col="3">1.19</td>
+                  <td data-row="1" data-col="4">1.16</td>
+                </tr>
+<tr>
+<td data-row="2" data-col="1"></td>
+                  <td data-row="2" data-col="2">(0.11)</td>
+                  <td data-row="2" data-col="3">(0.11)</td>
+                  <td data-row="2" data-col="4">(0.14)</td>
+                </tr>
+<tr>
+<td data-row="3" data-col="1">Age (decades)</td>
+                  <td data-row="3" data-col="2">0.18</td>
+                  <td data-row="3" data-col="3">0.15</td>
+                  <td data-row="3" data-col="4">0.17</td>
+                </tr>
+<tr>
+<td data-row="4" data-col="1"></td>
+                  <td data-row="4" data-col="2">(0.02)</td>
+                  <td data-row="4" data-col="3">(0.03)</td>
+                  <td data-row="4" data-col="4">(0.03)</td>
+                </tr>
+<tr>
+<td data-row="5" data-col="1">Employed</td>
+                  <td data-row="5" data-col="2">-0.83</td>
+                  <td data-row="5" data-col="3">-0.70</td>
+                  <td data-row="5" data-col="4">-0.70</td>
+                </tr>
+<tr>
+<td data-row="6" data-col="1"></td>
+                  <td data-row="6" data-col="2">(0.05)</td>
+                  <td data-row="6" data-col="3">(0.06)</td>
+                  <td data-row="6" data-col="4">(0.08)</td>
+                </tr>
+<tr>
+<td data-row="7" data-col="1">White</td>
+                  <td data-row="7" data-col="2">-0.48</td>
+                  <td data-row="7" data-col="3">-0.40</td>
+                  <td data-row="7" data-col="4">-0.40</td>
+                </tr>
+<tr>
+<td data-row="8" data-col="1"></td>
+                  <td data-row="8" data-col="2">(0.05)</td>
+                  <td data-row="8" data-col="3">(0.05)</td>
+                  <td data-row="8" data-col="4">(0.07)</td>
+                </tr>
+<tr>
+<td data-row="9" data-col="1">Male</td>
+                  <td data-row="9" data-col="2">0.59</td>
+                  <td data-row="9" data-col="3">0.49</td>
+                  <td data-row="9" data-col="4">0.48</td>
+                </tr>
+<tr>
+<td data-row="10" data-col="1"></td>
+                  <td data-row="10" data-col="2">(0.07)</td>
+                  <td data-row="10" data-col="3">(0.07)</td>
+                  <td data-row="10" data-col="4">(0.08)</td>
+                </tr>
+<tr>
+<td data-row="11" data-col="1">Num.Obs.</td>
+                  <td data-row="11" data-col="2">5226</td>
+                  <td data-row="11" data-col="3">3491</td>
+                  <td data-row="11" data-col="4">5226</td>
+                </tr>
+</tbody>
+</table>
+</div>
+<!-- hack to avoid NA insertion in last line -->
+</div>
+</div>
+<p><strong>Reading it:</strong> the multiple-imputation estimate for <code>employed</code> is -0.70. Complete cases give -0.70 and the full data give -0.83. The imputation model learned the relationship from the complete cases, where it was already distorted, and filled in values that agree with it. Multiple imputation assumes that missingness depends only on values you observed. It cannot tell you whether that is true.</p>
+</section></section><section id="part-3-real-nonresponse" class="level3"><h3 class="anchored" data-anchor-id="part-3-real-nonresponse">Part 3: real nonresponse</h3>
+<section id="find-out-what-a-missing-value-means" class="level4"><h4 class="anchored" data-anchor-id="find-out-what-a-missing-value-means">10. Find out what a missing value means</h4>
+<div class="cell">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://naniar.njtierney.com/reference/miss_var_summary.html">miss_var_summary</a></span><span class="op">(</span><span class="va">gss</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 11 × 3
+   variable      n_miss pct_miss
+   &lt;chr&gt;          &lt;int&gt;    &lt;num&gt;
+ 1 cappun          1242   37.5  
+ 2 gunlaw          1118   33.8  
+ 3 fear            1086   32.8  
+ 4 coninc           378   11.4  
+ 5 polviews         149    4.50 
+ 6 age              101    3.05 
+ 7 educ              23    0.695
+ 8 sex               19    0.574
+ 9 id                 0    0    
+10 ballot             0    0    
+11 income_answer      0    0    </code></pre>
+</div>
+</div>
+<p>The variables:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 43%">
+<col style="width: 56%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Variable</th>
+<th style="text-align: left;">Description</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>ballot</code></td>
+<td style="text-align: left;">Which of the survey’s three ballots (A, B, or C) the respondent received</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">
+<code>sex</code>, <code>age</code>, <code>educ</code>
+</td>
+<td style="text-align: left;">Sex, age in years (89 means 89 or older), and years of school completed</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>coninc</code></td>
+<td style="text-align: left;">Family income in inflation-adjusted dollars</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>income_answer</code></td>
+<td style="text-align: left;">What happened when the respondent was asked for family income: reported, don’t know, refused, or skipped on web</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>polviews</code></td>
+<td style="text-align: left;">Political views, from 1 (extremely liberal) to 7 (extremely conservative)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>fear</code></td>
+<td style="text-align: left;">“Is there any area right around here, that is, within a mile, where you would be afraid to walk alone at night?”</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>gunlaw</code></td>
+<td style="text-align: left;">Favor or oppose a law that would require a police permit to buy a gun</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cappun</code></td>
+<td style="text-align: left;">Favor or oppose the death penalty for persons convicted of murder</td>
+</tr>
+</tbody>
+</table>
+<p>On <code>fear</code>, 33 percent of the respondents have no answer. Before doing anything else, find out why.</p>
+<div class="cell">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">gss</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">ballot</span>, fear_answered <span class="op">=</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">fear</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 3
+  ballot fear_answered     n
+  &lt;chr&gt;  &lt;lgl&gt;         &lt;int&gt;
+1 A      FALSE            12
+2 A      TRUE           1104
+3 B      FALSE          1067
+4 C      FALSE             7
+5 C      TRUE           1119</code></pre>
+</div>
+</div>
+<p>Nobody on ballot B answered. <code><a href="https://naniar.njtierney.com/reference/gg_miss_fct.html">gg_miss_fct()</a></code> from naniar shows the percent missing on every variable, ballot by ballot:</p>
+<div class="cell">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://naniar.njtierney.com/reference/gg_miss_fct.html">gg_miss_fct</a></span><span class="op">(</span><span class="va">gss</span>, fct <span class="op">=</span> <span class="va">ballot</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="missing-data_files/figure-html/gss-ballot-plot-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><code>fear</code> and <code>gunlaw</code> are missing for everyone on ballot B, and <code>cappun</code> for everyone on ballot A. Income is different: it is missing for 11 to 12 percent of respondents on every ballot.</p>
+<p>The GSS assigns each respondent at random to one of three ballots, and most of its core questions appear on only two of them. The 1,067 respondents on ballot B were never asked this question. That is <strong>missing by design</strong>. Because the ballot was assigned at random, leaving these respondents out costs sample size and nothing else.</p>
+<p>The other 19 missing answers are respondents on ballots A and C who were asked and did not answer. That is <strong>nonresponse</strong>, and it is a different thing. Income is the larger case:</p>
+<div class="cell">
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">gss</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">income_answer</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 2
+  income_answer      n
+  &lt;chr&gt;          &lt;int&gt;
+1 don't know       246
+2 refused           77
+3 reported        2931
+4 skipped on web    55</code></pre>
+</div>
+</div>
+<p><code>coninc</code> is family income in inflation-adjusted dollars. It is missing for 378 respondents: 246 said they did not know, 77 refused, and 55 skipped the question on the web version. All of them were asked.</p>
+<p>In the file these all look the same: <code>NA</code>. This extract kept <code>ballot</code> and <code>income_answer</code> so that you can tell them apart. Most files you are handed will not have done that, and you will have to go to the codebook.</p>
+</section><section id="the-analysis-file" class="level4"><h4 class="anchored" data-anchor-id="the-analysis-file">11. The analysis file</h4>
+<p>Keep the respondents who answered <code>fear</code>, and make the yes/no variables numeric as before. The filter removes ballot B, and it removes the 19 people who were asked and did not answer. For those 19 we are doing a complete-case analysis on the outcome.</p>
+<div class="cell">
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fear_data</span> <span class="op">&lt;-</span> <span class="va">gss</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">fear</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html">transmute</a></span><span class="op">(</span></span>
+<span>    afraid <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">fear</span> <span class="op">==</span> <span class="st">"yes"</span>, <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>    male <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">sex</span> <span class="op">==</span> <span class="st">"male"</span>, <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>    age10 <span class="op">=</span> <span class="va">age</span> <span class="op">/</span> <span class="fl">10</span>,</span>
+<span>    <span class="va">educ</span>,</span>
+<span>    income <span class="op">=</span> <span class="va">coninc</span> <span class="op">/</span> <span class="fl">10000</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://naniar.njtierney.com/reference/miss_var_summary.html">miss_var_summary</a></span><span class="op">(</span><span class="va">fear_data</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 3
+  variable n_miss pct_miss
+  &lt;chr&gt;     &lt;int&gt;    &lt;num&gt;
+1 income      245   11.0  
+2 age10        66    2.97 
+3 educ         16    0.720
+4 male         12    0.540
+5 afraid        0    0    </code></pre>
+</div>
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://naniar.njtierney.com/reference/miss_case_table.html">miss_case_table</a></span><span class="op">(</span><span class="va">fear_data</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 3
+  n_miss_in_case n_cases pct_cases
+           &lt;int&gt;   &lt;int&gt;     &lt;dbl&gt;
+1              0    1936   87.1   
+2              1     248   11.2   
+3              2      28    1.26  
+4              3       9    0.405 
+5              4       2    0.0900</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> no single variable is missing for more than 11 percent of respondents. <code><a href="https://naniar.njtierney.com/reference/miss_case_table.html">miss_case_table()</a></code> counts rows by how many values each is missing: 1,936 of the 2,223 respondents have none missing. A complete-case analysis drops the other 287, which is 13 percent. Small amounts of missingness in several variables add up.</p>
+<p>The GSS also has survey weights. We leave them out today to keep attention on the missing values.</p>
+</section><section id="who-did-not-report-income" class="level4"><h4 class="anchored" data-anchor-id="who-did-not-report-income">12. Who did not report income</h4>
+<div class="cell">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fear_data</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span>income_missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">income</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span></span>
+<span>    n <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>    afraid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">afraid</span><span class="op">)</span>,</span>
+<span>    male <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">male</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>    age10 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">age10</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>    educ <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">educ</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 6
+  income_missing     n afraid  male age10  educ
+  &lt;lgl&gt;          &lt;int&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 FALSE           1978  0.339 0.456  4.99  14.3
+2 TRUE             245  0.392 0.335  5.24  13.4</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> respondents who did not report income are less often men (33 percent against 46), have about 0.8 fewer years of schooling, and are somewhat more often afraid (39 percent against 34). Nonresponse is not random. Whether it biases the regression depends on whether it is related to the outcome once the predictors are held constant. The logistic regression from step 4 checks the part of that we can see:</p>
+<div class="cell">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/glm.html">glm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">income</span><span class="op">)</span> <span class="op">~</span> <span class="va">afraid</span> <span class="op">+</span> <span class="va">male</span> <span class="op">+</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">educ</span>, family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">fear_data</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 5
+  term        estimate std.error statistic   p.value
+  &lt;chr&gt;          &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;
+1 (Intercept)  -1.10      0.417     -2.65  0.00816  
+2 afraid        0.0802    0.156      0.515 0.607    
+3 male         -0.531     0.160     -3.33  0.000867 
+4 age10         0.0799    0.0409     1.96  0.0505   
+5 educ         -0.0985    0.0241    -4.08  0.0000446</code></pre>
+</div>
+</div>
+<p>Sex and schooling predict who is missing income. Holding those constant, <code>afraid</code> gives no evidence of a relationship (p = 0.61). From Part 1, that is the situation in which complete cases do the least harm. What this cannot check is whether people left income blank <strong>because of their income</strong>.</p>
+</section><section id="complete-cases-and-multiple-imputation" class="level4"><h4 class="anchored" data-anchor-id="complete-cases-and-multiple-imputation">13. Complete cases and multiple imputation</h4>
+<div class="cell">
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">cc_fear</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html">glm</a></span><span class="op">(</span><span class="va">afraid</span> <span class="op">~</span> <span class="va">male</span> <span class="op">+</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">educ</span> <span class="op">+</span> <span class="va">income</span>, family <span class="op">=</span> <span class="va">binomial</span>, data <span class="op">=</span> <span class="va">fear_data</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">imp_fear</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://amices.org/mice/reference/mice.html">mice</a></span><span class="op">(</span><span class="va">fear_data</span>, m <span class="op">=</span> <span class="fl">20</span>, seed <span class="op">=</span> <span class="fl">816</span>, printFlag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">fit_fear</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html">with</a></span><span class="op">(</span><span class="va">imp_fear</span>, <span class="fu"><a href="https://rdrr.io/r/stats/glm.html">glm</a></span><span class="op">(</span><span class="va">afraid</span> <span class="op">~</span> <span class="va">male</span> <span class="op">+</span> <span class="va">age10</span> <span class="op">+</span> <span class="va">educ</span> <span class="op">+</span> <span class="va">income</span>, family <span class="op">=</span> <span class="va">binomial</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">pooled_fear</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://amices.org/mice/reference/pool.html">pool</a></span><span class="op">(</span><span class="va">fit_fear</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://modelsummary.com/man/modelsummary.html">modelsummary</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="st">"Complete cases"</span> <span class="op">=</span> <span class="va">cc_fear</span>, <span class="st">"Multiple imputation"</span> <span class="op">=</span> <span class="va">pooled_fear</span><span class="op">)</span>,</span>
+<span>  coef_rename <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span></span>
+<span>    <span class="st">"male"</span> <span class="op">=</span> <span class="st">"Male"</span>,</span>
+<span>    <span class="st">"age10"</span> <span class="op">=</span> <span class="st">"Age (decades)"</span>,</span>
+<span>    <span class="st">"educ"</span> <span class="op">=</span> <span class="st">"Years of schooling"</span>,</span>
+<span>    <span class="st">"income"</span> <span class="op">=</span> <span class="st">"Family income ($10,000s)"</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  gof_map <span class="op">=</span> <span class="st">"nobs"</span>,</span>
+<span>  fmt <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>  notes <span class="op">=</span> <span class="st">"Outcome: afraid to walk alone at night nearby (1 = yes). Logistic regression coefficients (log odds). Standard errors in parentheses."</span></span>
+<span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.js"></script><script>
+      // Create table-specific functions using external factory
+      const tableFns_xwyna2nmd5it5c3giqlg = TinyTable.createTableFunctions("tinytable_xwyna2nmd5it5c3giqlg");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '11', j: 2 }, { i: '11', j: 3 } ], css_id: 'tinytable_css_nfnuhkx7vgsnlxeio0cv',}, 
+          { positions: [ { i: '10', j: 2 }, { i: '10', j: 3 } ], css_id: 'tinytable_css_ji0br54h0n4lvmotv9s6',}, 
+          { positions: [ { i: '1', j: 2 }, { i: '2', j: 2 }, { i: '3', j: 2 }, { i: '4', j: 2 }, { i: '5', j: 2 }, { i: '6', j: 2 }, { i: '7', j: 2 }, { i: '8', j: 2 }, { i: '9', j: 2 }, { i: '1', j: 3 }, { i: '2', j: 3 }, { i: '3', j: 3 }, { i: '4', j: 3 }, { i: '5', j: 3 }, { i: '6', j: 3 }, { i: '7', j: 3 }, { i: '8', j: 3 }, { i: '9', j: 3 } ], css_id: 'tinytable_css_2fh2nb5t5amqupen38da',}, 
+          { positions: [ { i: '0', j: 2 }, { i: '0', j: 3 } ], css_id: 'tinytable_css_wbpr6hkq0f1ch0tgoe73',}, 
+          { positions: [ { i: '11', j: 1 } ], css_id: 'tinytable_css_hla0xhq0lesr46m1ru42',}, 
+          { positions: [ { i: '10', j: 1 } ], css_id: 'tinytable_css_53ucr0awarot3s5oylk4',}, 
+          { positions: [ { i: '1', j: 1 }, { i: '2', j: 1 }, { i: '3', j: 1 }, { i: '4', j: 1 }, { i: '5', j: 1 }, { i: '6', j: 1 }, { i: '7', j: 1 }, { i: '8', j: 1 }, { i: '9', j: 1 } ], css_id: 'tinytable_css_4uk85n4phd2f7dp4yf2n',}, 
+          { positions: [ { i: '0', j: 1 } ], css_id: 'tinytable_css_r3k4fplzh16wtfy5c0hd',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_xwyna2nmd5it5c3giqlg.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.css">
+<style>
+    /* tinytable css entries after */
+    #tinytable_xwyna2nmd5it5c3giqlg td.tinytable_css_nfnuhkx7vgsnlxeio0cv, #tinytable_xwyna2nmd5it5c3giqlg th.tinytable_css_nfnuhkx7vgsnlxeio0cv {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_xwyna2nmd5it5c3giqlg td.tinytable_css_ji0br54h0n4lvmotv9s6, #tinytable_xwyna2nmd5it5c3giqlg th.tinytable_css_ji0br54h0n4lvmotv9s6 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_xwyna2nmd5it5c3giqlg td.tinytable_css_2fh2nb5t5amqupen38da, #tinytable_xwyna2nmd5it5c3giqlg th.tinytable_css_2fh2nb5t5amqupen38da { text-align: center }
+    #tinytable_xwyna2nmd5it5c3giqlg td.tinytable_css_wbpr6hkq0f1ch0tgoe73, #tinytable_xwyna2nmd5it5c3giqlg th.tinytable_css_wbpr6hkq0f1ch0tgoe73 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_xwyna2nmd5it5c3giqlg td.tinytable_css_hla0xhq0lesr46m1ru42, #tinytable_xwyna2nmd5it5c3giqlg th.tinytable_css_hla0xhq0lesr46m1ru42 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_xwyna2nmd5it5c3giqlg td.tinytable_css_53ucr0awarot3s5oylk4, #tinytable_xwyna2nmd5it5c3giqlg th.tinytable_css_53ucr0awarot3s5oylk4 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_xwyna2nmd5it5c3giqlg td.tinytable_css_4uk85n4phd2f7dp4yf2n, #tinytable_xwyna2nmd5it5c3giqlg th.tinytable_css_4uk85n4phd2f7dp4yf2n { text-align: left }
+    #tinytable_xwyna2nmd5it5c3giqlg td.tinytable_css_r3k4fplzh16wtfy5c0hd, #tinytable_xwyna2nmd5it5c3giqlg th.tinytable_css_r3k4fplzh16wtfy5c0hd {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    </style>
+<div class="container">
+      <table class="tinytable" id="tinytable_xwyna2nmd5it5c3giqlg" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing="true">
+<thead><tr>
+<th scope="col" data-row="0" data-col="1"> </th>
+                <th scope="col" data-row="0" data-col="2">Complete cases</th>
+                <th scope="col" data-row="0" data-col="3">Multiple imputation</th>
+              </tr></thead>
+<tfoot><tr><td colspan="3">Outcome: afraid to walk alone at night nearby (1 = yes). Logistic regression coefficients (log odds). Standard errors in parentheses.</td></tr></tfoot>
+<tbody>
+<tr>
+<td data-row="1" data-col="1">(Intercept)</td>
+                  <td data-row="1" data-col="2">0.461</td>
+                  <td data-row="1" data-col="3">0.472</td>
+                </tr>
+<tr>
+<td data-row="2" data-col="1"></td>
+                  <td data-row="2" data-col="2">(0.297)</td>
+                  <td data-row="2" data-col="3">(0.271)</td>
+                </tr>
+<tr>
+<td data-row="3" data-col="1">Male</td>
+                  <td data-row="3" data-col="2">-0.925</td>
+                  <td data-row="3" data-col="3">-0.919</td>
+                </tr>
+<tr>
+<td data-row="4" data-col="1"></td>
+                  <td data-row="4" data-col="2">(0.103)</td>
+                  <td data-row="4" data-col="3">(0.097)</td>
+                </tr>
+<tr>
+<td data-row="5" data-col="1">Age (decades)</td>
+                  <td data-row="5" data-col="2">-0.104</td>
+                  <td data-row="5" data-col="3">-0.096</td>
+                </tr>
+<tr>
+<td data-row="6" data-col="1"></td>
+                  <td data-row="6" data-col="2">(0.028)</td>
+                  <td data-row="6" data-col="3">(0.027)</td>
+                </tr>
+<tr>
+<td data-row="7" data-col="1">Years of schooling</td>
+                  <td data-row="7" data-col="2">0.003</td>
+                  <td data-row="7" data-col="3">-0.001</td>
+                </tr>
+<tr>
+<td data-row="8" data-col="1"></td>
+                  <td data-row="8" data-col="2">(0.019)</td>
+                  <td data-row="8" data-col="3">(0.017)</td>
+                </tr>
+<tr>
+<td data-row="9" data-col="1">Family income ($10,000s)</td>
+                  <td data-row="9" data-col="2">-0.062</td>
+                  <td data-row="9" data-col="3">-0.057</td>
+                </tr>
+<tr>
+<td data-row="10" data-col="1"></td>
+                  <td data-row="10" data-col="2">(0.014)</td>
+                  <td data-row="10" data-col="3">(0.014)</td>
+                </tr>
+<tr>
+<td data-row="11" data-col="1">Num.Obs.</td>
+                  <td data-row="11" data-col="2">1936</td>
+                  <td data-row="11" data-col="3">2223</td>
+                </tr>
+</tbody>
+</table>
+</div>
+<!-- hack to avoid NA insertion in last line -->
+</div>
+</div>
+<p><strong>Reading it:</strong> the model goes from 1,936 respondents to 2,223. No coefficient moves by more than 0.4 of a standard error. The standard errors for <code>male</code>, age, and schooling are 5 to 9 percent smaller with multiple imputation. Both columns say the same thing: men, older respondents, and respondents with higher family incomes are less likely to say they are afraid, and there is no evidence of a difference by schooling.</p>
+<p>The two analyses agree here. That does not show that either is right. It shows that the conclusion does not depend on the choice between them, which is what step 12 led us to expect. Each rests on an assumption about the people who left income blank, and neither assumption can be checked with these data. Complete cases assume they are no more and no less afraid than people of the same sex, age, schooling, and income who answered. Multiple imputation assumes they have the same incomes as people of the same sex, age, schooling, and fear who answered.</p>
+<p>One more look at what the imputation did. The average reported income is 4.73 (in $10,000s). The average imputed income is 4.09. The model expects the people who did not answer to have lower incomes than those who did. That fits what step 12 showed about them: less schooling, and more of them women. It has no way to learn whether they also differ in ways the survey did not record.</p>
+</section><section id="what-to-write" class="level4"><h4 class="anchored" data-anchor-id="what-to-write">14. What to write</h4>
+<p>A reader needs four things: how much was missing, what missingness was related to, what you did, and whether the answer depends on it. For this analysis:</p>
+<blockquote class="blockquote">
+<p>Of the 2,223 respondents who answered the fear question, 287 (13 percent) were missing at least one predictor, most often family income (11 percent). Respondents with missing income were more often women and had less schooling. I imputed missing values with multiple imputation by chained equations (20 imputations, predictive mean matching, with the outcome in the imputation model) and pooled the estimates with Rubin’s rules. A complete-case analysis (N = 1,936) gave coefficients within 0.4 of a standard error of the imputed estimates.</p>
+</blockquote>
+<p>From now on, your final project report has to contain a paragraph like this one.</p>
+</section></section></section><section id="your-turn" class="level2"><h2 class="anchored" data-anchor-id="your-turn">Your Turn</h2>
+<p>Work in your own script. Write every answer as a comment. Tasks 1 to 3 use <code>arrests</code>. Put <code>set.seed(816)</code> on the line before each line that deletes values, so that your numbers match your neighbor’s.</p>
+<p><strong>1. Predict, then check.</strong> Delete <code>employed</code> with a rule that depends on race:</p>
+<div class="cell">
+<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">lost_byrace</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">arrests</span><span class="op">$</span><span class="va">white</span> <span class="op">==</span> <span class="fl">0</span>, <span class="fl">0.60</span>, <span class="fl">0.15</span><span class="op">)</span></span>
+<span><span class="va">arr_byrace</span> <span class="op">&lt;-</span> <span class="va">arrests</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>employed <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">lost_byrace</span>, <span class="cn">NA</span>, <span class="va">employed</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Before you fit anything, write one sentence: do you expect the complete-case coefficients to be close to the full-data ones, and why? Then fit the model on <code>arr_byrace</code> and put it next to <code>m_full</code> with <code><a href="https://modelsummary.com/man/modelsummary.html">modelsummary()</a></code>. In comments: was your prediction right? Is any coefficient more than two of its standard errors from the full-data value?</p>
+<p><strong>2. A missing outcome.</strong> Now delete the outcome, with a rule that depends on a predictor:</p>
+<div class="cell">
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">lost_byemp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">arrests</span><span class="op">$</span><span class="va">employed</span> <span class="op">==</span> <span class="fl">0</span>, <span class="fl">0.60</span>, <span class="fl">0.20</span><span class="op">)</span></span>
+<span><span class="va">arr_byemp</span> <span class="op">&lt;-</span> <span class="va">arrests</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>checks <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">lost_byemp</span>, <span class="cn">NA</span>, <span class="va">checks</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Fit the complete-case model and compare it with <code>m_full</code>. In comments: how is this rule different from rule 4 in the Walkthrough, where the outcome was also the variable deleted? Which of the two moved the estimates?</p>
+<p><strong>3. Handle it two ways.</strong> Using <code>arr_byemp</code>, fill the missing <code>checks</code> values with the mean and refit. Then run <code><a href="https://amices.org/mice/reference/mice.html">mice()</a></code>, <code><a href="https://rdrr.io/r/base/with.html">with()</a></code>, and <code><a href="https://amices.org/mice/reference/pool.html">pool()</a></code> as in step 7, with <code>seed = 816</code> in <code><a href="https://amices.org/mice/reference/mice.html">mice()</a></code>. Make one table with four columns: full data, complete cases, mean imputation, multiple imputation. In comments: what did mean imputation do to every coefficient? Is multiple imputation closer to the full-data column than complete cases are? Is its standard error for <code>employed</code> smaller?</p>
+<div class="cell">
+<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># arr_byemp_mean &lt;- arr_byemp |&gt;</span></span>
+<span><span class="co">#   mutate(checks = if_else(is.na(checks), mean(checks, na.rm = TRUE), checks))</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>4. Real nonresponse, one more predictor.</strong> Add <code>polviews</code> to the fear model. It is the respondent’s political views on a scale from 1 (extremely liberal) to 7 (extremely conservative). Rebuild the analysis file with <code>polviews</code> in it, count the complete cases, and fit the model both ways. In comments: how many of the respondents who answered the fear question does the complete-case model lose now? Did any conclusion change between the two columns? Then write the missing-data paragraph for this model, following step 14.</p>
+<div class="cell">
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># fear_data2 &lt;- gss |&gt;</span></span>
+<span><span class="co">#   filter(!is.na(fear)) |&gt;</span></span>
+<span><span class="co">#   transmute(</span></span>
+<span><span class="co">#     afraid = if_else(fear == "yes", 1, 0),</span></span>
+<span><span class="co">#     male = if_else(sex == "male", 1, 0),</span></span>
+<span><span class="co">#     age10 = age / 10, educ, income = coninc / 10000, polviews</span></span>
+<span><span class="co">#   )</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section><section id="if-you-have-done-this-before" class="level2"><h2 class="anchored" data-anchor-id="if-you-have-done-this-before">If you have done this before</h2>
+<p>These two tasks are for students who finished the first four quickly. They are not required.</p>
+<p><strong>5. Bias and coverage.</strong> One draw cannot tell you whether a method’s standard errors are right. Simulate 2,000 cases from a regression model you choose, with two correlated predictors and slopes you set. Delete values of one predictor with a rule that depends on the outcome. Estimate the model four ways: complete cases, mean imputation, regression imputation, and multiple imputation (use <code>m = 5</code> to keep it fast). Record each estimate of the slope and whether its 95 percent confidence interval contains the true slope. Repeat 500 times. Report the average estimate and the coverage rate for each method, and say what they show.</p>
+<p><strong>6. Leave the outcome out.</strong> The imputation model has to include the outcome. See what happens when it does not. <code><a href="https://amices.org/mice/reference/mice.html">mice()</a></code> takes a <code>predictorMatrix</code> that says which columns are used to impute which:</p>
+<div class="cell">
+<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://amices.org/mice/reference/make.predictorMatrix.html">make.predictorMatrix</a></span><span class="op">(</span><span class="va">arr_bychecks</span><span class="op">)</span></span>
+<span><span class="va">pred</span><span class="op">[</span><span class="st">"employed"</span>, <span class="st">"checks"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
+<span><span class="va">imp_no_y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://amices.org/mice/reference/mice.html">mice</a></span><span class="op">(</span><span class="va">arr_bychecks</span>, m <span class="op">=</span> <span class="fl">20</span>, predictorMatrix <span class="op">=</span> <span class="va">pred</span>, seed <span class="op">=</span> <span class="fl">816</span>, printFlag <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Pool the model from <code>imp_no_y</code> and compare the <code>employed</code> coefficient with the full-data value and with the one from step 7. Explain the direction of the difference.</p>
+<p>When you are done, submit your script to Canvas. The lab is graded on completing tasks 1 to 4.</p>
+
+
+</section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer"><div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>CRJU 816 · Spring 2027 · Scott M. Mourtgos · University of South Carolina</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+</body></html>

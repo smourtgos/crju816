@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Lab: Time Series and Forecasting – CRJU 816</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-84cb686640d042177fa90b9a4eb69106.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script><script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script><script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script><script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+</head>
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top"><nav class="navbar navbar-expand-lg " data-bs-theme="dark"><div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">CRJU 816</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+<li class="nav-item">
+    <a class="nav-link" href="../schedule.html"> 
+<span class="menu-text">Schedule</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../syllabus.html"> 
+<span class="menu-text">Syllabus</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../start-here.html"> 
+<span class="menu-text">Start Here</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-sessions" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Sessions</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-sessions">
+<li>
+    <a class="dropdown-item" href="../sessions/regression.html">
+ <span class="dropdown-text">Session 1 · Multiple Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/logistic.html">
+ <span class="dropdown-text">Session 2 · Logistic Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/counts.html">
+ <span class="dropdown-text">Session 3 · Counts and Rates</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/missing-data.html">
+ <span class="dropdown-text">Session 4 · Missing Data and Imputation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/mapping.html">
+ <span class="dropdown-text">Session 5 · Crime Mapping</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/forecasting.html">
+ <span class="dropdown-text">Session 6 · Time Series and Forecasting</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/midterm.html">
+ <span class="dropdown-text">Session 7 · Midterm Exam</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/prediction.html">
+ <span class="dropdown-text">Session 8 · Predictive Models</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/grouped-data.html">
+ <span class="dropdown-text">Session 9 · Grouped Data</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/policy-evaluation.html">
+ <span class="dropdown-text">Session 10 · Policy Evaluation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/workshop.html">
+ <span class="dropdown-text">Session 11 · Project Workshop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/presentations.html">
+ <span class="dropdown-text">Session 12 · Project Presentations</span></a>
+  </li>  
+    </ul>
+</li>
+  <li class="nav-item">
+    <a class="nav-link" href="../project.html"> 
+<span class="menu-text">Final Project</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../resources.html"> 
+<span class="menu-text">Resources</span></a>
+  </li>  
+</ul>
+</div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active"><h2 id="toc-title">On this page</h2>
+   
+  <ul>
+<li><a href="#setup" id="toc-setup" class="nav-link active" data-scroll-target="#setup">Setup</a></li>
+  <li>
+<a href="#walkthrough" id="toc-walkthrough" class="nav-link" data-scroll-target="#walkthrough">Walkthrough</a>
+  <ul class="collapse">
+<li><a href="#build-a-monthly-series" id="toc-build-a-monthly-series" class="nav-link" data-scroll-target="#build-a-monthly-series">1. Build a monthly series</a></li>
+  <li><a href="#look-first-the-time-plot" id="toc-look-first-the-time-plot" class="nav-link" data-scroll-target="#look-first-the-time-plot">2. Look first: the time plot</a></li>
+  <li><a href="#the-seasonal-plot" id="toc-the-seasonal-plot" class="nav-link" data-scroll-target="#the-seasonal-plot">3. The seasonal plot</a></li>
+  <li><a href="#a-decomposition" id="toc-a-decomposition" class="nav-link" data-scroll-target="#a-decomposition">4. A decomposition</a></li>
+  <li><a href="#hold-out-a-test-year" id="toc-hold-out-a-test-year" class="nav-link" data-scroll-target="#hold-out-a-test-year">5. Hold out a test year</a></li>
+  <li><a href="#benchmarks" id="toc-benchmarks" class="nav-link" data-scroll-target="#benchmarks">6. Benchmarks</a></li>
+  <li><a href="#ets-and-arima" id="toc-ets-and-arima" class="nav-link" data-scroll-target="#ets-and-arima">7. ETS and ARIMA</a></li>
+  <li><a href="#time-series-cross-validation" id="toc-time-series-cross-validation" class="nav-link" data-scroll-target="#time-series-cross-validation">8. Time series cross-validation</a></li>
+  <li><a href="#forecast-intervals" id="toc-forecast-intervals" class="nav-link" data-scroll-target="#forecast-intervals">9. Forecast intervals</a></li>
+  <li><a href="#a-break-in-the-series" id="toc-a-break-in-the-series" class="nav-link" data-scroll-target="#a-break-in-the-series">10. A break in the series</a></li>
+  <li><a href="#a-forecast-you-can-check" id="toc-a-forecast-you-can-check" class="nav-link" data-scroll-target="#a-forecast-you-can-check">11. A forecast you can check</a></li>
+  <li><a href="#present-the-forecast" id="toc-present-the-forecast" class="nav-link" data-scroll-target="#present-the-forecast">12. Present the forecast</a></li>
+  </ul>
+</li>
+  <li><a href="#your-turn" id="toc-your-turn" class="nav-link" data-scroll-target="#your-turn">Your Turn</a></li>
+  <li><a href="#if-you-have-done-this-before" id="toc-if-you-have-done-this-before" class="nav-link" data-scroll-target="#if-you-have-done-this-before">If you have done this before</a></li>
+  </ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title">
+<h1 class="title">Lab: Time Series and Forecasting</h1>
+<p class="subtitle lead">CRJU 816 · Session 6</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header><p><strong>Goal:</strong> make a 12-month forecast with intervals, and find out how accurate forecasts made that way have been on months the model did not see. The Walkthrough forecasts the monthly number of reported violent crimes in Chicago. In Your Turn you forecast property crimes.</p>
+<p><strong>How labs work:</strong> run the Setup chunk as it is, follow the Walkthrough with me, then complete the <strong>Your Turn</strong> tasks in your own script. That script is what you submit to Canvas before you leave.</p>
+<section id="setup" class="level2"><h2 class="anchored" data-anchor-id="setup">Setup</h2>
+<p>Open RStudio, start a new R script, and run:</p>
+<div class="cell">
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org">tidyverse</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://fable.tidyverts.org">fable</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="http://feasts.tidyverts.org/">feasts</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://pkg.mitchelloharawild.com/ggtime/">ggtime</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://modelsummary.com">modelsummary</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tsibble.tidyverts.org">tsibble</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">monthly</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/chicago-monthly.csv"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Three packages are new this week. tsibble holds time series data, fable fits forecasting models, and feasts has tools for describing a series. If a <code><a href="https://rdrr.io/r/base/library.html">library()</a></code> call fails, run <code>install.packages(c("tsibble", "fable", "feasts", "ggtime"))</code> once. Loading fable also loads fabletools, which has <code><a href="https://generics.r-lib.org/reference/forecast.html">forecast()</a></code>, <code><a href="https://generics.r-lib.org/reference/accuracy.html">accuracy()</a></code>, and the other functions that work on any model.</p>
+<p>ggtime normally installs along with feasts, and naming it in <code><a href="https://rdrr.io/r/utils/install.packages.html">install.packages()</a></code> makes sure you have it. It holds the plotting functions you use today, <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html">autoplot()</a></code> and <code><a href="https://pkg.mitchelloharawild.com/ggtime/reference/gg_season.html">gg_season()</a></code>. They used to live in feasts and fabletools. In the current versions they still run from there, with a warning that they have moved to ggtime. If code from the reading gives you that warning, load ggtime.</p>
+<p><strong>The data.</strong> One row of <code>monthly</code> is one month and one offense type. <code>n</code> is the number of incidents of that type that the Chicago police recorded with a date of occurrence in that month. The portal notes that the date is sometimes a best estimate. <code>primary_type</code> is the offense category as the city’s data portal spells it. <code>crime_category</code> is the grouping from the <a href="../resources.html#data">Resources</a> page: Violent, Property, or Other. The file runs from January 2001 through September 2026. The counts were added up on the <a href="https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2">portal</a> on November 14, 2026.</p>
+<p>Four things to know before you start:</p>
+<ul>
+<li>
+<strong>These are reported incidents.</strong> The counts are crimes reported to and recorded by the police, not all crime that occurred. The portal’s description of the dataset says that classifications are preliminary and can change, and that the information “should not be used for comparison purposes over time.” A forecast built on these counts is a forecast of what the police will record.</li>
+<li>
+<strong>The portal revises its records.</strong> This file is a snapshot from November 14, 2026, and it has 238,229 incidents for 2025. The community area file you used in earlier sessions came from a July 2026 snapshot and has 237,472.</li>
+<li>
+<strong>Records are added late.</strong> On the day of the pull the latest incident on the portal was dated November 6, 2026, so October 2026 was a whole calendar month. It is not in the file. Record numbers generally rise with the date of the incident, so a record whose number is far above the others from its day was probably added later. The portal does not document how the numbers are assigned, so this is an inference from the pattern. By that measure, in the months from July 2025 to January 2026, 1.6 percent of violent incidents, 3.4 percent of property incidents, and 6.3 percent of other incidents were added 13 or more days after their month ended. The pull was made 14 days after October ended, so October would be short by about those shares. September 2026 and the months just before it will also grow, by less: the shares added 44 or more days after the month ended were 0.9, 1.5, and 3.7 percent.</li>
+<li>
+<strong>One category changed its spelling.</strong> The portal writes <code>CRIM SEXUAL ASSAULT</code> on records through February 2020 and <code>CRIMINAL SEXUAL ASSAULT</code> after that. The file combines them under the second spelling.</li>
+</ul>
+<p><strong>The question:</strong> how many violent crimes will be reported in each of the next 12 months, and how far off should you expect that forecast to be?</p>
+</section><section id="walkthrough" class="level2"><h2 class="anchored" data-anchor-id="walkthrough">Walkthrough</h2>
+<section id="build-a-monthly-series" class="level3"><h3 class="anchored" data-anchor-id="build-a-monthly-series">1. Build a monthly series</h3>
+<p>Add up the violent offense types within each month, starting in January 2010, and turn the result into a tsibble.</p>
+<div class="cell">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">violent</span> <span class="op">&lt;-</span> <span class="va">monthly</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">crime_category</span> <span class="op">==</span> <span class="st">"Violent"</span>, <span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">2010</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">month</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>month <span class="op">=</span> <span class="fu"><a href="https://tsibble.tidyverts.org/reference/year-month.html">yearmonth</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tsibble.tidyverts.org/reference/as-tsibble.html">as_tsibble</a></span><span class="op">(</span>index <span class="op">=</span> <span class="va">month</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">violent</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tsibble: 201 x 2 [1M]
+      month     n
+      &lt;mth&gt; &lt;dbl&gt;
+ 1 2010 Jan  7545
+ 2 2010 Feb  6513
+ 3 2010 Mar  9094
+ 4 2010 Apr  9106
+ 5 2010 May  9863
+ 6 2010 Jun  9768
+ 7 2010 Jul  9851
+ 8 2010 Aug  9570
+ 9 2010 Sep  8652
+10 2010 Oct  8880
+# ℹ 191 more rows</code></pre>
+</div>
+</div>
+<p><code><a href="https://tsibble.tidyverts.org/reference/year-month.html">yearmonth()</a></code> turns a date into a month. <code>as_tsibble(index = month)</code> says which column is time. A tsibble is a tibble that knows its time column, and <code><a href="https://dplyr.tidyverse.org/reference/filter.html">filter()</a></code>, <code><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate()</a></code>, and the other dplyr verbs work on it.</p>
+<p><strong>Reading it:</strong> <code>[1M]</code> in the first line says that the observations are one month apart. There are 201 of them. Violent crime here is assault, battery, criminal sexual assault, homicide, and robbery. Homicides are counted by victim and the other types by incident.</p>
+<p>Violent crime is the series for this lab for two reasons. It is the category you modeled across community areas in the regression and counts sessions. And its records are added late less often than the others, which matters in step 11, where a forecast is compared with months that ended only weeks before the pull.</p>
+</section><section id="look-first-the-time-plot" class="level3"><h3 class="anchored" data-anchor-id="look-first-the-time-plot">2. Look first: the time plot</h3>
+<div class="cell">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">violent</span>, <span class="va">n</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Reported violent crimes per month"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="forecasting_files/figure-html/time-plot-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Reading it:</strong> three things show in this plot.</p>
+<ul>
+<li>
+<strong>A trend.</strong> The level fell from 2010 to about 2014: 103,057 violent crimes in 2010 and 77,997 in 2014. From 2015 through 2019 the yearly totals stayed between 77,593 and 83,436. They were lower in 2020 (69,837) and 2021 (71,235), rose to 81,143 in 2024, and fell to 72,354 in 2025.</li>
+<li>
+<strong>A seasonal pattern.</strong> The same shape repeats every year: low in winter, high in summer.</li>
+<li>
+<strong>Something else.</strong> One month in the spring of 2020 drops far below the months around it.</li>
+</ul>
+<p>Every model you have fit so far assumed independent observations. These are not independent. The correlation between one month’s count and the previous month’s is 0.82. Between a month and the same month a year earlier it is 0.86. A time series model uses that dependence: the recent past carries information about the near future.</p>
+</section><section id="the-seasonal-plot" class="level3"><h3 class="anchored" data-anchor-id="the-seasonal-plot">3. The seasonal plot</h3>
+<p><code><a href="https://pkg.mitchelloharawild.com/ggtime/reference/gg_season.html">gg_season()</a></code> draws one line for each year, with the months across the bottom.</p>
+<div class="cell">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://pkg.mitchelloharawild.com/ggtime/reference/gg_season.html">gg_season</a></span><span class="op">(</span><span class="va">violent</span>, <span class="va">n</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Reported violent crimes per month"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="forecasting_files/figure-html/season-plot-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>To put numbers on it, find the lowest and the highest month in each complete year:</p>
+<div class="cell">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">by_month</span> <span class="op">&lt;-</span> <span class="va">violent</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html">as_tibble</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span>, month_name <span class="op">=</span> <span class="fu"><a href="https://lubridate.tidyverse.org/reference/month.html">month</a></span><span class="op">(</span><span class="va">month</span>, label <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">year</span> <span class="op">&lt;=</span> <span class="fl">2025</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">by_month</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html">slice_min</a></span><span class="op">(</span><span class="va">n</span>, by <span class="op">=</span> <span class="va">year</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">month_name</span>, name <span class="op">=</span> <span class="st">"years_lowest"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  month_name years_lowest
+  &lt;ord&gt;             &lt;int&gt;
+1 Jan                   1
+2 Feb                  14
+3 Apr                   1</code></pre>
+</div>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">by_month</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html">slice_max</a></span><span class="op">(</span><span class="va">n</span>, by <span class="op">=</span> <span class="va">year</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">month_name</span>, name <span class="op">=</span> <span class="st">"years_highest"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 2
+  month_name years_highest
+  &lt;ord&gt;              &lt;int&gt;
+1 May                    4
+2 Jun                    4
+3 Jul                    5
+4 Aug                    2
+5 Sep                    1</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the lines have the same shape and sit at different heights. The lowest month was February in 14 of the 16 complete years. The highest month was July in 5, May in 4, June in 4, August in 2, and September in 1. The line for 2020 leaves the pattern in April: 4,393 violent crimes, when the lowest April in any other year was 5,330.</p>
+</section><section id="a-decomposition" class="level3"><h3 class="anchored" data-anchor-id="a-decomposition">4. A decomposition</h3>
+<p>A decomposition splits the series into three parts that add up to it:</p>
+<p><span class="math display">\[y_t = T_t + S_t + R_t\]</span></p>
+<p><span class="math inline">\(T_t\)</span> is the trend, <span class="math inline">\(S_t\)</span> is the seasonal part, and <span class="math inline">\(R_t\)</span> is the remainder, which is whatever the other two leave. <code><a href="https://rdrr.io/pkg/feasts/man/STL.html">STL()</a></code> estimates the three parts with a smoother.</p>
+<div class="cell">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">dcmp</span> <span class="op">&lt;-</span> <span class="va">violent</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://fabletools.tidyverts.org/reference/model.html">model</a></span><span class="op">(</span>stl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/feasts/man/STL.html">STL</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://generics.r-lib.org/reference/components.html">components</a></span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">dcmp</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="forecasting_files/figure-html/stl-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Reading it:</strong> the top panel is the series. The next three are the parts, and they add up to the top panel in every month.</p>
+<ul>
+<li>
+<strong><code>trend</code></strong> is the level with the seasonal pattern removed. It shows the fall to 2014, the roughly level years through 2019, the dip in 2020 and 2021, the rise to 2024, and a fall since then.</li>
+<li>
+<strong><code>season_year</code></strong> is the pattern that repeats every 12 months. In 2025 it runs from 1,128 below the trend in February to 804 above it in July. STL lets this pattern change slowly from year to year. In 2010, when the level was higher, it ran from 1,914 below to 1,234 above.</li>
+<li>
+<strong><code>remainder</code></strong> is what is left. Its largest value is in April 2020: 1,057 below what the trend and the season account for.</li>
+</ul>
+<p>The gray bar at the left of each panel marks the same number of crimes in all four, so a long bar means that panel is drawn on a magnified scale.</p>
+<p>The decomposition describes the past. It is not a forecast, but it tells you what a forecast has to get right: the level and the seasonal pattern.</p>
+</section><section id="hold-out-a-test-year" class="level3"><h3 class="anchored" data-anchor-id="hold-out-a-test-year">5. Hold out a test year</h3>
+<p>A model’s fit to the data it was estimated on says little about how well it forecasts. To find out, fit the model to one part of the series and forecast a part it did not see.</p>
+<div class="cell">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">train</span> <span class="op">&lt;-</span> <span class="va">violent</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">&lt;=</span> <span class="fl">2018</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>train</code> is the <strong>training period</strong>, 2010 through 2018. The 12 months of 2019 are the <strong>test period</strong>. Every method below sees only <code>train</code>.</p>
+</section><section id="benchmarks" class="level3"><h3 class="anchored" data-anchor-id="benchmarks">6. Benchmarks</h3>
+<p>Start with three methods that need no model.</p>
+<ul>
+<li>
+<strong>Mean:</strong> every future month is forecast at the average of the training period.</li>
+<li>
+<strong>Naive:</strong> every future month is forecast at the last observed value.</li>
+<li>
+<strong>Seasonal naive:</strong> each future month is forecast at the value of the same month one year earlier.</li>
+</ul>
+<div class="cell">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">bench_fit</span> <span class="op">&lt;-</span> <span class="va">train</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://fabletools.tidyverts.org/reference/model.html">model</a></span><span class="op">(</span></span>
+<span>    mean <span class="op">=</span> <span class="fu"><a href="https://fable.tidyverts.org/reference/MEAN.html">MEAN</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span>
+<span>    naive <span class="op">=</span> <span class="fu"><a href="https://fable.tidyverts.org/reference/RW.html">NAIVE</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span>
+<span>    snaive <span class="op">=</span> <span class="fu"><a href="https://fable.tidyverts.org/reference/RW.html">SNAIVE</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="va">bench_fc</span> <span class="op">&lt;-</span> <span class="va">bench_fit</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://generics.r-lib.org/reference/forecast.html">forecast</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">bench_fc</span>, <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">violent</span>, <span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fl">2016</span><span class="op">:</span><span class="fl">2019</span><span class="op">)</span>, level <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Reported violent crimes per month"</span>, color <span class="op">=</span> <span class="st">"Method"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="forecasting_files/figure-html/benchmarks-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><code><a href="https://fabletools.tidyverts.org/reference/model.html">model()</a></code> fits each method to the training data. <code>forecast(h = 12)</code> forecasts 12 months past its end. The black line is what happened.</p>
+<p><code><a href="https://generics.r-lib.org/reference/accuracy.html">accuracy()</a></code> takes the forecasts and the whole series. It finds the months that were forecast and compares.</p>
+<p>Four measures of the errors are in common use. With <span class="math inline">\(e_t = y_t - \hat{y}_t\)</span>, the observed value minus the forecast:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">Measure</th>
+<th style="text-align: left;">Formula</th>
+<th style="text-align: left;">In words</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">MAE</td>
+<td style="text-align: left;"><span class="math inline">\(\text{mean}(\lvert e_t \rvert)\)</span></td>
+<td style="text-align: left;">The average size of a miss, in crimes per month</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RMSE</td>
+<td style="text-align: left;"><span class="math inline">\(\sqrt{\text{mean}(e_t^2)}\)</span></td>
+<td style="text-align: left;">Also in crimes per month. Large misses count for more.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MAPE</td>
+<td style="text-align: left;"><span class="math inline">\(\text{mean}(\lvert 100\, e_t / y_t \rvert)\)</span></td>
+<td style="text-align: left;">The average miss as a percent of the observed value</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MASE</td>
+<td style="text-align: left;"><span class="math inline">\(\text{MAE} / Q\)</span></td>
+<td style="text-align: left;">The MAE divided by <span class="math inline">\(Q\)</span>, the MAE of the seasonal naive method inside the training period</td>
+</tr>
+</tbody>
+</table>
+<div class="cell">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://generics.r-lib.org/reference/accuracy.html">accuracy</a></span><span class="op">(</span><span class="va">bench_fc</span>, <span class="va">violent</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">.model</span>, <span class="va">MAE</span>, <span class="va">RMSE</span>, <span class="va">MAPE</span>, <span class="va">MASE</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 5
+  .model   MAE  RMSE  MAPE  MASE
+  &lt;chr&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 mean    814.  950. 13.1  1.92 
+2 naive   648.  802.  9.45 1.52 
+3 snaive  213.  260.  3.19 0.501</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong></p>
+<ul>
+<li>The seasonal naive forecast missed by 213 violent crimes a month on average, which is 3.2 percent of the observed counts. The naive forecast missed by 648 and the mean by 814. Neither one has a seasonal pattern.</li>
+<li>The MASE of the seasonal naive forecast is 0.50, not 1. <span class="math inline">\(Q\)</span> comes from the training period. Inside it, a month differed from the same month a year earlier by 425 crimes on average, and the level was falling for about the first half of those years. In 2019 the same method missed by 213.</li>
+</ul>
+<p>MAPE is a percent, which makes it easy to report. It misleads when counts are small. Run the same seasonal naive forecast on homicides alone and it misses by 11 homicides a month, with a MAPE of 32 percent. By MAPE the homicide forecast looks 10 times worse than the violent crime forecast. The same miss is a small share of a large count and a large share of a small one. When a count is zero, the percent error cannot be computed at all. To compare accuracy across series of different sizes, use MASE. For the homicide forecast it is 0.99: the forecast missed by about as much as last year’s value usually did in that series.</p>
+<p><strong>A method is worth using only if it beats these.</strong> For a seasonal series, the benchmark to beat is the seasonal naive forecast.</p>
+</section><section id="ets-and-arima" class="level3"><h3 class="anchored" data-anchor-id="ets-and-arima">7. ETS and ARIMA</h3>
+<p>Two families of models are the standard tools. You do not choose the form of either one. The software does.</p>
+<ul>
+<li>
+<strong>ETS</strong> (error, trend, season) keeps a running estimate of the level, and if needed of a trend and a seasonal pattern. Each is updated every month as a weighted average of the newest observation and the previous estimate, so recent months count for more than distant ones.</li>
+<li>
+<strong>ARIMA</strong> first differences the series (this month minus last month, or minus the same month last year) until it has no trend or seasonal pattern left. It then models what remains with its own past values (the AR terms) and its own past forecast errors (the MA terms).</li>
+</ul>
+<div class="cell">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="va">train</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://fabletools.tidyverts.org/reference/model.html">model</a></span><span class="op">(</span></span>
+<span>    snaive <span class="op">=</span> <span class="fu"><a href="https://fable.tidyverts.org/reference/RW.html">SNAIVE</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span>
+<span>    ets <span class="op">=</span> <span class="fu"><a href="https://fable.tidyverts.org/reference/ETS.html">ETS</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span>
+<span>    arima <span class="op">=</span> <span class="fu"><a href="https://fable.tidyverts.org/reference/ARIMA.html">ARIMA</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A mable: 1 x 3
+    snaive          ets                     arima
+   &lt;model&gt;      &lt;model&gt;                   &lt;model&gt;
+1 &lt;SNAIVE&gt; &lt;ETS(M,N,M)&gt; &lt;ARIMA(0,1,1)(0,1,1)[12]&gt;</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the table holds three fitted models. The names say what the software chose.</p>
+<ul>
+<li>
+<strong>&lt;ETS(M,N,M)&gt;.</strong> The three letters are the error, the trend, and the season. M is multiplicative, A is additive, N is none. This model has no trend term and a seasonal pattern that multiplies the level, so the summer peak is larger in crimes when the level is higher.</li>
+<li>
+<strong>&lt;ARIMA(0,1,1)(0,1,1)[12]&gt;.</strong> The first three numbers are the count of AR terms, the number of differences, and the count of MA terms. The second three are the same for the seasonal part, and 12 is the length of the season. This model takes one ordinary difference and one seasonal difference, and has one MA term and one seasonal MA term.</li>
+</ul>
+<p><code><a href="https://fabletools.tidyverts.org/reference/report.html">report()</a></code> prints the estimates for one model:</p>
+<div class="cell">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fit</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">ets</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://fabletools.tidyverts.org/reference/report.html">report</a></span><span class="op">(</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Series: n 
+Model: ETS(M,N,M) 
+  Smoothing parameters:
+    alpha = 0.4086502 
+    gamma = 0.000123763 
+
+  Initial states:
+     l[0]      s[0]     s[-1]    s[-2]    s[-3]    s[-4]    s[-5]    s[-6]
+ 8323.949 0.8949518 0.9054648 1.029533 1.045377 1.117769 1.155634 1.133117
+    s[-7]     s[-8]     s[-9]    s[-10]    s[-11]
+ 1.133532 0.9801311 0.9687361 0.7604777 0.8752768
+
+  sigma^2:  0.0018
+
+     AIC     AICc      BIC 
+1759.260 1764.478 1799.492 </code></pre>
+</div>
+</div>
+<p>How did the software choose? <code><a href="https://fable.tidyverts.org/reference/ETS.html">ETS()</a></code> fits each form it allows, and <code><a href="https://fable.tidyverts.org/reference/ARIMA.html">ARIMA()</a></code> searches through its family step by step. Each keeps the form with the lowest AICc. AICc is an information criterion: it rewards fit to the training data and charges for each parameter.</p>
+<div class="cell">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html">glance</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">.model</span>, <span class="va">AICc</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 2
+  .model  AICc
+  &lt;chr&gt;  &lt;dbl&gt;
+1 snaive   NA 
+2 ets    1764.
+3 arima  1381.</code></pre>
+</div>
+</div>
+<p>The <code>snaive</code> row is <code>NA</code>. fable does not report an AICc for the seasonal naive method.</p>
+<p>Two cautions.</p>
+<ul>
+<li>AICc ranks models inside one family. It cannot rank an ETS model against an ARIMA model. The two values above are 1,764 and 1,381 on the same data, and that gap says nothing about which forecasts better. The ARIMA likelihood is computed on the differenced series, which is a different set of numbers.</li>
+<li>The lowest AICc on the training data is not the same thing as the most accurate forecast of data the model did not see. That is a separate question, and you answer it with the test year.</li>
+</ul>
+<div class="cell">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fc</span> <span class="op">&lt;-</span> <span class="va">fit</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://generics.r-lib.org/reference/forecast.html">forecast</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://generics.r-lib.org/reference/accuracy.html">accuracy</a></span><span class="op">(</span><span class="va">fc</span>, <span class="va">violent</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">.model</span>, <span class="va">MAE</span>, <span class="va">RMSE</span>, <span class="va">MAPE</span>, <span class="va">MASE</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 5
+  .model   MAE  RMSE  MAPE  MASE
+  &lt;chr&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1 arima   217.  285.  3.33 0.511
+2 ets     310.  357.  4.64 0.730
+3 snaive  213.  260.  3.19 0.501</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> in 2019 neither model beat the benchmark. The seasonal naive forecast missed by 213 crimes a month, the ARIMA model by 217, and the ETS model by 310.</p>
+<p>Do not conclude much from this. It is one training period and one test year, which is 12 forecasts whose errors are related to each other. A different test year could rank the three differently.</p>
+</section><section id="time-series-cross-validation" class="level3"><h3 class="anchored" data-anchor-id="time-series-cross-validation">8. Time series cross-validation</h3>
+<p>To get more than one test, repeat the exercise many times. Fit to the first 60 months and forecast the next 12. Add one month to the training data and do it again. Keep going to the end of the series. Each training set ends at a different month, called the forecast <strong>origin</strong>, so this is also called evaluation with a rolling origin.</p>
+<p><code><a href="https://tsibble.tidyverts.org/reference/stretch_tsibble.html">stretch_tsibble()</a></code> builds the training sets. <code>.init = 60</code> is the size of the first one and <code>.step = 1</code> adds one month each time. The series is cut off 12 months before its end so that every forecast has an observed value to be compared with.</p>
+<div class="cell">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">cv_data</span> <span class="op">&lt;-</span> <span class="va">violent</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">month</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://tsibble.tidyverts.org/reference/year-month.html">yearmonth</a></span><span class="op">(</span><span class="st">"2025 Sep"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tsibble.tidyverts.org/reference/stretch_tsibble.html">stretch_tsibble</a></span><span class="op">(</span>.init <span class="op">=</span> <span class="fl">60</span>, .step <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">cv_data</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tsibble: 16,185 x 3 [1M]
+# Key:       .id [130]
+      month     n   .id
+      &lt;mth&gt; &lt;dbl&gt; &lt;int&gt;
+ 1 2010 Jan  7545     1
+ 2 2010 Feb  6513     1
+ 3 2010 Mar  9094     1
+ 4 2010 Apr  9106     1
+ 5 2010 May  9863     1
+ 6 2010 Jun  9768     1
+ 7 2010 Jul  9851     1
+ 8 2010 Aug  9570     1
+ 9 2010 Sep  8652     1
+10 2010 Oct  8880     1
+# ℹ 16,175 more rows</code></pre>
+</div>
+</div>
+<p><code>.id</code> numbers the training sets. There are 130. The first is January 2010 through December 2014 and the last ends in September 2025.</p>
+<p>Now fit all three methods to every training set and forecast 12 months from each. The software chooses the ETS and ARIMA forms again for each training set, as it would if you had made each forecast at the time. <strong>This takes a few minutes.</strong> Start it and read on.</p>
+<div class="cell">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">cv_fit</span> <span class="op">&lt;-</span> <span class="va">cv_data</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://fabletools.tidyverts.org/reference/model.html">model</a></span><span class="op">(</span></span>
+<span>    snaive <span class="op">=</span> <span class="fu"><a href="https://fable.tidyverts.org/reference/RW.html">SNAIVE</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span>
+<span>    ets <span class="op">=</span> <span class="fu"><a href="https://fable.tidyverts.org/reference/ETS.html">ETS</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span>
+<span>    arima <span class="op">=</span> <span class="fu"><a href="https://fable.tidyverts.org/reference/ARIMA.html">ARIMA</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="va">cv_fc</span> <span class="op">&lt;-</span> <span class="va">cv_fit</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://generics.r-lib.org/reference/forecast.html">forecast</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code>cv_fc</code> has 4,680 forecasts: 130 origins, three methods, and 12 months ahead from each. Join the observed values, and number the months ahead with <code>h</code>, the forecast <strong>horizon</strong>:</p>
+<div class="cell">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">cv_results</span> <span class="op">&lt;-</span> <span class="va">cv_fc</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://pkg.mitchelloharawild.com/distributional/reference/hilo.html">hilo</a></span><span class="op">(</span>level <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">80</span>, <span class="fl">95</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html">as_tibble</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/row_number.html">row_number</a></span><span class="op">(</span><span class="op">)</span>, .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">.id</span>, <span class="va">.model</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html">as_tibble</a></span><span class="op">(</span><span class="va">violent</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html">rename</a></span><span class="op">(</span>actual <span class="op">=</span> <span class="va">n</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"month"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>error <span class="op">=</span> <span class="va">actual</span> <span class="op">-</span> <span class="va">.mean</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">cv_results</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">h</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">6</span>, <span class="fl">12</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>MAE <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html">abs</a></span><span class="op">(</span><span class="va">error</span><span class="op">)</span><span class="op">)</span>, RMSE <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">error</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span>, .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">h</span>, <span class="va">.model</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="va">h</span>, <span class="va">MAE</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 4
+      h .model   MAE  RMSE
+  &lt;int&gt; &lt;chr&gt;  &lt;dbl&gt; &lt;dbl&gt;
+1     1 ets     271.  375.
+2     1 arima   272.  371.
+3     1 snaive  447.  586.
+4     6 arima   406.  533.
+5     6 ets     410.  535.
+6     6 snaive  456.  593.
+7    12 ets     457.  599.
+8    12 snaive  461.  596.
+9    12 arima   598.  733.</code></pre>
+</div>
+</div>
+<p><code><a href="https://pkg.mitchelloharawild.com/distributional/reference/hilo.html">hilo()</a></code> adds the 80 and 95 percent intervals, which you need in step 9. The MAE and RMSE are computed from their definitions.</p>
+<p><strong>Reading it:</strong></p>
+<ul>
+<li>
+<strong>One month ahead</strong>, the two models are far better than the benchmark: an average miss of 271 (ETS) and 272 (ARIMA) against 447 for the seasonal naive forecast.</li>
+<li>
+<strong>Six months ahead</strong>, they are a little better: 410 and 406 against 456.</li>
+<li>
+<strong>Twelve months ahead</strong>, the ETS model and the benchmark are about even, at 457 and 461. The ARIMA model is worse, at 598.</li>
+</ul>
+<p>The seasonal naive forecast misses by about the same amount at every horizon up to 12, because it always uses a value that is one year old. The models use the most recent months as well, and that helps most for the months just ahead.</p>
+<p>Each number is an average over 130 forecasts, and they include the forecasts of 2020. The software did not choose the same form every time: across the 130 training sets it chose 3 different ETS forms and 7 different ARIMA forms.</p>
+<p>For a forecast of the next 12 months, this is the evidence for using the ETS model. It was about as accurate as the ARIMA model at short horizons and no worse than the benchmark at 12 months. The rest of the lab uses it.</p>
+</section><section id="forecast-intervals" class="level3"><h3 class="anchored" data-anchor-id="forecast-intervals">9. Forecast intervals</h3>
+<p>A forecast is a distribution, not one number. Look at the ETS forecast of 2019 from step 7:</p>
+<div class="cell">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fc</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">.model</span> <span class="op">==</span> <span class="st">"ets"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">12</span>, width <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A fable: 12 x 4 [1M]
+# Key:     .model [1]
+   .model    month               n .mean
+   &lt;chr&gt;     &lt;mth&gt;          &lt;dist&gt; &lt;dbl&gt;
+ 1 ets    2019 Jan  N(6127, 69221) 6127.
+ 2 ets    2019 Feb  N(5323, 60996) 5323.
+ 3 ets    2019 Mar N(6781, 113169) 6781.
+ 4 ets    2019 Apr N(6861, 130376) 6861.
+ 5 ets    2019 May N(7934, 193825) 7934.
+ 6 ets    2019 Jun N(7931, 213113) 7931.
+ 7 ets    2019 Jul N(8089, 241885) 8089.
+ 8 ets    2019 Aug N(7824, 245216) 7824.
+ 9 ets    2019 Sep N(7317, 231033) 7317.
+10 ets    2019 Oct N(7206, 240150) 7206.
+11 ets    2019 Nov  N(6338, 2e+05) 6338.
+12 ets    2019 Dec N(6264, 205751) 6264.</code></pre>
+</div>
+</div>
+<p><code>width = 100</code> keeps R from hiding the last two columns when the console is narrow. <code><a href="https://pkg.mitchelloharawild.com/distributional/reference/hilo.html">hilo()</a></code> turns each distribution into intervals:</p>
+<div class="cell">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fc</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">.model</span> <span class="op">==</span> <span class="st">"ets"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://pkg.mitchelloharawild.com/distributional/reference/hilo.html">hilo</a></span><span class="op">(</span>level <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">80</span>, <span class="fl">95</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">month</span>, <span class="va">`80%`</span>, <span class="va">`95%`</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tsibble: 12 x 3 [1M]
+      month                  `80%`                  `95%`
+      &lt;mth&gt;                 &lt;hilo&gt;                 &lt;hilo&gt;
+ 1 2019 Jan [5789.491, 6463.839]80 [5611.002, 6642.328]95
+ 2 2019 Feb [5006.606, 5639.626]80 [4839.055, 5807.176]95
+ 3 2019 Mar [6349.735, 7211.977]80 [6121.513, 7440.198]95
+ 4 2019 Apr [6397.833, 7323.307]80 [6152.875, 7568.265]95
+ 5 2019 May [7370.204, 8498.624]80 [7071.530, 8797.299]95
+ 6 2019 Jun [7339.849, 8523.085]80 [7026.665, 8836.269]95
+ 7 2019 Jul [7458.760, 8719.340]80 [7125.105, 9052.995]95
+ 8 2019 Aug [7189.417, 8458.649]80 [6853.472, 8794.594]95
+ 9 2019 Sep [6701.263, 7933.243]80 [6375.178, 8259.328]95
+10 2019 Oct [6578.402, 7834.453]80 [6245.945, 8166.910]95
+11 2019 Nov [5767.443, 6908.480]80 [5465.429, 7210.494]95
+12 2019 Dec [5683.034, 6845.651]80 [5375.308, 7153.377]95</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong></p>
+<ul>
+<li>
+<strong><code>n</code></strong> is the forecast distribution. The first row is a normal distribution with a mean of 6,127 and a variance of 69,221, which is a standard deviation of 263.</li>
+<li>
+<strong><code>.mean</code></strong> is the point forecast, the mean of that distribution.</li>
+<li>
+<strong><code>80%</code></strong> is the interval from the 10th to the 90th percentile of the distribution, and <strong><code>95%</code></strong> from the 2.5th to the 97.5th. For January 2019 the 80 percent interval runs from 5,789 to 6,464.</li>
+</ul>
+<p>An 80 percent interval is a statement made by the model. If the series keeps behaving as it did in the training period, and the model describes that behavior well, about 4 outcomes in 5 fall inside.</p>
+<p>The intervals get wider as the forecast goes further ahead. The 95 percent interval is 1,031 crimes wide for January and 1,778 wide for December, and the two point forecasts are close to each other. The January forecast depends on one month of unpredictable change. The December forecast depends on twelve.</p>
+<p>Cross-validation lets you check the intervals the same way you checked the point forecasts. Count how often the observed value fell inside:</p>
+<div class="cell">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">cv_results</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span></span>
+<span>    inside_80 <span class="op">=</span> <span class="va">actual</span> <span class="op">&gt;=</span> <span class="va">`80%`</span><span class="op">$</span><span class="va">lower</span> <span class="op">&amp;</span> <span class="va">actual</span> <span class="op">&lt;=</span> <span class="va">`80%`</span><span class="op">$</span><span class="va">upper</span>,</span>
+<span>    inside_95 <span class="op">=</span> <span class="va">actual</span> <span class="op">&gt;=</span> <span class="va">`95%`</span><span class="op">$</span><span class="va">lower</span> <span class="op">&amp;</span> <span class="va">actual</span> <span class="op">&lt;=</span> <span class="va">`95%`</span><span class="op">$</span><span class="va">upper</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">h</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">6</span>, <span class="fl">12</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>inside_80 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">inside_80</span><span class="op">)</span>, inside_95 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">inside_95</span><span class="op">)</span>, .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">.model</span>, <span class="va">h</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 4
+  .model     h inside_80 inside_95
+  &lt;chr&gt;  &lt;int&gt;     &lt;dbl&gt;     &lt;dbl&gt;
+1 snaive     1     0.823     0.946
+2 snaive     6     0.815     0.946
+3 snaive    12     0.8       0.938
+4 ets        1     0.777     0.938
+5 ets        6     0.777     0.938
+6 ets       12     0.815     0.923
+7 arima      1     0.8       0.931
+8 arima      6     0.754     0.923
+9 arima     12     0.631     0.838</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> each number is the share of 130 forecasts whose interval contained what happened.</p>
+<ul>
+<li>The ETS model’s 95 percent intervals contained the outcome 94 percent of the time one month ahead and 92 percent of the time 12 months ahead. Its 80 percent intervals contained it 78 and 82 percent of the time.</li>
+<li>The ARIMA model’s 95 percent intervals contained the outcome 93 percent of the time one month ahead and 84 percent of the time 12 months ahead. At 12 months they held less often than their level says.</li>
+<li>The seasonal naive intervals came closest to their stated levels.</li>
+</ul>
+<p>Read these shares as rough. Forecasts from neighboring origins cover many of the same months, so one unusual period, such as 2020, counts against many of them at once.</p>
+<p>These intervals leave out two sources of error. They treat the chosen model and its estimated parameters as known, which tends to make them too narrow. And they assume the future behaves like the past the model saw. Step 10 is about the second.</p>
+</section><section id="a-break-in-the-series" class="level3"><h3 class="anchored" data-anchor-id="a-break-in-the-series">10. A break in the series</h3>
+<p>Fit through December 2019, forecast 2020, and compare the forecast with what happened.</p>
+<div class="cell">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fit_2019</span> <span class="op">&lt;-</span> <span class="va">violent</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">&lt;=</span> <span class="fl">2019</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://fabletools.tidyverts.org/reference/model.html">model</a></span><span class="op">(</span>ets <span class="op">=</span> <span class="fu"><a href="https://fable.tidyverts.org/reference/ETS.html">ETS</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fc_2020</span> <span class="op">&lt;-</span> <span class="va">fit_2019</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://generics.r-lib.org/reference/forecast.html">forecast</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">fc_2020</span>, <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">violent</span>, <span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fl">2017</span><span class="op">:</span><span class="fl">2020</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Reported violent crimes per month"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="forecasting_files/figure-html/break-fit-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The blue line is the forecast, the dark band is the 80 percent interval, and the light band is the 95 percent interval. The black line is what happened.</p>
+<div class="cell">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">check_2020</span> <span class="op">&lt;-</span> <span class="va">fc_2020</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://pkg.mitchelloharawild.com/distributional/reference/hilo.html">hilo</a></span><span class="op">(</span>level <span class="op">=</span> <span class="fl">95</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html">as_tibble</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html">as_tibble</a></span><span class="op">(</span><span class="va">violent</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html">rename</a></span><span class="op">(</span>actual <span class="op">=</span> <span class="va">n</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"month"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html">transmute</a></span><span class="op">(</span></span>
+<span>    <span class="va">month</span>,</span>
+<span>    forecast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">.mean</span><span class="op">)</span>,</span>
+<span>    low_95 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">`95%`</span><span class="op">$</span><span class="va">lower</span><span class="op">)</span>,</span>
+<span>    high_95 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">`95%`</span><span class="op">$</span><span class="va">upper</span><span class="op">)</span>,</span>
+<span>    <span class="va">actual</span>,</span>
+<span>    inside <span class="op">=</span> <span class="va">actual</span> <span class="op">&gt;=</span> <span class="va">low_95</span> <span class="op">&amp;</span> <span class="va">actual</span> <span class="op">&lt;=</span> <span class="va">high_95</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="va">check_2020</span>, n <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 12 × 6
+      month forecast low_95 high_95 actual inside
+      &lt;mth&gt;    &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt; &lt;lgl&gt; 
+ 1 2020 Jan     5895   5406    6383   6059 TRUE  
+ 2 2020 Feb     5201   4729    5673   5577 TRUE  
+ 3 2020 Mar     6601   5955    7247   5681 FALSE 
+ 4 2020 Apr     6615   5924    7307   4393 FALSE 
+ 5 2020 May     7705   6851    8559   5781 FALSE 
+ 6 2020 Jun     7683   6785    8580   6443 FALSE 
+ 7 2020 Jul     7853   6891    8814   7030 TRUE  
+ 8 2020 Aug     7529   6566    8492   6918 TRUE  
+ 9 2020 Sep     7044   6106    7981   6096 FALSE 
+10 2020 Oct     6904   5950    7857   5870 FALSE 
+11 2020 Nov     6072   5204    6940   5279 TRUE  
+12 2020 Dec     6076   5179    6972   4710 FALSE </code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the forecast for 2020 added up to 81,178 violent crimes. The count was 69,837, which is 14 percent lower. January and February were inside the interval. From March on, 7 of the months were below the lower limit of the 95 percent interval, and none was above the upper limit. In April the forecast was 6,615, the lower limit was 5,924, and the count was 4,393.</p>
+<p>A 95 percent interval that misses 7 times in 12 has not failed by bad luck. The drop coincides with the first months of the COVID-19 pandemic. Nothing in the data through 2019 could have told the model that it was coming, and these data cannot tell you which of the many things that changed that spring account for it.</p>
+<p>This is what a forecast interval does not cover. Its width comes from the size of the model’s errors during the training period. It has no allowance for the series starting to behave differently. Every forecast you hand to someone carries that condition, and you have to say it in words, because the chart does not show it.</p>
+</section><section id="a-forecast-you-can-check" class="level3"><h3 class="anchored" data-anchor-id="a-forecast-you-can-check">11. A forecast you can check</h3>
+<p>Now make the forecast an analyst would have made in January 2026: fit through December 2025 and forecast the 12 months of 2026. The file has nine of those months.</p>
+<div class="cell">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fit_2025</span> <span class="op">&lt;-</span> <span class="va">violent</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">&lt;=</span> <span class="fl">2025</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://fabletools.tidyverts.org/reference/model.html">model</a></span><span class="op">(</span>ets <span class="op">=</span> <span class="fu"><a href="https://fable.tidyverts.org/reference/ETS.html">ETS</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit_2025</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A mable: 1 x 1
+            ets
+        &lt;model&gt;
+1 &lt;ETS(M,Ad,M)&gt;</code></pre>
+</div>
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">fc_2026</span> <span class="op">&lt;-</span> <span class="va">fit_2025</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://generics.r-lib.org/reference/forecast.html">forecast</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The software chose a different form this time. <code>Ad</code> is a damped trend: a trend that flattens out as the forecast goes further ahead.</p>
+<div class="cell">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">check_2026</span> <span class="op">&lt;-</span> <span class="va">fc_2026</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://pkg.mitchelloharawild.com/distributional/reference/hilo.html">hilo</a></span><span class="op">(</span>level <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">80</span>, <span class="fl">95</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html">as_tibble</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html">as_tibble</a></span><span class="op">(</span><span class="va">violent</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html">rename</a></span><span class="op">(</span>actual <span class="op">=</span> <span class="va">n</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"month"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html">transmute</a></span><span class="op">(</span></span>
+<span>    <span class="va">month</span>,</span>
+<span>    forecast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">.mean</span><span class="op">)</span>,</span>
+<span>    low_80 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">`80%`</span><span class="op">$</span><span class="va">lower</span><span class="op">)</span>,</span>
+<span>    high_80 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">`80%`</span><span class="op">$</span><span class="va">upper</span><span class="op">)</span>,</span>
+<span>    low_95 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">`95%`</span><span class="op">$</span><span class="va">lower</span><span class="op">)</span>,</span>
+<span>    high_95 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">`95%`</span><span class="op">$</span><span class="va">upper</span><span class="op">)</span>,</span>
+<span>    <span class="va">actual</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="va">check_2026</span>, n <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 12 × 7
+      month forecast low_80 high_80 low_95 high_95 actual
+      &lt;mth&gt;    &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt;
+ 1 2026 Jan     5154   4808    5499   4625    5682   5026
+ 2 2026 Feb     4604   4264    4945   4083    5125   4948
+ 3 2026 Mar     5586   5138    6034   4900    6272   5607
+ 4 2026 Apr     5600   5118    6082   4862    6338   5865
+ 5 2026 May     6491   5896    7086   5582    7400   6509
+ 6 2026 Jun     6584   5947    7221   5609    7559   6221
+ 7 2026 Jul     6737   6052    7422   5689    7785   6474
+ 8 2026 Aug     6559   5861    7257   5492    7627   6454
+ 9 2026 Sep     6231   5540    6922   5174    7288   6354
+10 2026 Oct     6097   5394    6800   5022    7172     NA
+11 2026 Nov     5407   4761    6053   4420    6395     NA
+12 2026 Dec     5282   4630    5934   4284    6280     NA</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> of the 9 months observed so far, 9 were inside the 95 percent interval and 8 were inside the 80 percent interval. The month outside the 80 percent interval was February, when the count was 4,948 and the upper limit was 4,945. The forecasts missed by 181 crimes a month on average. Over the nine months they added up to 53,546 and the counts to 53,458. The seasonal naive forecast, which is the 2025 counts, missed by 268 a month.</p>
+<p>These intervals are wider than the ones in step 10. One month ahead, the 95 percent interval is 21 percent of the point forecast here and was 17 percent in the forecast made at the end of 2019. Twelve months ahead it is 38 percent against 30. One reason is that the training period now includes 2020. The two largest errors inside it are March and April 2020, and this model’s estimate of the error variance is 53 percent larger than the 2019 model’s. The model cannot set those months aside as a single event. It counts them as part of how the series ordinarily behaves. The two models also have different forms, so the training period is not the only difference between them.</p>
+<p>Two cautions about this check.</p>
+<ul>
+<li>Nine months from one origin is a small test, and the nine errors are related to each other. This forecast did well. Step 8 is the better guide to how well forecasts made this way do on average.</li>
+<li>The 2026 counts are not final. Going by the late-record shares in the Setup section, September’s count of violent crimes is still short by something like 0.9 percent, about 57 crimes. That is small next to an 80 percent interval that is 1,382 wide. For a category with more late records it would matter more.</li>
+</ul></section><section id="present-the-forecast" class="level3"><h3 class="anchored" data-anchor-id="present-the-forecast">12. Present the forecast</h3>
+<p><strong>The chart.</strong> A forecast chart for a practitioner needs enough history to show the seasonal pattern, the point forecast, both intervals, and labels that say what is counted and where the data end.</p>
+<div class="cell">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html">autoplot</a></span><span class="op">(</span><span class="va">fc_2026</span>, <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">violent</span>, <span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fl">2023</span><span class="op">:</span><span class="fl">2025</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html">geom_point</a></span><span class="op">(</span>data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">violent</span>, <span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">==</span> <span class="fl">2026</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">month</span>, y <span class="op">=</span> <span class="va">n</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span></span>
+<span>    title <span class="op">=</span> <span class="st">"Reported violent crimes in Chicago: forecast for 2026"</span>,</span>
+<span>    subtitle <span class="op">=</span> <span class="st">"Forecast made with data through December 2025"</span>,</span>
+<span>    x <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>    y <span class="op">=</span> <span class="st">"Reported violent crimes per month"</span>,</span>
+<span>    caption <span class="op">=</span> <span class="st">"Bands: 80% and 95% forecast intervals, which assume that 2026 behaves like 2010 to 2025.\nPoints: counts reported for January to September 2026, as of November 2026.\nSource: Chicago Police Department, Chicago data portal."</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="forecasting_files/figure-html/present-chart-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>The table.</strong> <code><a href="https://rdrr.io/pkg/modelsummary/man/datasummary_df.html">datasummary_df()</a></code> is the function in the modelsummary package that turns a data frame into a formatted table. It takes the same <code>output</code> argument as <code><a href="https://rdrr.io/pkg/modelsummary/man/modelsummary.html">modelsummary()</a></code>, so <code>output = "forecast.docx"</code> writes a Word file.</p>
+<div class="cell">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">check_2026</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html">transmute</a></span><span class="op">(</span></span>
+<span>    Month <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html">format</a></span><span class="op">(</span><span class="va">month</span>, <span class="st">"%B %Y"</span><span class="op">)</span>,</span>
+<span>    Forecast <span class="op">=</span> <span class="va">forecast</span>,</span>
+<span>    `80% low` <span class="op">=</span> <span class="va">low_80</span>,</span>
+<span>    `80% high` <span class="op">=</span> <span class="va">high_80</span>,</span>
+<span>    `95% low` <span class="op">=</span> <span class="va">low_95</span>,</span>
+<span>    `95% high` <span class="op">=</span> <span class="va">high_95</span>,</span>
+<span>    Reported <span class="op">=</span> <span class="fu"><a href="https://tidyr.tidyverse.org/reference/replace_na.html">replace_na</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html">as.character</a></span><span class="op">(</span><span class="va">actual</span><span class="op">)</span>, <span class="st">""</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/modelsummary/man/datasummary_df.html">datasummary_df</a></span><span class="op">(</span></span>
+<span>    fmt <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>    title <span class="op">=</span> <span class="st">"Forecast of reported violent crimes in Chicago, 2026"</span>,</span>
+<span>    notes <span class="op">=</span> <span class="st">"ETS model fit to monthly counts, January 2010 to December 2025. Reported counts as of the November 2026 pull; October to December are not yet in the data."</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.js"></script><script>
+      // Create table-specific functions using external factory
+      const tableFns_yixuy2lly4l4ltxnbtjo = TinyTable.createTableFunctions("tinytable_yixuy2lly4l4ltxnbtjo");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '12', j: 1 }, { i: '12', j: 2 }, { i: '12', j: 3 }, { i: '12', j: 4 }, { i: '12', j: 5 }, { i: '12', j: 6 }, { i: '12', j: 7 } ], css_id: 'tinytable_css_cgm7cers9ync1ejne7tv',}, 
+          { positions: [ { i: '1', j: 1 }, { i: '2', j: 1 }, { i: '3', j: 1 }, { i: '4', j: 1 }, { i: '5', j: 1 }, { i: '6', j: 1 }, { i: '7', j: 1 }, { i: '8', j: 1 }, { i: '9', j: 1 }, { i: '10', j: 1 }, { i: '11', j: 1 }, { i: '1', j: 2 }, { i: '2', j: 2 }, { i: '3', j: 2 }, { i: '4', j: 2 }, { i: '5', j: 2 }, { i: '6', j: 2 }, { i: '7', j: 2 }, { i: '8', j: 2 }, { i: '9', j: 2 }, { i: '10', j: 2 }, { i: '11', j: 2 }, { i: '1', j: 3 }, { i: '2', j: 3 }, { i: '3', j: 3 }, { i: '4', j: 3 }, { i: '5', j: 3 }, { i: '6', j: 3 }, { i: '7', j: 3 }, { i: '8', j: 3 }, { i: '9', j: 3 }, { i: '10', j: 3 }, { i: '11', j: 3 }, { i: '1', j: 4 }, { i: '2', j: 4 }, { i: '3', j: 4 }, { i: '4', j: 4 }, { i: '5', j: 4 }, { i: '6', j: 4 }, { i: '7', j: 4 }, { i: '8', j: 4 }, { i: '9', j: 4 }, { i: '10', j: 4 }, { i: '11', j: 4 }, { i: '1', j: 5 }, { i: '2', j: 5 }, { i: '3', j: 5 }, { i: '4', j: 5 }, { i: '5', j: 5 }, { i: '6', j: 5 }, { i: '7', j: 5 }, { i: '8', j: 5 }, { i: '9', j: 5 }, { i: '10', j: 5 }, { i: '11', j: 5 }, { i: '1', j: 6 }, { i: '2', j: 6 }, { i: '3', j: 6 }, { i: '4', j: 6 }, { i: '5', j: 6 }, { i: '6', j: 6 }, { i: '7', j: 6 }, { i: '8', j: 6 }, { i: '9', j: 6 }, { i: '10', j: 6 }, { i: '11', j: 6 }, { i: '1', j: 7 }, { i: '2', j: 7 }, { i: '3', j: 7 }, { i: '4', j: 7 }, { i: '5', j: 7 }, { i: '6', j: 7 }, { i: '7', j: 7 }, { i: '8', j: 7 }, { i: '9', j: 7 }, { i: '10', j: 7 }, { i: '11', j: 7 } ], css_id: 'tinytable_css_8brrfuyyz44atfigd8kq',}, 
+          { positions: [ { i: '0', j: 1 }, { i: '0', j: 2 }, { i: '0', j: 3 }, { i: '0', j: 4 }, { i: '0', j: 5 }, { i: '0', j: 6 }, { i: '0', j: 7 } ], css_id: 'tinytable_css_fgdm6p9nyjcz23ko6if5',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_yixuy2lly4l4ltxnbtjo.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.css">
+<style>
+    /* tinytable css entries after */
+    #tinytable_yixuy2lly4l4ltxnbtjo td.tinytable_css_cgm7cers9ync1ejne7tv, #tinytable_yixuy2lly4l4ltxnbtjo th.tinytable_css_cgm7cers9ync1ejne7tv {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_yixuy2lly4l4ltxnbtjo td.tinytable_css_8brrfuyyz44atfigd8kq, #tinytable_yixuy2lly4l4ltxnbtjo th.tinytable_css_8brrfuyyz44atfigd8kq { text-align: left }
+    #tinytable_yixuy2lly4l4ltxnbtjo td.tinytable_css_fgdm6p9nyjcz23ko6if5, #tinytable_yixuy2lly4l4ltxnbtjo th.tinytable_css_fgdm6p9nyjcz23ko6if5 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    </style>
+<div class="container">
+      <table class="tinytable" id="tinytable_yixuy2lly4l4ltxnbtjo" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing="true">
+<caption>Forecast of reported violent crimes in Chicago, 2026</caption>
+        <thead><tr>
+<th scope="col" data-row="0" data-col="1">Month</th>
+                <th scope="col" data-row="0" data-col="2">Forecast</th>
+                <th scope="col" data-row="0" data-col="3">80% low</th>
+                <th scope="col" data-row="0" data-col="4">80% high</th>
+                <th scope="col" data-row="0" data-col="5">95% low</th>
+                <th scope="col" data-row="0" data-col="6">95% high</th>
+                <th scope="col" data-row="0" data-col="7">Reported</th>
+              </tr></thead>
+<tfoot><tr><td colspan="7">ETS model fit to monthly counts, January 2010 to December 2025. Reported counts as of the November 2026 pull; October to December are not yet in the data.</td></tr></tfoot>
+<tbody>
+<tr>
+<td data-row="1" data-col="1">January 2026</td>
+                  <td data-row="1" data-col="2">5154</td>
+                  <td data-row="1" data-col="3">4808</td>
+                  <td data-row="1" data-col="4">5499</td>
+                  <td data-row="1" data-col="5">4625</td>
+                  <td data-row="1" data-col="6">5682</td>
+                  <td data-row="1" data-col="7">5026</td>
+                </tr>
+<tr>
+<td data-row="2" data-col="1">February 2026</td>
+                  <td data-row="2" data-col="2">4604</td>
+                  <td data-row="2" data-col="3">4264</td>
+                  <td data-row="2" data-col="4">4945</td>
+                  <td data-row="2" data-col="5">4083</td>
+                  <td data-row="2" data-col="6">5125</td>
+                  <td data-row="2" data-col="7">4948</td>
+                </tr>
+<tr>
+<td data-row="3" data-col="1">March 2026</td>
+                  <td data-row="3" data-col="2">5586</td>
+                  <td data-row="3" data-col="3">5138</td>
+                  <td data-row="3" data-col="4">6034</td>
+                  <td data-row="3" data-col="5">4900</td>
+                  <td data-row="3" data-col="6">6272</td>
+                  <td data-row="3" data-col="7">5607</td>
+                </tr>
+<tr>
+<td data-row="4" data-col="1">April 2026</td>
+                  <td data-row="4" data-col="2">5600</td>
+                  <td data-row="4" data-col="3">5118</td>
+                  <td data-row="4" data-col="4">6082</td>
+                  <td data-row="4" data-col="5">4862</td>
+                  <td data-row="4" data-col="6">6338</td>
+                  <td data-row="4" data-col="7">5865</td>
+                </tr>
+<tr>
+<td data-row="5" data-col="1">May 2026</td>
+                  <td data-row="5" data-col="2">6491</td>
+                  <td data-row="5" data-col="3">5896</td>
+                  <td data-row="5" data-col="4">7086</td>
+                  <td data-row="5" data-col="5">5582</td>
+                  <td data-row="5" data-col="6">7400</td>
+                  <td data-row="5" data-col="7">6509</td>
+                </tr>
+<tr>
+<td data-row="6" data-col="1">June 2026</td>
+                  <td data-row="6" data-col="2">6584</td>
+                  <td data-row="6" data-col="3">5947</td>
+                  <td data-row="6" data-col="4">7221</td>
+                  <td data-row="6" data-col="5">5609</td>
+                  <td data-row="6" data-col="6">7559</td>
+                  <td data-row="6" data-col="7">6221</td>
+                </tr>
+<tr>
+<td data-row="7" data-col="1">July 2026</td>
+                  <td data-row="7" data-col="2">6737</td>
+                  <td data-row="7" data-col="3">6052</td>
+                  <td data-row="7" data-col="4">7422</td>
+                  <td data-row="7" data-col="5">5689</td>
+                  <td data-row="7" data-col="6">7785</td>
+                  <td data-row="7" data-col="7">6474</td>
+                </tr>
+<tr>
+<td data-row="8" data-col="1">August 2026</td>
+                  <td data-row="8" data-col="2">6559</td>
+                  <td data-row="8" data-col="3">5861</td>
+                  <td data-row="8" data-col="4">7257</td>
+                  <td data-row="8" data-col="5">5492</td>
+                  <td data-row="8" data-col="6">7627</td>
+                  <td data-row="8" data-col="7">6454</td>
+                </tr>
+<tr>
+<td data-row="9" data-col="1">September 2026</td>
+                  <td data-row="9" data-col="2">6231</td>
+                  <td data-row="9" data-col="3">5540</td>
+                  <td data-row="9" data-col="4">6922</td>
+                  <td data-row="9" data-col="5">5174</td>
+                  <td data-row="9" data-col="6">7288</td>
+                  <td data-row="9" data-col="7">6354</td>
+                </tr>
+<tr>
+<td data-row="10" data-col="1">October 2026</td>
+                  <td data-row="10" data-col="2">6097</td>
+                  <td data-row="10" data-col="3">5394</td>
+                  <td data-row="10" data-col="4">6800</td>
+                  <td data-row="10" data-col="5">5022</td>
+                  <td data-row="10" data-col="6">7172</td>
+                  <td data-row="10" data-col="7"></td>
+                </tr>
+<tr>
+<td data-row="11" data-col="1">November 2026</td>
+                  <td data-row="11" data-col="2">5407</td>
+                  <td data-row="11" data-col="3">4761</td>
+                  <td data-row="11" data-col="4">6053</td>
+                  <td data-row="11" data-col="5">4420</td>
+                  <td data-row="11" data-col="6">6395</td>
+                  <td data-row="11" data-col="7"></td>
+                </tr>
+<tr>
+<td data-row="12" data-col="1">December 2026</td>
+                  <td data-row="12" data-col="2">5282</td>
+                  <td data-row="12" data-col="3">4630</td>
+                  <td data-row="12" data-col="4">5934</td>
+                  <td data-row="12" data-col="5">4284</td>
+                  <td data-row="12" data-col="6">6280</td>
+                  <td data-row="12" data-col="7"></td>
+                </tr>
+</tbody>
+</table>
+</div>
+<!-- hack to avoid NA insertion in last line -->
+</div>
+</div>
+<p><strong>A yearly total.</strong> A budget office wants the year, not the months. The point forecast for a total is the sum of the monthly point forecasts. The interval is not the sum of the monthly limits. The monthly errors do not all fall the same way at once, so adding up the 12 lower limits gives a number further from the forecast than a lower limit for the total should be. To get an interval for a total, simulate many possible futures from the model with <code><a href="https://generics.r-lib.org/reference/generate.html">generate()</a></code>, add up each one, and take percentiles:</p>
+<div class="cell">
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">paths</span> <span class="op">&lt;-</span> <span class="va">fit_2025</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://generics.r-lib.org/reference/generate.html">generate</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">12</span>, times <span class="op">=</span> <span class="fl">5000</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">paths</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html">as_tibble</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">.sim</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">.rep</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span></span>
+<span>    low_80 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html">quantile</a></span><span class="op">(</span><span class="va">total</span>, <span class="fl">0.10</span><span class="op">)</span>,</span>
+<span>    middle <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html">median</a></span><span class="op">(</span><span class="va">total</span><span class="op">)</span>,</span>
+<span>    high_80 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/quantile.html">quantile</a></span><span class="op">(</span><span class="va">total</span>, <span class="fl">0.90</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 1 × 3
+  low_80 middle high_80
+   &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;
+1 64993. 70310.  75819.</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the forecast for the 2026 total is 70,332, with an 80 percent interval from about 65,000 to 75,800. Adding up the monthly 80 percent limits would have given 63,409 to 77,255, which is wider. The 2025 total was 72,354.</p>
+<p><strong>Sentences to model yours on.</strong></p>
+<ul>
+<li>
+<em>For a journal:</em> “An exponential smoothing (ETS) model fit to monthly counts of reported violent crimes from January 2010 through December 2025 forecast 6,737 violent crimes for July 2026 (80% interval: 6,052 to 7,422; 95% interval: 5,689 to 7,785). In rolling-origin evaluation over 130 forecast origins, forecasts made this way had a mean absolute error of 271 one month ahead and 457 twelve months ahead, against 461 for a seasonal naive forecast, and the 95% intervals contained 92 percent of outcomes twelve months ahead. The counts are incidents recorded by the police.”</li>
+<li>
+<em>For a police commander:</em> “Expect reported violent crime in 2026 to follow its usual pattern: about 4,600 reports in February, rising to about 6,700 in July. Plan for July to come in between 6,100 and 7,400. Forecasts made this way seven months ahead have missed by about 430 reports on average. The range assumes 2026 behaves like recent years. It does not cover a change like the one in the spring of 2020.”</li>
+</ul>
+<p><strong>What you may not write:</strong></p>
+<ul>
+<li>that the forecast is a target, or that a month above the forecast is a failure and a month below it is a success. The forecast says what to expect if nothing changes.</li>
+<li>that the model explains violent crime. It uses the calendar and the series’ own past, and nothing else.</li>
+<li>that these are crimes committed. They are incidents reported to and recorded by the police.</li>
+</ul></section></section><section id="your-turn" class="level2"><h2 class="anchored" data-anchor-id="your-turn">Your Turn</h2>
+<p>Same file, different series: <strong>property crime</strong>. Work in your own script. Write every answer as a comment.</p>
+<div class="cell">
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">property</span> <span class="op">&lt;-</span> <span class="va">monthly</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">crime_category</span> <span class="op">==</span> <span class="st">"Property"</span>, <span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">2010</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">month</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>month <span class="op">=</span> <span class="fu"><a href="https://tsibble.tidyverts.org/reference/year-month.html">yearmonth</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tsibble.tidyverts.org/reference/as-tsibble.html">as_tsibble</a></span><span class="op">(</span>index <span class="op">=</span> <span class="va">month</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>1. Look first.</strong> Make the time plot, the seasonal plot, and the STL decomposition. In comments: describe the trend in two or three sentences, with years. Which months are usually lowest and highest? Name two periods where the series does something the seasonal pattern does not account for.</p>
+<div class="cell">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>2. Benchmarks and models on a test year.</strong> Fit the mean, the naive, the seasonal naive, an ETS model, and an ARIMA model to 2010 through 2018. Forecast 2019 and get the accuracy table. In comments: which forms did the software choose for ETS and ARIMA? Which methods beat the seasonal naive forecast in 2019, and by how much in crimes per month? What does a MASE above 1 mean?</p>
+<div class="cell">
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>3. The 2020 forecast.</strong> Fit an ETS model through December 2019 and forecast 2020. Plot the forecast with the observed counts and make the table from step 10. In comments: how far apart were the forecast total and the observed total, in crimes and in percent? How many months fell outside the 95 percent interval, and on which side? Write one sentence, for a reader who has only the chart from December 2019, that says what its interval did and did not cover.</p>
+<div class="cell">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>4. The 2026 forecast, presented.</strong> Fit an ETS model through December 2025 and forecast 2026. Make the table that compares the forecast with the nine observed months, and the chart with labels. In comments: how many of the nine months were inside the 80 percent and the 95 percent intervals? Property incidents are added late more often than violent ones. What does that do to this comparison, and in which direction? Then write two sentences about the forecast for one month of your choice: one for a journal article and one for a budget analyst who has never taken a statistics course.</p>
+<div class="cell">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section><section id="if-you-have-done-this-before" class="level2"><h2 class="anchored" data-anchor-id="if-you-have-done-this-before">If you have done this before</h2>
+<p>These two tasks are for students who finished the first four quickly. They are not required. The cross-validation takes a few minutes to run. While the ARIMA models are fit, R may print a few warnings that say <code>NaNs produced</code>. They come from the standard errors of the coefficients in a few of the fits, and every fit still returns its forecasts.</p>
+<p><strong>5. Where do the models beat the benchmark?</strong> Run the rolling-origin cross-validation from step 8 on <code>property</code>: a seasonal naive forecast, an automatic ETS model, and an automatic ARIMA model, with a first training set of 60 months, one step at a time, 12 months ahead. Report the MAE of each method at horizons of 1, 6, and 12 months. At which horizons, if any, do the models beat the benchmark? Would you use the same method for a forecast of next month and a forecast of the same month next year?</p>
+<p><strong>6. Do the intervals do what they say?</strong> From the forecasts in task 5, compute how often the 80 percent and the 95 percent intervals contained the observed count, for each method at horizons of 1, 6, and 12 months. Then repeat the calculation without the forecasts of months in 2020 and 2021. Report both sets of numbers as they are. Which method’s intervals are furthest from their stated level, and is the break the reason?</p>
+<p>The file goes back to 2001. If you want more origins for either task, start the series earlier and say in a comment what else that changes.</p>
+<p>When you are done, submit your script to Canvas. The lab is graded on completing tasks 1 to 4.</p>
+
+
+</section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer"><div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>CRJU 816 · Spring 2027 · Scott M. Mourtgos · University of South Carolina</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+</body></html>

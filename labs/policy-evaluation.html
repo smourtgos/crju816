@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Lab: Difference-in-Differences and Interrupted Time Series – CRJU 816</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-84cb686640d042177fa90b9a4eb69106.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script><script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script><script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script><script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+</head>
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top"><nav class="navbar navbar-expand-lg " data-bs-theme="dark"><div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">CRJU 816</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+<li class="nav-item">
+    <a class="nav-link" href="../schedule.html"> 
+<span class="menu-text">Schedule</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../syllabus.html"> 
+<span class="menu-text">Syllabus</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../start-here.html"> 
+<span class="menu-text">Start Here</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-sessions" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Sessions</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-sessions">
+<li>
+    <a class="dropdown-item" href="../sessions/regression.html">
+ <span class="dropdown-text">Session 1 · Multiple Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/logistic.html">
+ <span class="dropdown-text">Session 2 · Logistic Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/counts.html">
+ <span class="dropdown-text">Session 3 · Counts and Rates</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/missing-data.html">
+ <span class="dropdown-text">Session 4 · Missing Data and Imputation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/mapping.html">
+ <span class="dropdown-text">Session 5 · Crime Mapping</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/forecasting.html">
+ <span class="dropdown-text">Session 6 · Time Series and Forecasting</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/midterm.html">
+ <span class="dropdown-text">Session 7 · Midterm Exam</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/prediction.html">
+ <span class="dropdown-text">Session 8 · Predictive Models</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/grouped-data.html">
+ <span class="dropdown-text">Session 9 · Grouped Data</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/policy-evaluation.html">
+ <span class="dropdown-text">Session 10 · Policy Evaluation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/workshop.html">
+ <span class="dropdown-text">Session 11 · Project Workshop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/presentations.html">
+ <span class="dropdown-text">Session 12 · Project Presentations</span></a>
+  </li>  
+    </ul>
+</li>
+  <li class="nav-item">
+    <a class="nav-link" href="../project.html"> 
+<span class="menu-text">Final Project</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../resources.html"> 
+<span class="menu-text">Resources</span></a>
+  </li>  
+</ul>
+</div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active"><h2 id="toc-title">On this page</h2>
+   
+  <ul>
+<li>
+<a href="#setup" id="toc-setup" class="nav-link active" data-scroll-target="#setup">Setup</a>
+  <ul class="collapse">
+<li><a href="#the-state-data" id="toc-the-state-data" class="nav-link" data-scroll-target="#the-state-data">The state data</a></li>
+  <li><a href="#the-chicago-data" id="toc-the-chicago-data" class="nav-link" data-scroll-target="#the-chicago-data">The Chicago data</a></li>
+  </ul>
+</li>
+  <li>
+<a href="#walkthrough" id="toc-walkthrough" class="nav-link" data-scroll-target="#walkthrough">Walkthrough</a>
+  <ul class="collapse">
+<li><a href="#the-adoption-years" id="toc-the-adoption-years" class="nav-link" data-scroll-target="#the-adoption-years">1. The adoption years</a></li>
+  <li><a href="#two-comparisons-that-do-not-answer-the-question" id="toc-two-comparisons-that-do-not-answer-the-question" class="nav-link" data-scroll-target="#two-comparisons-that-do-not-answer-the-question">2. Two comparisons that do not answer the question</a></li>
+  <li><a href="#the-difference-in-differences-from-four-means" id="toc-the-difference-in-differences-from-four-means" class="nav-link" data-scroll-target="#the-difference-in-differences-from-four-means">3. The difference in differences from four means</a></li>
+  <li><a href="#the-same-estimate-from-a-regression" id="toc-the-same-estimate-from-a-regression" class="nav-link" data-scroll-target="#the-same-estimate-from-a-regression">4. The same estimate from a regression</a></li>
+  <li><a href="#the-years-before-adoption" id="toc-the-years-before-adoption" class="nav-link" data-scroll-target="#the-years-before-adoption">5. The years before adoption</a></li>
+  <li><a href="#all-adopting-states-with-two-way-fixed-effects" id="toc-all-adopting-states-with-two-way-fixed-effects" class="nav-link" data-scroll-target="#all-adopting-states-with-two-way-fixed-effects">6. All adopting states with two-way fixed effects</a></li>
+  <li><a href="#group-time-estimates-with-did" id="toc-group-time-estimates-with-did" class="nav-link" data-scroll-target="#group-time-estimates-with-did">7. Group-time estimates with did</a></li>
+  <li><a href="#one-city-and-one-date-the-series" id="toc-one-city-and-one-date-the-series" class="nav-link" data-scroll-target="#one-city-and-one-date-the-series">8. One city and one date: the series</a></li>
+  <li><a href="#a-forecast-as-the-comparison" id="toc-a-forecast-as-the-comparison" class="nav-link" data-scroll-target="#a-forecast-as-the-comparison">9. A forecast as the comparison</a></li>
+  <li><a href="#segmented-regression" id="toc-segmented-regression" class="nav-link" data-scroll-target="#segmented-regression">10. Segmented regression</a></li>
+  <li><a href="#sentences-to-model-yours-on" id="toc-sentences-to-model-yours-on" class="nav-link" data-scroll-target="#sentences-to-model-yours-on">Sentences to model yours on</a></li>
+  <li><a href="#what-you-may-not-write" id="toc-what-you-may-not-write" class="nav-link" data-scroll-target="#what-you-may-not-write">What you may not write</a></li>
+  </ul>
+</li>
+  <li><a href="#your-turn" id="toc-your-turn" class="nav-link" data-scroll-target="#your-turn">Your Turn</a></li>
+  <li><a href="#if-you-have-done-this-before" id="toc-if-you-have-done-this-before" class="nav-link" data-scroll-target="#if-you-have-done-this-before">If you have done this before</a></li>
+  </ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title">
+<h1 class="title">Lab: Difference-in-Differences and Interrupted Time Series</h1>
+<p class="subtitle lead">CRJU 816 · Session 10</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header><p><strong>Goal:</strong> estimate what followed a policy against a stated comparison, and write the result as an estimate under a named assumption. The Walkthrough has two parts. Steps 1 to 7 use difference-in-differences on state homicide rates before and after 21 states changed their self-defense law. Steps 8 to 10 use an interrupted time series on the monthly number of reported violent crimes in Chicago before and after Illinois ended cash bail. In Your Turn you do both with a different outcome: burglary in the states and property crime in Chicago.</p>
+<p><strong>How labs work:</strong> run the Setup chunk as it is, follow the Walkthrough with me, then complete the <strong>Your Turn</strong> tasks in your own script. That script is what you submit to Canvas before you leave.</p>
+<section id="setup" class="level2"><h2 class="anchored" data-anchor-id="setup">Setup</h2>
+<p>Open RStudio, start a new R script, and run:</p>
+<div class="cell">
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org">tidyverse</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://bcallaway11.github.io/did/">did</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://fable.tidyverts.org">fable</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://lrberge.github.io/fixest/">fixest</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va">lmtest</span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://modelsummary.com">modelsummary</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://sandwich.R-Forge.R-project.org/">sandwich</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tsibble.tidyverts.org">tsibble</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">castle</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/castle-doctrine.csv"</span><span class="op">)</span></span>
+<span><span class="va">monthly</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/chicago-monthly.csv"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>One package is new this week: did, which estimates difference-in-differences when units adopt a policy in different years. If <code><a href="https://bcallaway11.github.io/did/">library(did)</a></code> fails, run <code>install.packages("did")</code> once. You installed fixest for the session on grouped data, fable and tsibble for the session on forecasting, and sandwich and lmtest with the course packages at the start of the term.</p>
+<section id="the-state-data" class="level3"><h3 class="anchored" data-anchor-id="the-state-data">The state data</h3>
+<p>One row of <code>castle</code> is one state in one year. There are 50 states and 11 years, 2000 to 2010, so 550 rows.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead><tr class="header">
+<th>Variable</th>
+<th>What it is</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>state</code></td>
+<td>State name</td>
+</tr>
+<tr class="even">
+<td><code>year</code></td>
+<td>Calendar year, 2000 to 2010</td>
+</tr>
+<tr class="odd">
+<td><code>effyear</code></td>
+<td>The year the state’s castle doctrine law took effect. Missing for the 29 states that did not adopt one in these years.</td>
+</tr>
+<tr class="even">
+<td><code>post</code></td>
+<td>1 in the adoption year and in every later year. 0 otherwise, and 0 in every year for the states that did not adopt.</td>
+</tr>
+<tr class="odd">
+<td><code>population</code></td>
+<td>State population</td>
+</tr>
+<tr class="even">
+<td><code>homicide</code></td>
+<td>Homicides per 100,000 residents</td>
+</tr>
+<tr class="odd">
+<td><code>burglary</code></td>
+<td>Burglaries per 100,000 residents</td>
+</tr>
+</tbody>
+</table>
+<p>Five things to know before you start:</p>
+<ul>
+<li>
+<strong>The source.</strong> The file is a copy of seven columns of the data frame <code>castle</code> in the R package bacondecomp. The package’s help page says the data are from Cheng and Hoekstra (2013), “Does Strengthening Self-Defense Law Deter Crime or Escalate Violence? Evidence from Expansions to Castle Doctrine,” <em>Journal of Human Resources</em> 48(3): 821-854, <a href="https://doi.org/10.3368/jhr.48.3.821" class="uri">https://doi.org/10.3368/jhr.48.3.821</a>. The help page says the data frame has 520 rows. That count is wrong: the data frame has 550 rows, 50 states over 11 years. The <a href="../resources.html#data">Resources</a> page describes the file.</li>
+<li>
+<strong>The laws.</strong> The article’s title describes these laws as strengthening self-defense law. The 2012 working paper version of the article says the authors count a state as adopting when it removed the duty to retreat in some place outside the home.</li>
+<li>
+<strong>The first year is a partial year.</strong> <code>post</code> is 1 for the whole adoption year, and in every one of the 21 adopting states the law was in effect for only part of that year. An estimate that uses <code>post</code> counts some months before the law as months after it.</li>
+<li>
+<strong>This is not a replication.</strong> The published article uses a different treatment measure, weights, and control variables. The estimates on this page will not match the article’s or any textbook’s. In the abstract of the published article, Cheng and Hoekstra report that the laws do not deter burglary, robbery, or aggravated assault, and they report a “statistically significant 8 percent net increase” in the number of reported murders and nonnegligent manslaughters. The full article was not consulted for these pages.</li>
+<li>
+<strong>The crime data.</strong> The 2012 working paper version says the outcome data come from the FBI’s Uniform Crime Reports, so the rates count crimes recorded by police agencies.</li>
+</ul>
+<p><strong>The question for steps 1 to 7:</strong> in the states that adopted a castle doctrine law, how did the homicide rate change after adoption, compared with the change over the same years in states that did not adopt one?</p>
+</section><section id="the-chicago-data" class="level3"><h3 class="anchored" data-anchor-id="the-chicago-data">The Chicago data</h3>
+<p><code>monthly</code> is the file from the session on forecasting. One row is one month and one offense type, <code>n</code> is the number of incidents the Chicago police recorded with a date of occurrence in that month, and <code>crime_category</code> groups the offense types into Violent, Property, and Other. The file runs from January 2001 through September 2026 and was added up on the city’s data portal on November 14, 2026.</p>
+<p>Three things carry over from that session:</p>
+<ul>
+<li>
+<strong>These are reported incidents,</strong> and the portal’s description of the dataset says the information “should not be used for comparison purposes over time.” An interrupted time series is a comparison over time. Everything in steps 8 to 10 is a statement about what the police recorded.</li>
+<li>
+<strong>The latest months are not final.</strong> By the measure in the forecasting lab, about 0.9 percent of violent incidents were added 44 or more days after their month ended.</li>
+<li>
+<strong>The policy.</strong> On September 18, 2023, monetary bail ended in Illinois courts. The change is in the pretrial release provisions of the SAFE-T Act, often called the Pretrial Fairness Act. Three dates matter. The Act was signed in 2021. Its pretrial provisions had a statutory effective date of January 1, 2023, and the Illinois Supreme Court stayed them on December 31, 2022 while an appeal was pending. In <em>Rowe v. Raoul</em>, 2023 IL 129248 (opinion filed July 18, 2023), the court reversed a circuit court ruling against the provisions, and it vacated the stay on September 18, 2023. That is the date the change took effect in the courts and the date this lab uses. The statute says “monetary bail” and the courts’ announcements say “cash bail.” They refer to the same change. The Illinois courts describe Illinois as the first state to abolish cash bail.</li>
+</ul>
+<p>The series is a choice made for this lab. It is the monthly count of reported violent crimes in Chicago, because you already know that series from the forecasting session: its level, its seasonal pattern, and its history. Nothing in this lab says which offenses the law would or would not change, and nothing in it says whether the law was a good or a bad one.</p>
+<p><strong>The question for steps 8 to 10:</strong> how did the number of reported violent crimes in Chicago after September 2023 compare with what the months before it would lead you to expect, and how much does the answer depend on which months before it you use?</p>
+</section></section><section id="walkthrough" class="level2"><h2 class="anchored" data-anchor-id="walkthrough">Walkthrough</h2>
+<section id="the-adoption-years" class="level3"><h3 class="anchored" data-anchor-id="the-adoption-years">1. The adoption years</h3>
+<p>Start with who adopted and when.</p>
+<div class="cell">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">castle</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html">distinct</a></span><span class="op">(</span><span class="va">state</span>, <span class="va">effyear</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">effyear</span>, name <span class="op">=</span> <span class="st">"states"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 2
+  effyear states
+    &lt;dbl&gt;  &lt;int&gt;
+1    2005      1
+2    2006     13
+3    2007      4
+4    2008      2
+5    2009      1
+6      NA     29</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> 21 states adopted between 2005 and 2009, and 29 did not adopt in these years. Adoption is staggered: 13 states adopted in 2006, and the other four adoption years have 1, 4, 2, and 1 states. Two of the adoption years have a single state each. That matters in step 7.</p>
+<p>The outcome for this part of the lab is the log of the homicide rate.</p>
+<div class="cell">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">castle</span> <span class="op">&lt;-</span> <span class="va">castle</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>l_homicide <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html">log</a></span><span class="op">(</span><span class="va">homicide</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>A difference in logs is close to a proportional change, so a coefficient of 0.05 on a log outcome is a change of about 5 percent. The exact figure is <code>100 * (exp(b) - 1)</code>.</p>
+</section><section id="two-comparisons-that-do-not-answer-the-question" class="level3"><h3 class="anchored" data-anchor-id="two-comparisons-that-do-not-answer-the-question">2. Two comparisons that do not answer the question</h3>
+<p>Steps 2 to 5 use the simplest version of the design: the 13 states that adopted in 2006 and the 29 states that did not adopt. Leave the other eight adopting states out for now.</p>
+<div class="cell">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">two</span> <span class="op">&lt;-</span> <span class="va">castle</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">effyear</span><span class="op">)</span> <span class="op">|</span> <span class="va">effyear</span> <span class="op">==</span> <span class="fl">2006</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span></span>
+<span>    adopter <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html">as.integer</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">effyear</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    after <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html">as.integer</a></span><span class="op">(</span><span class="va">year</span> <span class="op">&gt;=</span> <span class="fl">2006</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="va">means</span> <span class="op">&lt;-</span> <span class="va">two</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span></span>
+<span>    states <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/n_distinct.html">n_distinct</a></span><span class="op">(</span><span class="va">state</span><span class="op">)</span>,</span>
+<span>    homicide_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">homicide</span><span class="op">)</span>,</span>
+<span>    log_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">l_homicide</span><span class="op">)</span>,</span>
+<span>    .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">adopter</span>, <span class="va">after</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="va">adopter</span>, <span class="va">after</span><span class="op">)</span></span>
+<span><span class="va">means</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 5
+  adopter after states homicide_rate log_rate
+    &lt;int&gt; &lt;int&gt;  &lt;int&gt;         &lt;dbl&gt;    &lt;dbl&gt;
+1       0     0     29          4.08     1.25
+2       0     1     29          3.88     1.20
+3       1     0     13          6.60     1.79
+4       1     1     13          6.41     1.80</code></pre>
+</div>
+</div>
+<p>Before is 2000 to 2005 and after is 2006 to 2010. Two comparisons come to mind first.</p>
+<p><strong>Before and after, in the adopting states only.</strong> The mean log homicide rate in the 13 states was 1.786 before and 1.799 after, a change of +0.013. That number is the change after the laws plus everything else that changed between the first half of the decade and the second. The second row of the table shows there was something else: in the states with no new law, the mean log rate changed by -0.055 over the same years.</p>
+<p><strong>Adopters against the other states, after adoption only.</strong> After 2006 the adopting states’ mean log rate was 0.602 higher than the other states’. It was already 0.534 higher before any of the laws. In rates, the adopting states averaged 6.60 homicides per 100,000 before 2006 and the other states 4.08. The two groups of states differed before the policy, so a difference after it is not evidence about the policy.</p>
+</section><section id="the-difference-in-differences-from-four-means" class="level3"><h3 class="anchored" data-anchor-id="the-difference-in-differences-from-four-means">3. The difference in differences from four means</h3>
+<p>Difference-in-differences uses both comparisons. It takes the adopting states’ change and subtracts the other states’ change.</p>
+<div class="cell">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">change_adopters</span> <span class="op">&lt;-</span> <span class="va">means</span><span class="op">$</span><span class="va">log_rate</span><span class="op">[</span><span class="va">means</span><span class="op">$</span><span class="va">adopter</span> <span class="op">==</span> <span class="fl">1</span> <span class="op">&amp;</span> <span class="va">means</span><span class="op">$</span><span class="va">after</span> <span class="op">==</span> <span class="fl">1</span><span class="op">]</span> <span class="op">-</span></span>
+<span>  <span class="va">means</span><span class="op">$</span><span class="va">log_rate</span><span class="op">[</span><span class="va">means</span><span class="op">$</span><span class="va">adopter</span> <span class="op">==</span> <span class="fl">1</span> <span class="op">&amp;</span> <span class="va">means</span><span class="op">$</span><span class="va">after</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span></span>
+<span><span class="va">change_others</span> <span class="op">&lt;-</span> <span class="va">means</span><span class="op">$</span><span class="va">log_rate</span><span class="op">[</span><span class="va">means</span><span class="op">$</span><span class="va">adopter</span> <span class="op">==</span> <span class="fl">0</span> <span class="op">&amp;</span> <span class="va">means</span><span class="op">$</span><span class="va">after</span> <span class="op">==</span> <span class="fl">1</span><span class="op">]</span> <span class="op">-</span></span>
+<span>  <span class="va">means</span><span class="op">$</span><span class="va">log_rate</span><span class="op">[</span><span class="va">means</span><span class="op">$</span><span class="va">adopter</span> <span class="op">==</span> <span class="fl">0</span> <span class="op">&amp;</span> <span class="va">means</span><span class="op">$</span><span class="va">after</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>adopters <span class="op">=</span> <span class="va">change_adopters</span>, others <span class="op">=</span> <span class="va">change_others</span>, did <span class="op">=</span> <span class="va">change_adopters</span> <span class="op">-</span> <span class="va">change_others</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   adopters      others         did 
+ 0.01283774 -0.05539814  0.06823588 </code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the adopting states’ mean log homicide rate changed by +0.013, and the other states’ changed by -0.055. The difference in differences is +0.068, about 7.1 percent.</p>
+<p>That number estimates what the laws did only under an assumption. The assumption is called <strong>parallel trends</strong>: without the laws, the adopting states’ mean log homicide rate would have changed by the same amount as the other states’ did. Under it, -0.055 is what would have happened to the adopting states, and the remaining +0.068 is attributed to the laws. Nobody observed the adopting states without their laws after 2006, so the assumption cannot be checked directly. Step 5 looks at the only evidence there is.</p>
+</section><section id="the-same-estimate-from-a-regression" class="level3"><h3 class="anchored" data-anchor-id="the-same-estimate-from-a-regression">4. The same estimate from a regression</h3>
+<p>The four means are a regression with two indicators and their interaction. The coefficient on the interaction is the difference in differences. The regression adds a standard error, which here has to allow for the same state appearing in 11 rows.</p>
+<div class="cell">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">m_2x2</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://lrberge.github.io/fixest/reference/feols.html">feols</a></span><span class="op">(</span><span class="va">l_homicide</span> <span class="op">~</span> <span class="va">adopter</span> <span class="op">*</span> <span class="va">after</span>, data <span class="op">=</span> <span class="va">two</span>, cluster <span class="op">=</span> <span class="op">~</span><span class="va">state</span><span class="op">)</span></span>
+<span><span class="va">m_fe</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://lrberge.github.io/fixest/reference/feols.html">feols</a></span><span class="op">(</span><span class="va">l_homicide</span> <span class="op">~</span> <span class="va">post</span> <span class="op">|</span> <span class="va">state</span> <span class="op">+</span> <span class="va">year</span>, data <span class="op">=</span> <span class="va">two</span>, cluster <span class="op">=</span> <span class="op">~</span><span class="va">state</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://modelsummary.com/man/modelsummary.html">modelsummary</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="st">"Two indicators"</span> <span class="op">=</span> <span class="va">m_2x2</span>, <span class="st">"State and year fixed effects"</span> <span class="op">=</span> <span class="va">m_fe</span><span class="op">)</span>,</span>
+<span>  coef_rename <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span></span>
+<span>    <span class="st">"adopter"</span> <span class="op">=</span> <span class="st">"Adopted in 2006"</span>, <span class="st">"after"</span> <span class="op">=</span> <span class="st">"2006 or later"</span>,</span>
+<span>    <span class="st">"adopter:after"</span> <span class="op">=</span> <span class="st">"Adopted × 2006 or later"</span>, <span class="st">"post"</span> <span class="op">=</span> <span class="st">"Law in effect (post)"</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  gof_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"nobs"</span><span class="op">)</span>,</span>
+<span>  notes <span class="op">=</span> <span class="st">"Standard errors clustered by state."</span></span>
+<span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<!-- preamble start -->
+
+    <script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.js"></script><script>
+      // Create table-specific functions using external factory
+      const tableFns_iud1twn5j9nsgi198tva = TinyTable.createTableFunctions("tinytable_iud1twn5j9nsgi198tva");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '11', j: 2 }, { i: '11', j: 3 } ], css_id: 'tinytable_css_kyfrec73wf1fwv5rjpwa',}, 
+          { positions: [ { i: '10', j: 2 }, { i: '10', j: 3 } ], css_id: 'tinytable_css_x1rx9fprs8ins4ewxl0s',}, 
+          { positions: [ { i: '1', j: 2 }, { i: '2', j: 2 }, { i: '3', j: 2 }, { i: '4', j: 2 }, { i: '5', j: 2 }, { i: '6', j: 2 }, { i: '7', j: 2 }, { i: '8', j: 2 }, { i: '9', j: 2 }, { i: '1', j: 3 }, { i: '2', j: 3 }, { i: '3', j: 3 }, { i: '4', j: 3 }, { i: '5', j: 3 }, { i: '6', j: 3 }, { i: '7', j: 3 }, { i: '8', j: 3 }, { i: '9', j: 3 } ], css_id: 'tinytable_css_odfxcz0gzwjj4yeou7yr',}, 
+          { positions: [ { i: '0', j: 2 }, { i: '0', j: 3 } ], css_id: 'tinytable_css_vyes3drlw57ultr8wn1d',}, 
+          { positions: [ { i: '11', j: 1 } ], css_id: 'tinytable_css_jtfdz84h0td9jg7q390l',}, 
+          { positions: [ { i: '10', j: 1 } ], css_id: 'tinytable_css_tsw80ve91q7ugonuh1x2',}, 
+          { positions: [ { i: '1', j: 1 }, { i: '2', j: 1 }, { i: '3', j: 1 }, { i: '4', j: 1 }, { i: '5', j: 1 }, { i: '6', j: 1 }, { i: '7', j: 1 }, { i: '8', j: 1 }, { i: '9', j: 1 } ], css_id: 'tinytable_css_jhnhiocwila4m5lqoadw',}, 
+          { positions: [ { i: '0', j: 1 } ], css_id: 'tinytable_css_ik8go00ho8auetjitomb',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_iud1twn5j9nsgi198tva.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.css">
+<style>
+    /* tinytable css entries after */
+    #tinytable_iud1twn5j9nsgi198tva td.tinytable_css_kyfrec73wf1fwv5rjpwa, #tinytable_iud1twn5j9nsgi198tva th.tinytable_css_kyfrec73wf1fwv5rjpwa {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_iud1twn5j9nsgi198tva td.tinytable_css_x1rx9fprs8ins4ewxl0s, #tinytable_iud1twn5j9nsgi198tva th.tinytable_css_x1rx9fprs8ins4ewxl0s {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_iud1twn5j9nsgi198tva td.tinytable_css_odfxcz0gzwjj4yeou7yr, #tinytable_iud1twn5j9nsgi198tva th.tinytable_css_odfxcz0gzwjj4yeou7yr { text-align: center }
+    #tinytable_iud1twn5j9nsgi198tva td.tinytable_css_vyes3drlw57ultr8wn1d, #tinytable_iud1twn5j9nsgi198tva th.tinytable_css_vyes3drlw57ultr8wn1d {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_iud1twn5j9nsgi198tva td.tinytable_css_jtfdz84h0td9jg7q390l, #tinytable_iud1twn5j9nsgi198tva th.tinytable_css_jtfdz84h0td9jg7q390l {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_iud1twn5j9nsgi198tva td.tinytable_css_tsw80ve91q7ugonuh1x2, #tinytable_iud1twn5j9nsgi198tva th.tinytable_css_tsw80ve91q7ugonuh1x2 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_iud1twn5j9nsgi198tva td.tinytable_css_jhnhiocwila4m5lqoadw, #tinytable_iud1twn5j9nsgi198tva th.tinytable_css_jhnhiocwila4m5lqoadw { text-align: left }
+    #tinytable_iud1twn5j9nsgi198tva td.tinytable_css_ik8go00ho8auetjitomb, #tinytable_iud1twn5j9nsgi198tva th.tinytable_css_ik8go00ho8auetjitomb {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    </style>
+<div class="container">
+      <table class="tinytable" id="tinytable_iud1twn5j9nsgi198tva" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing="true">
+<thead><tr>
+<th scope="col" data-row="0" data-col="1"> </th>
+                <th scope="col" data-row="0" data-col="2">Two indicators</th>
+                <th scope="col" data-row="0" data-col="3">State and year fixed effects</th>
+              </tr></thead>
+<tfoot><tr><td colspan="3">Standard errors clustered by state.</td></tr></tfoot>
+<tbody>
+<tr>
+<td data-row="1" data-col="1">(Intercept)</td>
+                  <td data-row="1" data-col="2">1.252</td>
+                  <td data-row="1" data-col="3"></td>
+                </tr>
+<tr>
+<td data-row="2" data-col="1"></td>
+                  <td data-row="2" data-col="2">(0.103)</td>
+                  <td data-row="2" data-col="3"></td>
+                </tr>
+<tr>
+<td data-row="3" data-col="1">Adopted in 2006</td>
+                  <td data-row="3" data-col="2">0.534</td>
+                  <td data-row="3" data-col="3"></td>
+                </tr>
+<tr>
+<td data-row="4" data-col="1"></td>
+                  <td data-row="4" data-col="2">(0.170)</td>
+                  <td data-row="4" data-col="3"></td>
+                </tr>
+<tr>
+<td data-row="5" data-col="1">2006 or later</td>
+                  <td data-row="5" data-col="2">-0.055</td>
+                  <td data-row="5" data-col="3"></td>
+                </tr>
+<tr>
+<td data-row="6" data-col="1"></td>
+                  <td data-row="6" data-col="2">(0.033)</td>
+                  <td data-row="6" data-col="3"></td>
+                </tr>
+<tr>
+<td data-row="7" data-col="1">Adopted × 2006 or later</td>
+                  <td data-row="7" data-col="2">0.068</td>
+                  <td data-row="7" data-col="3"></td>
+                </tr>
+<tr>
+<td data-row="8" data-col="1"></td>
+                  <td data-row="8" data-col="2">(0.084)</td>
+                  <td data-row="8" data-col="3"></td>
+                </tr>
+<tr>
+<td data-row="9" data-col="1">Law in effect (post)</td>
+                  <td data-row="9" data-col="2"></td>
+                  <td data-row="9" data-col="3">0.068</td>
+                </tr>
+<tr>
+<td data-row="10" data-col="1"></td>
+                  <td data-row="10" data-col="2"></td>
+                  <td data-row="10" data-col="3">(0.085)</td>
+                </tr>
+<tr>
+<td data-row="11" data-col="1">Num.Obs.</td>
+                  <td data-row="11" data-col="2">462</td>
+                  <td data-row="11" data-col="3">462</td>
+                </tr>
+</tbody>
+</table>
+</div>
+<!-- hack to avoid NA insertion in last line -->
+</div>
+</div>
+<p><strong>Reading it:</strong> the first column is the four means again. The intercept is the other states’ mean before 2006. <code>Adopted in 2006</code> is the gap between the groups before 2006 (+0.534). <code>2006 or later</code> is the other states’ change (-0.055). The interaction is the difference in differences, +0.068.</p>
+<p>The second column is the model you fit in the session on grouped data: a fixed effect for each state, a fixed effect for each year, and the treatment indicator. With two groups and one adoption year it returns the same estimate, +0.068. The state fixed effects take the place of the <code>Adopted in 2006</code> indicator and the year fixed effects take the place of <code>2006 or later</code>.</p>
+<p>The standard error is 0.085, so the 95 percent interval runs from -0.098 to +0.235, or about -9.4 to 26.4 percent. With these 42 states, the estimate is consistent with no change, with a decrease, and with an increase of more than 20 percent.</p>
+<p><strong>The scale of the outcome is a choice.</strong> The same model on the homicide rate itself, without the log, gives +0.007 homicides per 100,000 (standard error 0.274): no difference on that scale. Parallel trends on the log scale says the two groups would have had the same proportional change. Parallel trends on the rate scale says they would have had the same change in homicides per 100,000. When the groups start at different levels and the comparison group’s rate changes, as here, both statements cannot be true at once. The rest of the lab uses the log, and a reader should be told that it does.</p>
+</section><section id="the-years-before-adoption" class="level3"><h3 class="anchored" data-anchor-id="the-years-before-adoption">5. The years before adoption</h3>
+<p>Parallel trends is about what would have happened after 2006. The years before 2006 cannot test it. They can show whether the two groups were already moving apart before any law.</p>
+<div class="cell">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">two</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>log_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">l_homicide</span><span class="op">)</span>, .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">adopter</span>, <span class="va">year</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>group <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">adopter</span> <span class="op">==</span> <span class="fl">1</span>, <span class="st">"Adopted in 2006 (13 states)"</span>, <span class="st">"Did not adopt (29 states)"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">year</span>, <span class="va">log_rate</span>, color <span class="op">=</span> <span class="va">group</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html">geom_vline</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="fl">2005.5</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span>, color <span class="op">=</span> <span class="st">"gray50"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html">geom_line</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fl">2000</span><span class="op">:</span><span class="fl">2010</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html">scale_color_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"#73000A"</span>, <span class="st">"gray40"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span></span>
+<span>    x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Mean log homicide rate"</span>, color <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>    title <span class="op">=</span> <span class="st">"Mean log homicide rate by year"</span>,</span>
+<span>    subtitle <span class="op">=</span> <span class="st">"The dashed line separates 2005 from 2006"</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="policy-evaluation_files/figure-html/pre-period-plot-1.png" class="img-fluid figure-img" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The plot shows the levels. The question is about the gap between the lines, so estimate the gap year by year. This is an <strong>event study</strong>: one coefficient for each year, measured against a reference year. <code>i(year, adopter, ref = 2005)</code> builds the interaction of <code>adopter</code> with an indicator for each year except 2005.</p>
+<div class="cell">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">es</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://lrberge.github.io/fixest/reference/feols.html">feols</a></span><span class="op">(</span><span class="va">l_homicide</span> <span class="op">~</span> <span class="fu"><a href="https://lrberge.github.io/fixest/reference/i.html">i</a></span><span class="op">(</span><span class="va">year</span>, <span class="va">adopter</span>, ref <span class="op">=</span> <span class="fl">2005</span><span class="op">)</span> <span class="op">|</span> <span class="va">state</span> <span class="op">+</span> <span class="va">year</span>, data <span class="op">=</span> <span class="va">two</span>, cluster <span class="op">=</span> <span class="op">~</span><span class="va">state</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">es_tidy</span> <span class="op">&lt;-</span> <span class="fu">broom</span><span class="fu">::</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="va">es</span>, conf.int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/parse_number.html">parse_number</a></span><span class="op">(</span><span class="va">term</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">year</span>, <span class="va">estimate</span>, <span class="va">std.error</span>, <span class="va">conf.low</span>, <span class="va">conf.high</span><span class="op">)</span></span>
+<span><span class="va">es_tidy</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 10 × 5
+    year estimate std.error conf.low conf.high
+   &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
+ 1  2000   0.0563    0.103  -0.151       0.264
+ 2  2001   0.0587    0.0900 -0.123       0.240
+ 3  2002   0.0190    0.0667 -0.116       0.154
+ 4  2003   0.0607    0.0750 -0.0908      0.212
+ 5  2004   0.0556    0.0598 -0.0651      0.176
+ 6  2006   0.108     0.0514  0.00416     0.212
+ 7  2007   0.160     0.0614  0.0363      0.284
+ 8  2008   0.0638    0.0833 -0.104       0.232
+ 9  2009   0.129     0.0735 -0.0196      0.277
+10  2010   0.0888    0.0585 -0.0294      0.207</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">es_tidy</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tibble.tidyverse.org/reference/add_row.html">add_row</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fl">2005</span>, estimate <span class="op">=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">year</span>, <span class="va">estimate</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html">geom_hline</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="fl">0</span>, color <span class="op">=</span> <span class="st">"gray50"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html">geom_vline</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="fl">2005.5</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span>, color <span class="op">=</span> <span class="st">"gray50"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_linerange.html">geom_errorbar</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>ymin <span class="op">=</span> <span class="va">conf.low</span>, ymax <span class="op">=</span> <span class="va">conf.high</span><span class="op">)</span>, width <span class="op">=</span> <span class="fl">0.15</span>, color <span class="op">=</span> <span class="st">"gray40"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">2.5</span>, color <span class="op">=</span> <span class="st">"#73000A"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fl">2000</span><span class="op">:</span><span class="fl">2010</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span></span>
+<span>    x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Gap in log homicide rate, relative to 2005"</span>,</span>
+<span>    title <span class="op">=</span> <span class="st">"Event study: adopting states minus other states, relative to 2005"</span>,</span>
+<span>    subtitle <span class="op">=</span> <span class="st">"Bars are 95 percent confidence intervals. 2005 is the reference year."</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="policy-evaluation_files/figure-html/event-study-plot-1.png" class="img-fluid figure-img" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Reading it:</strong> each coefficient is the gap between the two groups in that year minus the gap in 2005.</p>
+<ul>
+<li>
+<strong>Before adoption.</strong> None of the five coefficients for 2000 to 2004 is distinguishable from zero. They run from +0.019 to +0.061.</li>
+<li>
+<strong>All five are positive.</strong> The gap in 2005 was the smallest of the six years before adoption. 2005 is the reference year, so every other year is measured against a low point.</li>
+<li>
+<strong>After adoption.</strong> The five coefficients for 2006 to 2010 run from +0.064 to +0.160. The intervals for 2006 and 2007 exclude zero, and the intervals for 2008, 2009, and 2010 include it.</li>
+</ul>
+<p>The estimate from step 3 is the mean of the five coefficients after adoption (+0.110) minus the mean of the six before, counting 2005 as zero (+0.042): +0.068. Against 2005 alone the answer would be +0.110. Against the average of all six earlier years it is +0.068. The choice of baseline moves the estimate by more than half its size, and step 7 returns to it.</p>
+<p><strong>What this plot can and cannot show.</strong> If the coefficients before adoption had drifted steadily up or down, that would be evidence against parallel trends, because the groups would have been separating before any law. They do not drift here. That is not evidence that parallel trends holds. The assumption is about the years after 2006 in a world without the laws, which nobody observed. The intervals are also wide: every one of the ten contains 0.1, which is larger than the estimate from step 3.</p>
+</section><section id="all-adopting-states-with-two-way-fixed-effects" class="level3"><h3 class="anchored" data-anchor-id="all-adopting-states-with-two-way-fixed-effects">6. All adopting states with two-way fixed effects</h3>
+<p>Now use every state. The model is the one from step 4, on all 550 rows. With many units and many periods it is called the <strong>two-way fixed effects</strong> model.</p>
+<div class="cell">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">twfe</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://lrberge.github.io/fixest/reference/feols.html">feols</a></span><span class="op">(</span><span class="va">l_homicide</span> <span class="op">~</span> <span class="va">post</span> <span class="op">|</span> <span class="va">state</span> <span class="op">+</span> <span class="va">year</span>, data <span class="op">=</span> <span class="va">castle</span>, cluster <span class="op">=</span> <span class="op">~</span><span class="va">state</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://modelsummary.com/man/modelsummary.html">modelsummary</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="st">"2006 adopters and non-adopters"</span> <span class="op">=</span> <span class="va">m_fe</span>, <span class="st">"All 50 states"</span> <span class="op">=</span> <span class="va">twfe</span><span class="op">)</span>,</span>
+<span>  coef_rename <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"post"</span> <span class="op">=</span> <span class="st">"Law in effect (post)"</span><span class="op">)</span>,</span>
+<span>  gof_map <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"nobs"</span><span class="op">)</span>,</span>
+<span>  notes <span class="op">=</span> <span class="st">"State and year fixed effects. Standard errors clustered by state."</span></span>
+<span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<!-- preamble start -->
+
+    <script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.js"></script><script>
+      // Create table-specific functions using external factory
+      const tableFns_s9qup0te3vat3q78k92c = TinyTable.createTableFunctions("tinytable_s9qup0te3vat3q78k92c");
+      // tinytable span after
+      window.addEventListener('load', function () {
+          var cellsToStyle = [
+            // tinytable style arrays after
+          { positions: [ { i: '3', j: 2 }, { i: '3', j: 3 } ], css_id: 'tinytable_css_116ljrgikrd3rtb170y0',}, 
+          { positions: [ { i: '2', j: 2 }, { i: '2', j: 3 } ], css_id: 'tinytable_css_u5vhrq6xjgpkg7irz815',}, 
+          { positions: [ { i: '1', j: 2 }, { i: '1', j: 3 } ], css_id: 'tinytable_css_nz0uy4ppb53hpe3d2j0x',}, 
+          { positions: [ { i: '0', j: 2 }, { i: '0', j: 3 } ], css_id: 'tinytable_css_ocsh4s41uljxhghwtiw2',}, 
+          { positions: [ { i: '3', j: 1 } ], css_id: 'tinytable_css_liqxz072ar1odt84y1v7',}, 
+          { positions: [ { i: '2', j: 1 } ], css_id: 'tinytable_css_sorlqlfqes4188wyldbm',}, 
+          { positions: [ { i: '1', j: 1 } ], css_id: 'tinytable_css_4y9hrxjh7wvpvj7e3f90',}, 
+          { positions: [ { i: '0', j: 1 } ], css_id: 'tinytable_css_5vokbeetvv12w4hgmnml',}, 
+          ];
+
+          // Loop over the arrays to style the cells
+          cellsToStyle.forEach(function (group) {
+              group.positions.forEach(function (cell) {
+                  tableFns_s9qup0te3vat3q78k92c.styleCell(cell.i, cell.j, group.css_id);
+              });
+          });
+      });
+    </script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@main/inst/tinytable.css">
+<style>
+    /* tinytable css entries after */
+    #tinytable_s9qup0te3vat3q78k92c td.tinytable_css_116ljrgikrd3rtb170y0, #tinytable_s9qup0te3vat3q78k92c th.tinytable_css_116ljrgikrd3rtb170y0 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_s9qup0te3vat3q78k92c td.tinytable_css_u5vhrq6xjgpkg7irz815, #tinytable_s9qup0te3vat3q78k92c th.tinytable_css_u5vhrq6xjgpkg7irz815 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_s9qup0te3vat3q78k92c td.tinytable_css_nz0uy4ppb53hpe3d2j0x, #tinytable_s9qup0te3vat3q78k92c th.tinytable_css_nz0uy4ppb53hpe3d2j0x { text-align: center }
+    #tinytable_s9qup0te3vat3q78k92c td.tinytable_css_ocsh4s41uljxhghwtiw2, #tinytable_s9qup0te3vat3q78k92c th.tinytable_css_ocsh4s41uljxhghwtiw2 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: center }
+    #tinytable_s9qup0te3vat3q78k92c td.tinytable_css_liqxz072ar1odt84y1v7, #tinytable_s9qup0te3vat3q78k92c th.tinytable_css_liqxz072ar1odt84y1v7 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_s9qup0te3vat3q78k92c td.tinytable_css_sorlqlfqes4188wyldbm, #tinytable_s9qup0te3vat3q78k92c th.tinytable_css_sorlqlfqes4188wyldbm {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    #tinytable_s9qup0te3vat3q78k92c td.tinytable_css_4y9hrxjh7wvpvj7e3f90, #tinytable_s9qup0te3vat3q78k92c th.tinytable_css_4y9hrxjh7wvpvj7e3f90 { text-align: left }
+    #tinytable_s9qup0te3vat3q78k92c td.tinytable_css_5vokbeetvv12w4hgmnml, #tinytable_s9qup0te3vat3q78k92c th.tinytable_css_5vokbeetvv12w4hgmnml {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; text-align: left }
+    </style>
+<div class="container">
+      <table class="tinytable" id="tinytable_s9qup0te3vat3q78k92c" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing="true">
+<thead><tr>
+<th scope="col" data-row="0" data-col="1"> </th>
+                <th scope="col" data-row="0" data-col="2">2006 adopters and non-adopters</th>
+                <th scope="col" data-row="0" data-col="3">All 50 states</th>
+              </tr></thead>
+<tfoot><tr><td colspan="3">State and year fixed effects. Standard errors clustered by state.</td></tr></tfoot>
+<tbody>
+<tr>
+<td data-row="1" data-col="1">Law in effect (post)</td>
+                  <td data-row="1" data-col="2">0.068</td>
+                  <td data-row="1" data-col="3">0.082</td>
+                </tr>
+<tr>
+<td data-row="2" data-col="1"></td>
+                  <td data-row="2" data-col="2">(0.085)</td>
+                  <td data-row="2" data-col="3">(0.059)</td>
+                </tr>
+<tr>
+<td data-row="3" data-col="1">Num.Obs.</td>
+                  <td data-row="3" data-col="2">462</td>
+                  <td data-row="3" data-col="3">550</td>
+                </tr>
+</tbody>
+</table>
+</div>
+<!-- hack to avoid NA insertion in last line -->
+</div>
+</div>
+<p><strong>Reading it:</strong> with all 21 adopting states the coefficient is +0.082 (standard error 0.059), about 8.5 percent, with a 95 percent interval from -3.3 to 21.8 percent. The interval includes zero.</p>
+<p>When states adopt in different years, this one coefficient is an average of many two-group comparisons, and some of them are comparisons you would not choose. A state that adopts in 2008 is compared with states that have not adopted, and it is also compared with states that adopted in 2006. In that second comparison the 2006 adopters serve as the comparison group, and their homicide rates after 2006 already include whatever their own laws did. If what a law does grows or shrinks over the years after adoption, those comparisons are contaminated, and the coefficient can be far from the average change among adopting states. The slides show a simulation where this happens.</p>
+</section><section id="group-time-estimates-with-did" class="level3"><h3 class="anchored" data-anchor-id="group-time-estimates-with-did">7. Group-time estimates with did</h3>
+<p>The did package builds the estimate from comparisons you would choose. For each adoption year (a <strong>group</strong>) and each calendar year, <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> computes one difference in differences: the group’s change since the year before it adopted, minus the change over the same years in the states that never adopted. <code><a href="https://bcallaway11.github.io/did/reference/aggte.html">aggte()</a></code> then averages those.</p>
+<p><code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> needs a numeric id for each unit and a column with the first treated period, equal to 0 for units that are never treated. Its standard errors come from a bootstrap, which draws random numbers, so set the seed on the line before.</p>
+<div class="cell">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">castle</span> <span class="op">&lt;-</span> <span class="va">castle</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span></span>
+<span>    id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html">factor</a></span><span class="op">(</span><span class="va">state</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    first_year <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">effyear</span><span class="op">)</span>, <span class="fl">0</span>, <span class="va">effyear</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">cs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt</a></span><span class="op">(</span></span>
+<span>  yname <span class="op">=</span> <span class="st">"l_homicide"</span>,</span>
+<span>  tname <span class="op">=</span> <span class="st">"year"</span>,</span>
+<span>  idname <span class="op">=</span> <span class="st">"id"</span>,</span>
+<span>  gname <span class="op">=</span> <span class="st">"first_year"</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">castle</span></span>
+<span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning in did_standarization(data, args): Be aware that there are some small groups in your dataset.
+  Check groups: c(2005, 2007, 2009, 2008).</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning in att_gt(yname = "l_homicide", tname = "year", idname = "id", gname =
+"first_year", : Not returning pre-test Wald statistic due to singular
+covariance matrix</code></pre>
+</div>
+</div>
+<p>Read the warnings before anything else. The first says that some groups are small and names 2005, 2007, 2008, and 2009. Those are the adoption years with one, four, two, and one states. The second says a joint test of the estimates before adoption could not be computed. Neither stops the estimation. Both tell you that the estimates for the small groups rest on very few states.</p>
+<p>One of the group-time estimates, for the 2006 group in 2007:</p>
+<div class="cell">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu">broom</span><span class="fu">::</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="va">cs</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">group</span> <span class="op">==</span> <span class="fl">2006</span>, <span class="va">time</span> <span class="op">==</span> <span class="fl">2007</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">group</span>, <span class="va">time</span>, <span class="va">estimate</span>, <span class="va">std.error</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  group time  estimate  std.error
+1  2006 2007 0.1602847 0.05995284</code></pre>
+</div>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># the same number by hand: change from 2005 to 2007, adopters minus never-adopters</span></span>
+<span><span class="va">castle</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">year</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">2005</span>, <span class="fl">2007</span><span class="op">)</span>, <span class="va">first_year</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">2006</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">state</span>, <span class="va">first_year</span>, <span class="va">year</span>, <span class="va">l_homicide</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">year</span>, values_from <span class="op">=</span> <span class="va">l_homicide</span>, names_prefix <span class="op">=</span> <span class="st">"y"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>change <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">y2007</span> <span class="op">-</span> <span class="va">y2005</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">first_year</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 2
+  first_year  change
+       &lt;dbl&gt;   &lt;dbl&gt;
+1       2006  0.136 
+2          0 -0.0245</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the group-time estimate for the 2006 adopters in 2007 is +0.160. It is the adopters’ mean change in log homicide rate from 2005 to 2007 (+0.136) minus the never-adopting states’ (-0.024). It is also the 2007 coefficient of the event study in step 5. Every number <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> returns is a two-group, two-year difference in differences like this one, and none of them uses a state that has already adopted as a comparison.</p>
+<p>Now average them. <code>type = "simple"</code> averages every group-time estimate from the adoption year on, weighting each estimate by the number of states in its group.</p>
+<div class="cell">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">cs_simple</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://bcallaway11.github.io/did/reference/aggte.html">aggte</a></span><span class="op">(</span><span class="va">cs</span>, type <span class="op">=</span> <span class="st">"simple"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html">summary</a></span><span class="op">(</span><span class="va">cs_simple</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+aggte(MP = cs, type = "simple")
+
+Reference: Callaway, Brantly and Pedro H.C. Sant'Anna.  "Difference-in-Differences with Multiple Time Periods." Journal of Econometrics, Vol. 225, No. 2, pp. 200-230, 2021. &lt;https://doi.org/10.1016/j.jeconom.2020.12.001&gt;, &lt;https://arxiv.org/abs/1803.09015&gt; 
+
+    ATT    Std. Error     [ 95%  Conf. Int.]  
+ 0.1104        0.0375     0.0368       0.184 *
+
+
+---
+Signif. codes: `*' confidence band does not cover 0
+
+Control Group:  Never Treated,  Anticipation Periods:  0
+Estimation Method:  Doubly Robust</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the average over all adopting states and all years from adoption on is +0.110, about 11.7 percent, with a standard error of 0.038 and a 95 percent interval from 3.7 to 20.2 percent. The standard error comes from the bootstrap and changes with the seed. Across four seeds it ranged from 0.038 to 0.041, and the interval excluded zero each time.</p>
+<p>The two-way fixed effects coefficient in step 6 was +0.082 with an interval that included zero. This one is +0.110 with an interval that does not. Two things differ between them. The first is the comparisons: <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> never uses an adopting state as a comparison. The second is the baseline. <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> measures each group’s change from the single year before it adopted. For the 2006 group that year is 2005, when the gap between adopters and the other states was at its smallest (step 5). The fixed effects model measures against all the years before adoption.</p>
+<p>In these data the baseline is the larger part. Fitting the fixed effects model to one adoption group at a time, with only the never-adopting states as comparisons, and averaging the five coefficients gives +0.085. That removes the comparisons with states that had already adopted and keeps the baseline of all earlier years, and it is close to the +0.082 from step 6. Moving the baseline to the year before adoption takes it to +0.110.</p>
+<p>Look at the groups one at a time, and at the estimates by years since adoption.</p>
+<div class="cell">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">cs_group</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://bcallaway11.github.io/did/reference/aggte.html">aggte</a></span><span class="op">(</span><span class="va">cs</span>, type <span class="op">=</span> <span class="st">"group"</span><span class="op">)</span></span>
+<span><span class="fu">broom</span><span class="fu">::</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html">tidy</a></span><span class="op">(</span><span class="va">cs_group</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">group</span>, <span class="va">estimate</span>, <span class="va">std.error</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    group     estimate  std.error
+1 Average  0.108447492 0.03667657
+2    2005  0.093069770 0.03286157
+3    2006  0.109945034 0.05514260
+4    2007  0.128402226 0.05651123
+5    2008  0.122120628 0.05808819
+6    2009 -0.002808025 0.04241355</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html">set.seed</a></span><span class="op">(</span><span class="fl">816</span><span class="op">)</span></span>
+<span><span class="va">cs_dynamic</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://bcallaway11.github.io/did/reference/aggte.html">aggte</a></span><span class="op">(</span><span class="va">cs</span>, type <span class="op">=</span> <span class="st">"dynamic"</span>, min_e <span class="op">=</span> <span class="op">-</span><span class="fl">5</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://bcallaway11.github.io/did/reference/ggdid.html">ggdid</a></span><span class="op">(</span><span class="va">cs_dynamic</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span></span>
+<span>    x <span class="op">=</span> <span class="st">"Years since adoption"</span>, y <span class="op">=</span> <span class="st">"Estimate (log homicide rate)"</span>,</span>
+<span>    title <span class="op">=</span> <span class="st">"Estimates by years since adoption, all adopting states"</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="policy-evaluation_files/figure-html/aggte-dynamic-1.png" class="img-fluid figure-img" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Reading it:</strong></p>
+<ul>
+<li>
+<strong>By group.</strong> The 2006 group’s average is +0.110, the same number as the mean of the five coefficients after adoption in step 5. The other groups have +0.093 (2005, one state), +0.128 (2007, four states), +0.122 (2008, two states), and -0.003 (2009, one state).</li>
+<li>
+<strong>Small groups.</strong> The standard errors for the one-state groups, 0.033 and 0.042, are smaller than the standard error for the 13-state group, 0.055. That is not precision. With one treated state, the standard error reflects only how much the comparison states vary. It does not reflect how much that one state’s rate moves from year to year on its own. The 2009 group is Montana, which recorded between 16 and 34 homicides a year in these data. One state with counts that small cannot support a statement about its law. This is what the warning was about.</li>
+<li>
+<strong>By years since adoption.</strong> The estimates from the adoption year on are all between +0.093 and +0.137. Each of the five estimates before adoption is smaller in size than any of those. Each estimate before adoption compares one year with the year before it, which is how <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> computes them unless you set <code>base_period = "universal"</code>. They are a check for year-to-year jumps before adoption, and they would not show a slow drift. The plot starts five years before adoption because earlier event times exist for only some groups. The bars are simultaneous bands, built to cover all eleven estimates at once, so they are wider than an interval for one estimate. Each band from the adoption year on includes zero. The average of those six estimates, +0.110 (standard error 0.034), is estimated more precisely than any one of them.</li>
+</ul>
+<p><strong>One state at a time.</strong> Before writing the result, check whether one state accounts for it. Fit the step 6 model 50 times, each time without one state, and look at the states whose absence moves the coefficient the most.</p>
+<div class="cell">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">leave_one_out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map_dfr.html">map_dfr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html">unique</a></span><span class="op">(</span><span class="va">castle</span><span class="op">$</span><span class="va">state</span><span class="op">)</span>, \<span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://lrberge.github.io/fixest/reference/feols.html">feols</a></span><span class="op">(</span><span class="va">l_homicide</span> <span class="op">~</span> <span class="va">post</span> <span class="op">|</span> <span class="va">state</span> <span class="op">+</span> <span class="va">year</span>, data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">castle</span>, <span class="va">state</span> <span class="op">!=</span> <span class="va">s</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html">tibble</a></span><span class="op">(</span>left_out <span class="op">=</span> <span class="va">s</span>, estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html">coef</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span><span class="op">[[</span><span class="st">"post"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">leave_one_out</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>move <span class="op">=</span> <span class="va">estimate</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html">coef</a></span><span class="op">(</span><span class="va">twfe</span><span class="op">)</span><span class="op">[[</span><span class="st">"post"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html">slice_max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html">abs</a></span><span class="op">(</span><span class="va">move</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 3
+  left_out     estimate    move
+  &lt;chr&gt;           &lt;dbl&gt;   &lt;dbl&gt;
+1 South Dakota   0.0359 -0.0459
+2 Delaware       0.0977  0.0159
+3 Maine          0.0946  0.0128</code></pre>
+</div>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">castle</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">state</span> <span class="op">==</span> <span class="st">"South Dakota"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html">transmute</a></span><span class="op">(</span><span class="va">year</span>, <span class="va">post</span>, <span class="va">homicide</span>, homicides <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">homicide</span> <span class="op">*</span> <span class="va">population</span> <span class="op">/</span> <span class="fl">1e5</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 11 × 4
+    year  post homicide homicides
+   &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
+ 1  2000     0    0.964         7
+ 2  2001     0    0.962         7
+ 3  2002     0    1.50         11
+ 4  2003     0    1.36         10
+ 5  2004     0    2.29         17
+ 6  2005     0    2.41         18
+ 7  2006     1    3.71         29
+ 8  2007     1    3.93         31
+ 9  2008     1    4.65         37
+10  2009     1    3.77         30
+11  2010     1    2.85         23</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> without South Dakota the coefficient is +0.036, less than half of +0.082. No other state moves it by more than 0.016. South Dakota adopted in 2006. Its rate times its population gives 7 homicides in 2000 and in 2001, and between 29 and 37 in each of 2006, 2007, and 2008. A change of that size in a state with so few homicides is a large change in the log of its rate, and in this model South Dakota counts as much as Texas.</p>
+<p>The other estimates in this lab depend on the same state. Without South Dakota, the difference in differences for the 2006 adopters in steps 3 and 4 is -0.008 in place of +0.068. The <code><a href="https://bcallaway11.github.io/did/reference/aggte.html">aggte()</a></code> average is +0.087 in place of +0.110, and its interval excluded zero at each of the four seeds.</p>
+<p>None of this says South Dakota’s numbers are wrong, and a result that changes when a state is left out is not a reason to leave it out. It is a reason to report the check. A reader of +0.082 takes it as a statement about 21 states, and more than half of it comes from one of them.</p>
+<p><strong>Writing the difference-in-differences result.</strong> The estimate and its assumption go in the same sentence:</p>
+<blockquote class="blockquote">
+<p>Under the assumption that homicide rates in adopting states would otherwise have followed the same proportional path as rates in states that did not adopt, the estimated average change in the homicide rate after adoption is 11.7 percent (95 percent interval 3.7 to 20.2 percent), measured against the year before each state adopted. A two-way fixed effects model, which measures against all earlier years, gives 8.5 percent with an interval that includes zero (-3.3 to 21.8 percent). Both estimates depend on one state: without South Dakota they are 9.1 and 3.7 percent.</p>
+</blockquote>
+<p>All three sentences go in. A reader who sees only the first would not know that the result depends on the baseline and on one state.</p>
+</section><section id="one-city-and-one-date-the-series" class="level3"><h3 class="anchored" data-anchor-id="one-city-and-one-date-the-series">8. One city and one date: the series</h3>
+<p>The second design has no comparison group. Illinois ended cash bail for the whole state on one date, so there are no Illinois cities without the change. The comparison has to come from the same series before the date.</p>
+<div class="cell">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">violent</span> <span class="op">&lt;-</span> <span class="va">monthly</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">crime_category</span> <span class="op">==</span> <span class="st">"Violent"</span>, <span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">2010</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">month</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html">arrange</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">violent</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">month</span>, <span class="va">n</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html">geom_line</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"gray30"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html">geom_vline</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="st">"2023-09-18"</span><span class="op">)</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span>, color <span class="op">=</span> <span class="st">"#73000A"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html">scale_y_continuous</a></span><span class="op">(</span>labels <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="va"><a href="https://scales.r-lib.org/reference/comma.html">comma</a></span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span></span>
+<span>    x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Reported violent crimes per month"</span>,</span>
+<span>    title <span class="op">=</span> <span class="st">"Reported violent crimes in Chicago, January 2010 to September 2026"</span>,</span>
+<span>    subtitle <span class="op">=</span> <span class="st">"The dashed line is September 18, 2023"</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="policy-evaluation_files/figure-html/its-series-1.png" class="img-fluid figure-img" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>September 2023 is partly before the date and partly after it. This lab leaves that month out of both sides: before ends with August 2023 and after starts with October 2023. That is a choice, and it leaves 36 months after the date.</p>
+<p>The simplest comparison is the 12 months before with each 12 months after.</p>
+<div class="cell">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">windows</span> <span class="op">&lt;-</span> <span class="va">violent</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">month</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="st">"2022-09-01"</span><span class="op">)</span>, <span class="va">month</span> <span class="op">!=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="st">"2023-09-01"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>window <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/case-and-replace-when.html">case_when</a></span><span class="op">(</span></span>
+<span>    <span class="va">month</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="st">"2023-08-01"</span><span class="op">)</span> <span class="op">~</span> <span class="st">"Sep 2022 to Aug 2023 (before)"</span>,</span>
+<span>    <span class="va">month</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="st">"2024-09-01"</span><span class="op">)</span> <span class="op">~</span> <span class="st">"Oct 2023 to Sep 2024"</span>,</span>
+<span>    <span class="va">month</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="st">"2025-09-01"</span><span class="op">)</span> <span class="op">~</span> <span class="st">"Oct 2024 to Sep 2025"</span>,</span>
+<span>    <span class="cn">TRUE</span> <span class="op">~</span> <span class="st">"Oct 2025 to Sep 2026"</span></span>
+<span>  <span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>months <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, crimes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">window</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>change_from_before <span class="op">=</span> <span class="va">crimes</span> <span class="op">-</span> <span class="va">crimes</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">windows</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 4
+  window                        months crimes change_from_before
+  &lt;chr&gt;                          &lt;int&gt;  &lt;dbl&gt;              &lt;dbl&gt;
+1 Sep 2022 to Aug 2023 (before)     12  77526                  0
+2 Oct 2023 to Sep 2024              12  82200               4674
+3 Oct 2024 to Sep 2025              12  74611              -2915
+4 Oct 2025 to Sep 2026              12  70403              -7123</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the 12 months before had 77,526 reported violent crimes. The first 12 months after had 82,200, which is 4,674 more. The second 12 months had 74,611 and the third had 70,403, both fewer than before. The sign of a before-and-after comparison depends on which year after you pick. And as in step 2, a before-and-after difference contains everything else that changed. The series was already rising before the date: each month from January to August 2023 had more reported violent crimes than the same month of 2022.</p>
+</section><section id="a-forecast-as-the-comparison" class="level3"><h3 class="anchored" data-anchor-id="a-forecast-as-the-comparison">9. A forecast as the comparison</h3>
+<p>An interrupted time series asks what the series would have done if it had continued as before. One way to answer is the method from the forecasting session: fit a model to the months before the date, forecast the months after, and compare the forecast with what was recorded.</p>
+<p>The model here has a level and a seasonal pattern and no trend, so its forecast repeats the same 12 months every year. The code below fits it twice, to two choices of the months before: from January 2010, and from January 2015, after the long fall in the level had ended.</p>
+<div class="cell">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">violent_ts</span> <span class="op">&lt;-</span> <span class="va">violent</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>month <span class="op">=</span> <span class="fu"><a href="https://tsibble.tidyverts.org/reference/year-month.html">yearmonth</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://tsibble.tidyverts.org/reference/as-tsibble.html">as_tsibble</a></span><span class="op">(</span>index <span class="op">=</span> <span class="va">month</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">forecast_from</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">start_year</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">violent_ts</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="va">start_year</span>, <span class="va">month</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://tsibble.tidyverts.org/reference/year-month.html">yearmonth</a></span><span class="op">(</span><span class="st">"2023 Aug"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://fabletools.tidyverts.org/reference/model.html">model</a></span><span class="op">(</span>ets <span class="op">=</span> <span class="fu"><a href="https://fable.tidyverts.org/reference/ETS.html">ETS</a></span><span class="op">(</span><span class="va">n</span> <span class="op">~</span> <span class="fu">error</span><span class="op">(</span><span class="st">"A"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">trend</span><span class="op">(</span><span class="st">"N"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">season</span><span class="op">(</span><span class="st">"A"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://generics.r-lib.org/reference/forecast.html">forecast</a></span><span class="op">(</span>h <span class="op">=</span> <span class="fl">37</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://pkg.mitchelloharawild.com/distributional/reference/hilo.html">hilo</a></span><span class="op">(</span>level <span class="op">=</span> <span class="fl">95</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://tibble.tidyverse.org/reference/as_tibble.html">as_tibble</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html">transmute</a></span><span class="op">(</span></span>
+<span>      month <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span>, forecast <span class="op">=</span> <span class="va">.mean</span>,</span>
+<span>      low <span class="op">=</span> <span class="va">`95%`</span><span class="op">$</span><span class="va">lower</span>, high <span class="op">=</span> <span class="va">`95%`</span><span class="op">$</span><span class="va">upper</span></span>
+<span>    <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="va">violent</span>, by <span class="op">=</span> <span class="st">"month"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">fc_2010</span> <span class="op">&lt;-</span> <span class="fu">forecast_from</span><span class="op">(</span><span class="fl">2010</span><span class="op">)</span></span>
+<span><span class="va">fc_2015</span> <span class="op">&lt;-</span> <span class="fu">forecast_from</span><span class="op">(</span><span class="fl">2015</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">fc_2010</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html">geom_ribbon</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>ymin <span class="op">=</span> <span class="va">low</span>, ymax <span class="op">=</span> <span class="va">high</span><span class="op">)</span>, fill <span class="op">=</span> <span class="st">"#73000A"</span>, alpha <span class="op">=</span> <span class="fl">0.15</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html">geom_line</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">forecast</span><span class="op">)</span>, color <span class="op">=</span> <span class="st">"#73000A"</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html">geom_line</a></span><span class="op">(</span>data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">violent</span>, <span class="va">month</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="st">"2021-01-01"</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">n</span><span class="op">)</span>, color <span class="op">=</span> <span class="st">"gray30"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html">scale_y_continuous</a></span><span class="op">(</span>labels <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="va"><a href="https://scales.r-lib.org/reference/comma.html">comma</a></span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html">labs</a></span><span class="op">(</span></span>
+<span>    x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Reported violent crimes per month"</span>,</span>
+<span>    title <span class="op">=</span> <span class="st">"Forecast from January 2010 to August 2023, and what was recorded"</span>,</span>
+<span>    subtitle <span class="op">=</span> <span class="st">"Dashed line: forecast. Band: 95 percent prediction interval. Solid line: recorded."</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="policy-evaluation_files/figure-html/its-forecast-plot-1.png" class="img-fluid figure-img" width="768"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">compare_years</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fc</span>, <span class="va">label</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">fc</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">month</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="st">"2023-10-01"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>year_after <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"First 12 months"</span>, <span class="st">"Second 12 months"</span>, <span class="st">"Third 12 months"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">12</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>forecast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">forecast</span><span class="op">)</span>, recorded <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">year_after</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span>difference <span class="op">=</span> <span class="va">recorded</span> <span class="op">-</span> <span class="va">forecast</span>, fitted_from <span class="op">=</span> <span class="va">label</span>, .before <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">its_fc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html">bind_rows</a></span><span class="op">(</span><span class="fu">compare_years</span><span class="op">(</span><span class="va">fc_2010</span>, <span class="st">"2010"</span><span class="op">)</span>, <span class="fu">compare_years</span><span class="op">(</span><span class="va">fc_2015</span>, <span class="st">"2015"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">its_fc</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 5
+  difference fitted_from year_after       forecast recorded
+       &lt;dbl&gt; &lt;chr&gt;       &lt;chr&gt;               &lt;dbl&gt;    &lt;dbl&gt;
+1      2503. 2010        First 12 months    79697.    82200
+2     -5086. 2010        Second 12 months   79697.    74611
+3     -9294. 2010        Third 12 months    79697.    70403
+4      1975. 2015        First 12 months    80225.    82200
+5     -5614. 2015        Second 12 months   80225.    74611
+6     -9822. 2015        Third 12 months    80225.    70403</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> against the forecast fitted from 2010, the first 12 months after the date had 2,503 more reported violent crimes than forecast, the second 12 months had 5,086 fewer, and the third had 9,294 fewer. Over the 36 months the total is 11,878 below the forecast, 5.0 percent. Fitted from 2015, the three differences are +1,975, -5,614, and -9,822, and the total is 13,461 below. These two choices of the months before give similar answers.</p>
+<p>Now look at the band. All 37 forecast months, September 2023 through September 2026, are inside the 95 percent prediction interval of the forecast fitted from 2010. By the last month the interval is 5,731 crimes wide. Nothing recorded after September 2023 was outside the range the model treats as ordinary variation for this series. You saw in the forecasting session how wide that range is and how far forecasts of this series have missed in the past.</p>
+<p>So the comparison with a forecast does not show a departure. It also could not show one of modest size, because the interval is wide. And it rests on the assumption that, without the change in the law, the series would have held the level it had reached in the summer of 2023 for three more years. The model has no trend because the code gives it none.</p>
+</section><section id="segmented-regression" class="level3"><h3 class="anchored" data-anchor-id="segmented-regression">10. Segmented regression</h3>
+<p>The second way to build the comparison is a regression with a line before the date and a line after it. This is <strong>segmented regression</strong>:</p>
+<p><span class="math display">\[
+y_t = \beta_0 + \beta_1 t + \beta_2 \text{After}_t + \beta_3 (t \times \text{After}_t) + \text{month indicators} + \varepsilon_t
+\]</span></p>
+<p><span class="math inline">\(t\)</span> counts months and is 0 in October 2023, the first month after. <span class="math inline">\(\beta_1\)</span> is the slope before the date. <span class="math inline">\(\beta_2\)</span> is the <strong>level change</strong>: the gap in October 2023 between the line after and the line before, extended. <span class="math inline">\(\beta_3\)</span> is the <strong>slope change</strong>. The month indicators carry the seasonal pattern. The comparison is the line before the date, extended as far as you are willing to extend it.</p>
+<div class="cell">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">seg</span> <span class="op">&lt;-</span> <span class="va">violent</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">month</span> <span class="op">!=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="st">"2023-09-01"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span></span>
+<span>    t <span class="op">=</span> <span class="op">(</span><span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">-</span> <span class="fl">2023</span><span class="op">)</span> <span class="op">*</span> <span class="fl">12</span> <span class="op">+</span> <span class="fu"><a href="https://lubridate.tidyverse.org/reference/month.html">month</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">-</span> <span class="fl">10</span>,</span>
+<span>    after <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html">as.integer</a></span><span class="op">(</span><span class="va">month</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="st">"2023-10-01"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    mon <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html">factor</a></span><span class="op">(</span><span class="fu"><a href="https://lubridate.tidyverse.org/reference/month.html">month</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="va">seg_2015</span> <span class="op">&lt;-</span> <span class="va">seg</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">2015</span><span class="op">)</span></span>
+<span><span class="va">m_seg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">n</span> <span class="op">~</span> <span class="va">t</span> <span class="op">+</span> <span class="va">after</span> <span class="op">+</span> <span class="va">t</span><span class="op">:</span><span class="va">after</span> <span class="op">+</span> <span class="va">mon</span>, data <span class="op">=</span> <span class="va">seg_2015</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html">coef</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/summary.html">summary</a></span><span class="op">(</span><span class="va">m_seg</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"after"</span>, <span class="st">"t:after"</span><span class="op">)</span>, <span class="op">]</span>, <span class="fl">2</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>        Estimate Std. Error t value Pr(&gt;|t|)
+t          -8.09       1.38   -5.87        0
+after    1000.85     163.03    6.14        0
+t:after   -33.74       6.99   -4.83        0</code></pre>
+</div>
+</div>
+<p>The standard errors in that table assume that the residuals are independent from month to month. Check that before reading them.</p>
+<div class="cell">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/acf.html">acf</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/residuals.html">resid</a></span><span class="op">(</span><span class="va">m_seg</span><span class="op">)</span>, lag.max <span class="op">=</span> <span class="fl">24</span>, main <span class="op">=</span> <span class="st">"Autocorrelation of the residuals, months from 2015"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="policy-evaluation_files/figure-html/its-residuals-1.png" class="img-fluid figure-img" width="768"></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/lmtest/man/bgtest.html">bgtest</a></span><span class="op">(</span><span class="va">m_seg</span>, order <span class="op">=</span> <span class="fl">12</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Breusch-Godfrey test for serial correlation of order up to 12
+
+data:  m_seg
+LM test = 73.468, df = 12, p-value = 7.15e-11</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the residuals are not independent. The correlation between one month’s residual and the next month’s is 0.65, the bars are above the dashed limit for each of the first eight lags, and the Breusch-Godfrey test rejects no autocorrelation through 12 lags. A month above the line tends to be followed by another month above it. The regression counts those as separate pieces of information, so its standard errors are too small.</p>
+<p><code><a href="https://rdrr.io/pkg/sandwich/man/NeweyWest.html">NeweyWest()</a></code> from the sandwich package computes standard errors that allow each residual to be correlated with the residuals up to <code>lag</code> months away from it. <code><a href="https://rdrr.io/pkg/lmtest/man/coeftest.html">coeftest()</a></code> prints the coefficient table with them. The call below sets <code>lag = 12</code>, one year, and <code>prewhite = FALSE</code> so the function does only what that sentence describes.</p>
+<div class="cell">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/lmtest/man/coeftest.html">coeftest</a></span><span class="op">(</span><span class="va">m_seg</span>, vcov <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/sandwich/man/NeweyWest.html">NeweyWest</a></span><span class="op">(</span><span class="va">m_seg</span>, lag <span class="op">=</span> <span class="fl">12</span>, prewhite <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"t"</span>, <span class="st">"after"</span>, <span class="st">"t:after"</span><span class="op">)</span>, <span class="op">]</span>, <span class="fl">2</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>        Estimate Std. Error t value Pr(&gt;|t|)
+t          -8.09       3.17   -2.55     0.01
+after    1000.85     223.42    4.48     0.00
+t:after   -33.74       4.84   -6.97     0.00</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the estimates are the same and only the standard errors change. Fitted to January 2015 on, the line before the date slopes by -8.1 crimes per month. The level change is +1,001 crimes per month (Newey-West standard error 223, against 163 from the ordinary formula), and the slope change is -33.7 crimes per month each month. In words: in October 2023 the series was above the line through the earlier months, and since then it has fallen faster than that line.</p>
+<p>Before writing that sentence anywhere, change the months before the date and fit it again. This function fits the same model to any set of rows and returns the level change, the slope change, and the sum over the 36 months after of the gap between the fitted line after and the line before, extended.</p>
+<div class="cell">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">its_window</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span>, <span class="va">label</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">n</span> <span class="op">~</span> <span class="va">t</span> <span class="op">+</span> <span class="va">after</span> <span class="op">+</span> <span class="va">t</span><span class="op">:</span><span class="va">after</span> <span class="op">+</span> <span class="va">mon</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span>
+<span>  <span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html">coef</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span>
+<span>  <span class="va">nw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/sandwich/man/NeweyWest.html">NeweyWest</a></span><span class="op">(</span><span class="va">m</span>, lag <span class="op">=</span> <span class="fl">12</span>, prewhite <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html">tibble</a></span><span class="op">(</span></span>
+<span>    months_before <span class="op">=</span> <span class="va">label</span>,</span>
+<span>    n_months <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span>,</span>
+<span>    slope_before <span class="op">=</span> <span class="va">b</span><span class="op">[[</span><span class="st">"t"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>    level_change <span class="op">=</span> <span class="va">b</span><span class="op">[[</span><span class="st">"after"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>    level_se <span class="op">=</span> <span class="va">nw</span><span class="op">[[</span><span class="st">"after"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>    slope_change <span class="op">=</span> <span class="va">b</span><span class="op">[[</span><span class="st">"t:after"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>    sum_36_months <span class="op">=</span> <span class="fl">36</span> <span class="op">*</span> <span class="va">b</span><span class="op">[[</span><span class="st">"after"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="va">b</span><span class="op">[[</span><span class="st">"t:after"</span><span class="op">]</span><span class="op">]</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">35</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">pandemic</span> <span class="op">&lt;-</span> <span class="va">seg</span><span class="op">$</span><span class="va">month</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="st">"2020-03-01"</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">seg</span><span class="op">$</span><span class="va">month</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/pkg/zoo/man/yearmon.html">as.Date</a></span><span class="op">(</span><span class="st">"2021-12-01"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">its_choices</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html">bind_rows</a></span><span class="op">(</span></span>
+<span>  <span class="fu">its_window</span><span class="op">(</span><span class="va">seg</span>, <span class="st">"From January 2010"</span><span class="op">)</span>,</span>
+<span>  <span class="fu">its_window</span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">seg</span>, <span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">2015</span><span class="op">)</span>, <span class="st">"From January 2015"</span><span class="op">)</span>,</span>
+<span>  <span class="fu">its_window</span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">seg</span>, <span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">2015</span>, <span class="op">!</span><span class="va">pandemic</span><span class="op">)</span>, <span class="st">"From January 2015, without March 2020 to December 2021"</span><span class="op">)</span>,</span>
+<span>  <span class="fu">its_window</span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">seg</span>, <span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html">year</a></span><span class="op">(</span><span class="va">month</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">2022</span><span class="op">)</span>, <span class="st">"From January 2022"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">its_choices</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html">across</a></span><span class="op">(</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/where.html">where</a></span><span class="op">(</span><span class="va">is.numeric</span><span class="op">)</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="va">x</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 4 × 7
+  months_before         n_months slope_before level_change level_se slope_change
+  &lt;chr&gt;                    &lt;dbl&gt;        &lt;dbl&gt;        &lt;dbl&gt;    &lt;dbl&gt;        &lt;dbl&gt;
+1 From January 2010          200        -14          1349.    215          -29.6
+2 From January 2015          140         -8.1        1001.    223.         -33.7
+3 From January 2015, w…      118         -4.8         672     157.         -37.1
+4 From January 2022           56         42.5         244      65.3        -83.3
+# ℹ 1 more variable: sum_36_months &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the four rows are four defensible choices of the months before.</p>
+<ul>
+<li>The <strong>level change</strong> is positive in every row, and it shrinks down the table, from +1,349 to +244 crimes per month.</li>
+<li>The <strong>slope change</strong> is negative in every row.</li>
+<li>The <strong>36-month sum</strong> is the number that answers “more or fewer reported violent crimes than the earlier line implies.” It is +29,887 with the months from 2010, +14,772 from 2015, +793 from 2015 without the 22 months from March 2020 to December 2021, and -43,699 from 2022. The sign changes.</li>
+</ul>
+<p>The reason is the slope before the date. From 2010 or 2015 the line before slopes down, so extending it predicts fewer crimes each year, and the recorded counts sit above it. From 2022 the line before slopes up by 42.5 crimes per month, so extending it predicts a continued climb, and the recorded counts fall below it. The years 2020 and 2021 had fewer reported violent crimes than 2019 or 2023, and whether those months belong in the line is a judgment that the data cannot make for you.</p>
+<p><strong>What this design can show.</strong> One city’s series can show whether the months after a date look different from an extension of the months before, for a stated extension. Here the answer depends on the extension. It cannot show that the law changed the series, in either direction, for three reasons. The comparison is a line or a forecast, and no one observed Chicago without the change. Everything else that changed in or around September 2023 is in the same numbers. And the portal’s own warning about comparisons over time applies to every number in this section.</p>
+</section><section id="sentences-to-model-yours-on" class="level3"><h3 class="anchored" data-anchor-id="sentences-to-model-yours-on">Sentences to model yours on</h3>
+<ul>
+<li>“Under the assumption that homicide rates in adopting states would otherwise have followed the same proportional path as in states that did not adopt, the estimated average change after adoption is 11.7 percent (95 percent interval 3.7 to 20.2 percent).”</li>
+<li>“The estimate depends on the baseline. Measured against all earlier years it is 8.5 percent, with an interval that includes zero.”</li>
+<li>“Both estimates depend on one state. Without South Dakota, which recorded fewer than 40 homicides in every year, they are 9.1 and 3.7 percent.”</li>
+<li>“In the five years before adoption, the gap between the two groups of states did not differ detectably from its 2005 value. That does not establish that the groups would have moved together afterward.”</li>
+<li>“The first 12 months after September 2023 had more reported violent crimes than a forecast from the earlier months, and the next 24 months had fewer. All 36 months were inside the forecast’s 95 percent interval.”</li>
+<li>“Whether the 36 months after the change sit above or below an extension of the earlier months depends on which earlier months are used. This series does not support a statement about what the law did.”</li>
+</ul></section><section id="what-you-may-not-write" class="level3"><h3 class="anchored" data-anchor-id="what-you-may-not-write">What you may not write</h3>
+<ul>
+<li>“Castle doctrine laws raised homicide by 12 percent.” The number is an estimate under an assumption, and the sentence leaves out the assumption, the interval, the second estimate, and the state that more than half of the second estimate comes from.</li>
+<li>“The pre-trends are parallel, so the assumption holds.” The years before adoption cannot show what would have happened after it.</li>
+<li>“Ending cash bail had no effect on violent crime,” or “violent crime rose after cash bail ended, so the law increased it,” or “violent crime fell, so the law reduced it.” One series with no comparison group supports none of the three.</li>
+<li>Any estimate for the 2005 or 2009 group as a finding about Florida’s or Montana’s law. Each is one state.</li>
+</ul></section></section><section id="your-turn" class="level2"><h2 class="anchored" data-anchor-id="your-turn">Your Turn</h2>
+<p>Four tasks. Tasks 1 to 3 use <code>castle</code> with burglary as the outcome. Task 4 uses <code>monthly</code> with property crime. Write your answers as comments in your script.</p>
+<p><strong>1. The difference in differences for burglary.</strong> Create <code>l_burglary</code>, the log of <code>burglary</code>. Then build <code>two</code> again with the code from step 2, because the <code>two</code> in your session was made before <code>l_burglary</code> existed. Using the 13 states that adopted in 2006 and the 29 states that did not adopt, with 2000 to 2005 as before and 2006 to 2010 as after, compute the four means of <code>l_burglary</code> and the difference in differences. Then get the same number from <code><a href="https://lrberge.github.io/fixest/reference/feols.html">feols()</a></code> with state and year fixed effects and standard errors clustered by state. Report the estimate, the approximate percent change, and the 95 percent interval. Name the assumption in one sentence.</p>
+<div class="cell">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>2. The years before adoption, for burglary.</strong> With the same 42 states, fit the event study from step 5 with <code>l_burglary</code> as the outcome and 2005 as the reference year. Plot the coefficients with their intervals. How large are the five coefficients before adoption, compared with the five after? Is any coefficient before adoption distinguishable from zero? Say in one sentence what the answer does and does not tell you about parallel trends.</p>
+<div class="cell">
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>3. All adopting states, for burglary.</strong> Fit the two-way fixed effects model for <code>l_burglary</code> on all 50 states. Then run <code><a href="https://bcallaway11.github.io/did/reference/att_gt.html">att_gt()</a></code> with <code>set.seed(816)</code> on the line before, and <code>aggte(type = "simple")</code> with <code>set.seed(816)</code> on the line before. Report both estimates with their standard errors. How far apart are they? Write one sentence that reports the <code><a href="https://bcallaway11.github.io/did/reference/aggte.html">aggte()</a></code> estimate under its assumption.</p>
+<div class="cell">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>4. An interrupted time series for property crime.</strong> Build the monthly series of reported property crimes in Chicago from January 2010 (<code>crime_category == "Property"</code>). The function <code>forecast_from()</code> from step 9 has the violent series written inside it in two places, so write it again for the property series. Fit the model from step 9, <code>ETS(n ~ error("A") + trend("N") + season("A"))</code>, to January 2015 through August 2023, forecast 37 months, and compare the forecast with the recorded counts for each of the three 12-month periods from October 2023. Then fit the same model to January 2010 through August 2023 and compare again. Report the six differences. Does the sign of the difference depend on the 12-month period? How much do the answers move between the two choices of the months before? Write one sentence that says what the comparison shows and one that says what it cannot show.</p>
+<div class="cell">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section><section id="if-you-have-done-this-before" class="level2"><h2 class="anchored" data-anchor-id="if-you-have-done-this-before">If you have done this before</h2>
+<p>These two tasks are for students who finished the first four quickly. They are not required.</p>
+<p><strong>5. Weighting states by population.</strong> The two-way fixed effects model in step 6 counts every state equally, so Wyoming counts as much as California. Compute each state’s mean population over the 11 years (<code>mutate(mean_pop = mean(population), .by = state)</code>) and fit the model for <code>l_homicide</code> again with <code>weights = ~mean_pop</code>. Report both coefficients and standard errors. Say what each one averages over. The unweighted model gives every state the same weight, so it is closer to an average over states. The weighted model gives each state weight in proportion to its population, so it is closer to an average over residents. Which of the two would you report to a reader who asks what happens in a typical state that adopts, and which to a reader who asks about the country?</p>
+<div class="cell">
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>6. Segmented regression for property crime.</strong> Using the property series from task 4, without September 2023, fit the segmented regression from step 10 to the months from January 2015. Report the level change with its ordinary standard error and its Newey-West standard error (<code>lag = 12</code>, <code>prewhite = FALSE</code>), and the correlation between each residual and the next. Then fit it to the months from January 2022. What happens to the sign of the level change?</p>
+<div class="cell">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>When you are done, submit your script to Canvas. The lab is graded on completing tasks 1 to 4.</p>
+
+
+</section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer"><div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>CRJU 816 · Spring 2027 · Scott M. Mourtgos · University of South Carolina</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+</body></html>

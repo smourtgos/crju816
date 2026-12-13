@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Final Project – CRJU 816</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-84cb686640d042177fa90b9a4eb69106.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">CRJU 816</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./schedule.html"> 
+<span class="menu-text">Schedule</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./syllabus.html"> 
+<span class="menu-text">Syllabus</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./start-here.html"> 
+<span class="menu-text">Start Here</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-sessions" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Sessions</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-sessions">    
+        <li>
+    <a class="dropdown-item" href="./sessions/regression.html">
+ <span class="dropdown-text">Session 1 · Multiple Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./sessions/logistic.html">
+ <span class="dropdown-text">Session 2 · Logistic Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./sessions/counts.html">
+ <span class="dropdown-text">Session 3 · Counts and Rates</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./sessions/missing-data.html">
+ <span class="dropdown-text">Session 4 · Missing Data and Imputation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./sessions/mapping.html">
+ <span class="dropdown-text">Session 5 · Crime Mapping</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./sessions/forecasting.html">
+ <span class="dropdown-text">Session 6 · Time Series and Forecasting</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./sessions/midterm.html">
+ <span class="dropdown-text">Session 7 · Midterm Exam</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./sessions/prediction.html">
+ <span class="dropdown-text">Session 8 · Predictive Models</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./sessions/grouped-data.html">
+ <span class="dropdown-text">Session 9 · Grouped Data</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./sessions/policy-evaluation.html">
+ <span class="dropdown-text">Session 10 · Policy Evaluation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./sessions/workshop.html">
+ <span class="dropdown-text">Session 11 · Project Workshop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./sessions/presentations.html">
+ <span class="dropdown-text">Session 12 · Project Presentations</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link active" href="./project.html" aria-current="page"> 
+<span class="menu-text">Final Project</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./resources.html"> 
+<span class="menu-text">Resources</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#what-you-turn-in" id="toc-what-you-turn-in" class="nav-link active" data-scroll-target="#what-you-turn-in">What you turn in</a></li>
+  <li><a href="#choosing-a-question-and-data" id="toc-choosing-a-question-and-data" class="nav-link" data-scroll-target="#choosing-a-question-and-data">Choosing a question and data</a></li>
+  <li><a href="#the-methods-and-results-section" id="toc-the-methods-and-results-section" class="nav-link" data-scroll-target="#the-methods-and-results-section">The methods and results section</a></li>
+  <li><a href="#the-brief" id="toc-the-brief" class="nav-link" data-scroll-target="#the-brief">The brief</a></li>
+  <li><a href="#checkpoints" id="toc-checkpoints" class="nav-link" data-scroll-target="#checkpoints">Checkpoints</a></li>
+  <li><a href="#the-presentation" id="toc-the-presentation" class="nav-link" data-scroll-target="#the-presentation">The presentation</a></li>
+  <li><a href="#how-the-project-is-graded" id="toc-how-the-project-is-graded" class="nav-link" data-scroll-target="#how-the-project-is-graded">How the project is graded</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Final Project</h1>
+<p class="subtitle lead">One analysis, written up for two audiences</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="callout callout-style-simple callout-note">
+<div class="callout-body d-flex">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-body-container">
+<p><strong>Due through Canvas by Sunday, April 25, 11:59 pm.</strong> Presentations are in class on April 26. Nothing is accepted after the due date. See the <a href="./syllabus.html#final-project-information">syllabus</a>.</p>
+</div>
+</div>
+</div>
+<p>The final project applies the methods from this course to a dataset you choose. You do one analysis and write it up twice: a methods and results section as it would appear in a journal article, and a one-page brief for an agency reader. Then you present it to the class and explain your code.</p>
+<p>The project is 30 percent of your course grade: 22 percent for the script and the two write-ups, and 8 percent for the presentation.</p>
+<section id="what-you-turn-in" class="level2">
+<h2 class="anchored" data-anchor-id="what-you-turn-in">What you turn in</h2>
+<p>Submit these through Canvas by the due date:</p>
+<ul>
+<li><strong>One R script</strong> that runs from top to bottom. It starts from the data as you received it and produces every number, table, and figure in your two write-ups.</li>
+<li><strong>The data</strong> the script reads. If the file is too large for Canvas, or you may not share it, put a comment at the top of the script that says where the data came from and how I can get it. Talk to me before the due date if this applies to you.</li>
+<li><strong>The methods and results section</strong>, as a Word or PDF file.</li>
+<li><strong>The brief</strong>, as a one-page Word or PDF file.</li>
+</ul>
+<p>Bring your slides to class on April 26. You do not submit them ahead of time.</p>
+</section>
+<section id="choosing-a-question-and-data" class="level2">
+<h2 class="anchored" data-anchor-id="choosing-a-question-and-data">Choosing a question and data</h2>
+<p>Pick a question you want to answer and data that can answer it. The requirements are:</p>
+<ul>
+<li><strong>You can get the data now.</strong> You load it in R for the first checkpoint. A dataset you have applied for and do not have yet is not a plan.</li>
+<li><strong>The outcome fits a model from this course.</strong> A continuous outcome, a yes or no outcome, a count, a series over time, or a prediction problem.</li>
+<li><strong>There are enough cases.</strong> If you have fewer than about 50 rows, talk to me first.</li>
+<li><strong>You may show it.</strong> You will present your results and your code to the class. Do not use data that you may not show to other students.</li>
+</ul>
+<p>Public data are fine: a city’s open data portal, a public survey file, or a file from a published study. Data from your own research are fine if they meet the requirements above. You may use one of this course’s data files only with an outcome and a question that no lab and no homework has used.</p>
+<p>The methods you use have to come from this course. The project is graded on whether the analysis is done correctly and reported accurately. It is not graded on whether the result is large or statistically significant. A careful analysis that finds no evidence of a difference earns full credit.</p>
+</section>
+<section id="the-methods-and-results-section" class="level2">
+<h2 class="anchored" data-anchor-id="the-methods-and-results-section">The methods and results section</h2>
+<p>Write this the way it would appear in a journal article in criminology. Length: 1,200 to 2,000 words, not counting the table and the figure. It has these parts, in this order:</p>
+<ul>
+<li><strong>Data.</strong> Where the data came from, who collected them, and what one row is. The number of rows in the file, the number in your model, and what happened to the rest.</li>
+<li><strong>Measures.</strong> The outcome and each predictor: what it is, how it is measured, and its units or categories.</li>
+<li><strong>Analytic strategy.</strong> The model, and why it fits this outcome and this data structure. If the rows are grouped (people in neighborhoods, places measured in several years), say how the model accounts for it. Say what you did about missing data and why.</li>
+<li><strong>Results.</strong> One regression table made with <code>modelsummary()</code>, or the table that fits your method (a validation table, a forecast accuracy table). One figure. Sentences that state each main result as a comparison, with units and a confidence interval.</li>
+<li><strong>Limitations.</strong> What the data and the design cannot show. Be specific to your project.</li>
+</ul>
+<p>Use no causal language unless your design supports it. If it does, state what the design assumes.</p>
+</section>
+<section id="the-brief" class="level2">
+<h2 class="anchored" data-anchor-id="the-brief">The brief</h2>
+<p>The brief is one page for a reader who works in an agency and has never taken a statistics course. Name the reader at the top: a police chief, a crime analysis supervisor, a city budget director, a pretrial services director, or another reader who fits your project.</p>
+<p>The brief says what was asked, what you found, and what the analysis does not show. It has one figure or one map. It gives the main result in plain numbers (“about 12 more burglaries a month”, not “a coefficient of 12.3”). It does not use the words coefficient, significant, model, or regression. It reports the same result as your methods and results section.</p>
+</section>
+<section id="checkpoints" class="level2">
+<h2 class="anchored" data-anchor-id="checkpoints">Checkpoints</h2>
+<p>There are three checkpoints. Each one is a part of the project done early, so that the analysis is not left to the last two weeks. Checkpoints 1 and 2 are submitted with the homework and count toward that homework’s score. Checkpoint 3 is the work of the <a href="./sessions/workshop.html">project workshop</a>. Each checkpoint is graded on completion: the script runs, and every question has a written answer that uses numbers from your own output.</p>
+<p>Submit each checkpoint as its own <code>.R</code> script, separate from the homework script, with the written answers as comments.</p>
+<section id="checkpoint-1" class="level3">
+<h3 class="anchored" data-anchor-id="checkpoint-1">Checkpoint 1: question and data</h3>
+<p>Due with the <a href="./homework/grouped-data.html">grouped data homework</a>, Sunday, March 28, 11:59 pm.</p>
+<p>Your script loads your data and answers these in comments:</p>
+<ul>
+<li><strong>The question.</strong> One sentence.</li>
+<li><strong>The data.</strong> What the file is, who collected it, where you got it, and whether you may share it with me.</li>
+<li><strong>The unit.</strong> What one row is, and how many rows the file has. Print <code>nrow()</code> and <code>glimpse()</code>.</li>
+<li><strong>The outcome and the main predictor.</strong> Name each variable. Print a summary of each (<code>summary()</code> or <code>count()</code>), and say what the units or categories are.</li>
+<li><strong>Groups.</strong> Are the rows grouped? Rows are grouped when several of them belong to the same neighborhood, agency, person, or year. Name the group, and print how many groups there are and how many rows the smallest and largest groups have. If the rows are not grouped, say so.</li>
+<li><strong>Missing data.</strong> Run <code>naniar::miss_var_summary()</code> on the variables you plan to use. Report how many rows are complete on all of them.</li>
+<li><strong>The model you plan to fit.</strong> Name it, and write the R call with your variable names. You do not have to run it yet.</li>
+</ul>
+</section>
+<section id="checkpoint-2" class="level3">
+<h3 class="anchored" data-anchor-id="checkpoint-2">Checkpoint 2: first results</h3>
+<p>Due with the <a href="./homework/policy-evaluation.html">policy evaluation homework</a>, Sunday, April 4, 11:59 pm.</p>
+<p>Your script starts from your data and answers these in comments:</p>
+<ul>
+<li><strong>Changes.</strong> Anything about the question, the data, or the model that changed since Checkpoint 1, and why.</li>
+<li><strong>A table of descriptive statistics</strong> for the variables in your model, made with <code>datasummary_skim()</code> or <code>datasummary()</code>.</li>
+<li><strong>One figure of the outcome</strong>: its distribution, its path over time, or a map.</li>
+<li><strong>A first model.</strong> Fit it and print a <code>modelsummary()</code> table. Write one sentence that states the main coefficient as a comparison, with units.</li>
+<li><strong>What the design supports.</strong> Say whether your question is about describing, predicting, or the result of a policy or program. If it is about the result of a policy or program, name the comparison group and say what has to be true for the comparison to estimate that result. If it is not, write one sentence that your results will not support, so that you do not write it later.</li>
+<li><strong>What is left.</strong> A list of what you still have to do.</li>
+</ul>
+</section>
+<section id="checkpoint-3" class="level3">
+<h3 class="anchored" data-anchor-id="checkpoint-3">Checkpoint 3: the analysis file</h3>
+<p>Done in class at the <a href="./sessions/workshop.html">project workshop</a> on April 5. Submit it through Canvas by Sunday, April 11, 11:59 pm.</p>
+<p>You submit the script that builds your analysis file from the data as you received it, a codebook, and a short review of a classmate’s script. The workshop page has the steps.</p>
+</section>
+</section>
+<section id="the-presentation" class="level2">
+<h2 class="anchored" data-anchor-id="the-presentation">The presentation</h2>
+<p>You present in class on April 26. The time for each presentation depends on enrollment and will be announced. Plan for about 10 minutes and a few minutes of questions.</p>
+<p>Your presentation has to include:</p>
+<ul>
+<li>the question and the data, including what one row is</li>
+<li>the code for your main model, shown on the screen, with an explanation of what each part of the call does</li>
+<li>the main result, stated as a comparison with units and a confidence interval</li>
+<li>the figure from your brief, explained the way you would explain it to your agency reader</li>
+<li>one thing the analysis cannot show</li>
+</ul>
+<p>You will be asked questions about your code. You should be able to explain every line you show. See the <a href="./syllabus.html#use-of-artificial-intelligence-tools">AI policy</a> in the syllabus.</p>
+</section>
+<section id="how-the-project-is-graded" class="level2">
+<h2 class="anchored" data-anchor-id="how-the-project-is-graded">How the project is graded</h2>
+<section id="script-and-write-ups-100-points-22-percent-of-the-course-grade" class="level3">
+<h3 class="anchored" data-anchor-id="script-and-write-ups-100-points-22-percent-of-the-course-grade">Script and write-ups (100 points, 22 percent of the course grade)</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 28%">
+<col style="width: 21%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">What</th>
+<th style="text-align: center;">Points</th>
+<th style="text-align: left;">What earns them</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Script</strong></td>
+<td style="text-align: center;">25</td>
+<td style="text-align: left;">It runs from top to bottom on my computer from the data you submitted (10). Every number, table, and figure in the two write-ups comes out of it (10). It is organized in sections with comments, uses relative paths, and has no <code>setwd()</code> (5).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Data and measures</strong></td>
+<td style="text-align: center;">15</td>
+<td style="text-align: left;">The unit of analysis, the source, and each measure are described accurately. The number of rows in the file and in the model are both reported, with what happened to the rest.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Model</strong></td>
+<td style="text-align: center;">15</td>
+<td style="text-align: left;">The model fits the outcome and the structure of the data, and the section says why. Missing data are handled with a method from the course, and the choice is explained.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Results</strong></td>
+<td style="text-align: center;">20</td>
+<td style="text-align: left;">The table and the figure are readable without the text. Each main result is stated as a comparison with units and a confidence interval. Nothing is stated that the output does not support.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Limitations</strong></td>
+<td style="text-align: center;">5</td>
+<td style="text-align: left;">Specific to your data and design.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Brief</strong></td>
+<td style="text-align: center;">20</td>
+<td style="text-align: left;">One page for a named reader. The finding is in plain numbers (8). The figure or map can be read by someone with no statistics (6). It says what the analysis does not show (3). It reports the same result as the methods and results section (3).</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="presentation-100-points-8-percent-of-the-course-grade" class="level3">
+<h3 class="anchored" data-anchor-id="presentation-100-points-8-percent-of-the-course-grade">Presentation (100 points, 8 percent of the course grade)</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 28%">
+<col style="width: 21%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">What</th>
+<th style="text-align: center;">Points</th>
+<th style="text-align: left;">What earns them</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Question and data</strong></td>
+<td style="text-align: center;">15</td>
+<td style="text-align: left;">A listener who has not read your paper knows what one row is and what the outcome is.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Code</strong></td>
+<td style="text-align: center;">30</td>
+<td style="text-align: left;">You show the code for the main model and explain what it does and why you wrote it that way.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Result</strong></td>
+<td style="text-align: center;">25</td>
+<td style="text-align: left;">Stated accurately, with units and uncertainty, and with what the analysis cannot show.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Questions</strong></td>
+<td style="text-align: center;">15</td>
+<td style="text-align: left;">You answer questions about your code and your choices.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Time</strong></td>
+<td style="text-align: center;">15</td>
+<td style="text-align: left;">You finish within your time.</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>CRJU 816 · Spring 2027 · Scott M. Mourtgos · University of South Carolina</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

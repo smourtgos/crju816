@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Workshop Guide: The Analysis File – CRJU 816</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-84cb686640d042177fa90b9a4eb69106.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light"><script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+</head>
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top"><nav class="navbar navbar-expand-lg " data-bs-theme="dark"><div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">CRJU 816</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+<li class="nav-item">
+    <a class="nav-link" href="../schedule.html"> 
+<span class="menu-text">Schedule</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../syllabus.html"> 
+<span class="menu-text">Syllabus</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../start-here.html"> 
+<span class="menu-text">Start Here</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-sessions" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Sessions</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-sessions">
+<li>
+    <a class="dropdown-item" href="../sessions/regression.html">
+ <span class="dropdown-text">Session 1 · Multiple Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/logistic.html">
+ <span class="dropdown-text">Session 2 · Logistic Regression</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/counts.html">
+ <span class="dropdown-text">Session 3 · Counts and Rates</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/missing-data.html">
+ <span class="dropdown-text">Session 4 · Missing Data and Imputation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/mapping.html">
+ <span class="dropdown-text">Session 5 · Crime Mapping</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/forecasting.html">
+ <span class="dropdown-text">Session 6 · Time Series and Forecasting</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/midterm.html">
+ <span class="dropdown-text">Session 7 · Midterm Exam</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/prediction.html">
+ <span class="dropdown-text">Session 8 · Predictive Models</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/grouped-data.html">
+ <span class="dropdown-text">Session 9 · Grouped Data</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/policy-evaluation.html">
+ <span class="dropdown-text">Session 10 · Policy Evaluation</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/workshop.html">
+ <span class="dropdown-text">Session 11 · Project Workshop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../sessions/presentations.html">
+ <span class="dropdown-text">Session 12 · Project Presentations</span></a>
+  </li>  
+    </ul>
+</li>
+  <li class="nav-item">
+    <a class="nav-link" href="../project.html"> 
+<span class="menu-text">Final Project</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../resources.html"> 
+<span class="menu-text">Resources</span></a>
+  </li>  
+</ul>
+</div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav></header><!-- content --><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active"><h2 id="toc-title">On this page</h2>
+   
+  <ul>
+<li><a href="#the-plan-for-the-evening" id="toc-the-plan-for-the-evening" class="nav-link active" data-scroll-target="#the-plan-for-the-evening">The plan for the evening</a></li>
+  <li><a href="#five-rules" id="toc-five-rules" class="nav-link" data-scroll-target="#five-rules">Five rules</a></li>
+  <li><a href="#if-you-are-stuck" id="toc-if-you-are-stuck" class="nav-link" data-scroll-target="#if-you-are-stuck">If you are stuck</a></li>
+  <li>
+<a href="#part-1-a-worked-example" id="toc-part-1-a-worked-example" class="nav-link" data-scroll-target="#part-1-a-worked-example">Part 1: a worked example</a>
+  <ul class="collapse">
+<li><a href="#setup" id="toc-setup" class="nav-link" data-scroll-target="#setup">Setup</a></li>
+  <li><a href="#read-the-files-and-count-the-rows" id="toc-read-the-files-and-count-the-rows" class="nav-link" data-scroll-target="#read-the-files-and-count-the-rows">1. Read the files and count the rows</a></li>
+  <li><a href="#check-the-column-types" id="toc-check-the-column-types" class="nav-link" data-scroll-target="#check-the-column-types">2. Check the column types</a></li>
+  <li><a href="#fix-names-and-types-in-code" id="toc-fix-names-and-types-in-code" class="nav-link" data-scroll-target="#fix-names-and-types-in-code">3. Fix names and types in code</a></li>
+  <li><a href="#keep-the-rows-the-question-is-about" id="toc-keep-the-rows-the-question-is-about" class="nav-link" data-scroll-target="#keep-the-rows-the-question-is-about">4. Keep the rows the question is about</a></li>
+  <li><a href="#check-the-key-before-the-join" id="toc-check-the-key-before-the-join" class="nav-link" data-scroll-target="#check-the-key-before-the-join">5. Check the key before the join</a></li>
+  <li><a href="#join-and-count-the-rows-before-and-after" id="toc-join-and-count-the-rows-before-and-after" class="nav-link" data-scroll-target="#join-and-count-the-rows-before-and-after">6. Join, and count the rows before and after</a></li>
+  <li><a href="#list-what-did-not-match" id="toc-list-what-did-not-match" class="nav-link" data-scroll-target="#list-what-did-not-match">7. List what did not match</a></li>
+  <li><a href="#audit-what-is-missing" id="toc-audit-what-is-missing" class="nav-link" data-scroll-target="#audit-what-is-missing">8. Audit what is missing</a></li>
+  <li><a href="#count-the-rows-at-each-step-then-save-the-file" id="toc-count-the-rows-at-each-step-then-save-the-file" class="nav-link" data-scroll-target="#count-the-rows-at-each-step-then-save-the-file">9. Count the rows at each step, then save the file</a></li>
+  <li><a href="#build-the-codebook-with-code" id="toc-build-the-codebook-with-code" class="nav-link" data-scroll-target="#build-the-codebook-with-code">10. Build the codebook with code</a></li>
+  </ul>
+</li>
+  <li>
+<a href="#part-2-your-own-project" id="toc-part-2-your-own-project" class="nav-link" data-scroll-target="#part-2-your-own-project">Part 2: your own project</a>
+  <ul class="collapse">
+<li><a href="#set-up-the-folder-and-the-script" id="toc-set-up-the-folder-and-the-script" class="nav-link" data-scroll-target="#set-up-the-folder-and-the-script">Set up the folder and the script</a></li>
+  <li><a href="#task-1-import-and-count" id="toc-task-1-import-and-count" class="nav-link" data-scroll-target="#task-1-import-and-count">Task 1: import and count</a></li>
+  <li><a href="#task-2-column-types" id="toc-task-2-column-types" class="nav-link" data-scroll-target="#task-2-column-types">Task 2: column types</a></li>
+  <li><a href="#task-3-names-and-types" id="toc-task-3-names-and-types" class="nav-link" data-scroll-target="#task-3-names-and-types">Task 3: names and types</a></li>
+  <li><a href="#task-4-rows" id="toc-task-4-rows" class="nav-link" data-scroll-target="#task-4-rows">Task 4: rows</a></li>
+  <li><a href="#task-5-keys-and-joins" id="toc-task-5-keys-and-joins" class="nav-link" data-scroll-target="#task-5-keys-and-joins">Task 5: keys and joins</a></li>
+  <li><a href="#task-6-missing-values" id="toc-task-6-missing-values" class="nav-link" data-scroll-target="#task-6-missing-values">Task 6: missing values</a></li>
+  <li><a href="#task-7-the-analysis-file-and-the-codebook" id="toc-task-7-the-analysis-file-and-the-codebook" class="nav-link" data-scroll-target="#task-7-the-analysis-file-and-the-codebook">Task 7: the analysis file and the codebook</a></li>
+  <li><a href="#task-8-run-it-from-the-top" id="toc-task-8-run-it-from-the-top" class="nav-link" data-scroll-target="#task-8-run-it-from-the-top">Task 8: run it from the top</a></li>
+  </ul>
+</li>
+  <li><a href="#partner-review" id="toc-partner-review" class="nav-link" data-scroll-target="#partner-review">Partner review</a></li>
+  <li><a href="#what-to-submit" id="toc-what-to-submit" class="nav-link" data-scroll-target="#what-to-submit">What to submit</a></li>
+  <li><a href="#optional-practice-from-r4ds" id="toc-optional-practice-from-r4ds" class="nav-link" data-scroll-target="#optional-practice-from-r4ds">Optional practice from R4DS</a></li>
+  </ul></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block default"><div class="quarto-title">
+<h1 class="title">Workshop Guide: The Analysis File</h1>
+<p class="subtitle lead">CRJU 816 · Session 11</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header><p><strong>Goal:</strong> build the analysis file for your final project from the data as you received it, with a script that someone else can run. This is <a href="../project.html#checkpoint-3">Checkpoint 3</a> of the project.</p>
+<p><strong>How the evening works:</strong> there is no lecture. You work in pairs, each of you on your own project, and this page says what to do and in what order. Part 1 is a worked example on two course files. Part 2 is the same steps on your own data, as numbered tasks with questions that you answer in comments. At the end you and your partner run each other’s scripts.</p>
+<section id="the-plan-for-the-evening" class="level2"><h2 class="anchored" data-anchor-id="the-plan-for-the-evening">The plan for the evening</h2>
+<p>Class is 165 minutes. Start each block at about the time shown.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 6%">
+<col style="width: 8%">
+<col style="width: 84%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: right;">Start</th>
+<th style="text-align: right;">Minutes</th>
+<th style="text-align: left;">What you do</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">4:40</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: left;">Pair up. Set up your project folder and start your script.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4:50</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: left;">Part 1: go through the worked example with your partner.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5:15</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: left;">Tasks 1 and 2: import, count, and check the column types.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5:35</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: left;">Tasks 3 and 4: fix names and types, and keep the rows your question is about.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5:55</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: left;">Task 5: check the key, join, and list what did not match.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6:10</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: left;">Task 6: audit what is missing.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6:30</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: left;">Task 7: save the analysis file and build the codebook.</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6:50</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: left;">Task 8: run your script from the top in a new session.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7:00</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: left;">Partner review: run each other’s scripts and write the review.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The times are approximate. If a task takes longer than its block, finish the check you are on, write a comment that says what is left, and go to the next task. Start the partner review at 7:00 whatever state your script is in. A script that stops at an error can still be reviewed. Your partner tells you where it stopped.</p>
+<p>If you finish a block early, go on. If you finish everything early, start the model section of your final script under the code you wrote tonight.</p>
+</section><section id="five-rules" class="level2"><h2 class="anchored" data-anchor-id="five-rules">Five rules</h2>
+<p>The first three are in the rubric for your final script. See <a href="../project.html#how-the-project-is-graded">how the project is graded</a>. The last two follow from what you turn in: a script that starts from the data as you received it. The worked example follows all five.</p>
+<ul>
+<li>
+<strong>The script runs from top to bottom.</strong> In a new R session with an empty Environment pane, every line runs in order with no error, and the script builds the same file every time.</li>
+<li>
+<strong>Paths are relative.</strong> A relative path starts from the folder R is working in. <code>read_csv("stops.csv")</code> reads the file of that name in that folder. A path that starts at the top of your own computer and has your user name in it works on no other computer.</li>
+<li>
+<strong>No <code><a href="https://rdrr.io/r/base/getwd.html">setwd()</a></code>.</strong> It holds a path to a folder on your computer, so it breaks the second rule. Open your work through an RStudio project and R works in the project folder. Part 2 shows how.</li>
+<li>
+<strong>The data as you received them are never edited by hand.</strong> Not in Excel and not in a text editor. The script reads the file as it came and never writes to it. Everything the script writes has a different name.</li>
+<li>
+<strong>Every change to the data is made in code.</strong> A recoded value, a dropped row, a corrected spelling: each one is a line in the script, with a comment that says why.</li>
+</ul>
+<p>The first rule depends on the last two. If a value was changed by hand, no one who runs your script gets your numbers.</p>
+</section><section id="if-you-are-stuck" class="level2"><h2 class="anchored" data-anchor-id="if-you-are-stuck">If you are stuck</h2>
+<ul>
+<li>
+<strong>Read the first error, not the last one.</strong> Fix one thing, then run the script again from the top.</li>
+<li>
+<strong>Look at the object the line uses.</strong> Run <code><a href="https://pillar.r-lib.org/reference/glimpse.html">glimpse()</a></code>, <code><a href="https://rdrr.io/r/base/names.html">names()</a></code>, or <code><a href="https://dplyr.tidyverse.org/reference/count.html">count()</a></code> on it, and check that it is what you think it is.</li>
+<li>
+<strong>Read the help page.</strong> <code><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">?left_join</a></code> opens the page for <code><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join()</a></code>. The examples are at the bottom of the page.</li>
+<li>
+<strong>Find the step in Part 1.</strong> Each task in Part 2 names the step that has the code.</li>
+<li>
+<strong>Explain the line to your partner.</strong> Say what the line is supposed to do, out loud, one piece at a time.</li>
+<li>
+<strong>AI tools are allowed as collaborators.</strong> The <a href="../syllabus.html#use-of-artificial-intelligence-tools">AI policy</a> applies: you must be able to explain every line you submit, and at the presentation you will be asked about your code.</li>
+<li>
+<strong>After about ten minutes on one error, go on.</strong> Copy the error message into a comment that starts with <code># STUCK:</code>, go to the next task, and ask me in class or by email, with your script attached.</li>
+</ul>
+<p>Six error messages:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 40%">
+<col style="width: 60%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">The message contains</th>
+<th style="text-align: left;">What it usually means</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>does not exist in current working directory</code></td>
+<td style="text-align: left;">The file is not in the folder R is working in. Run <code><a href="https://rdrr.io/r/base/getwd.html">getwd()</a></code> and <code><a href="https://rdrr.io/r/base/list.files.html">list.files()</a></code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>could not find function</code></td>
+<td style="text-align: left;">The <code><a href="https://rdrr.io/r/base/library.html">library()</a></code> line for that package has not run, or the function name is misspelled.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>object '...' not found</code></td>
+<td style="text-align: left;">The line that makes the object has not run, or the name is spelled differently there.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>there is no package called</code></td>
+<td style="text-align: left;">The package is not installed on this laptop. Install it with <code><a href="https://rdrr.io/r/utils/install.packages.html">install.packages()</a></code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>non-numeric argument to binary operator</code></td>
+<td style="text-align: left;">A column you are treating as a number is text. Check its type.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">
+<code>incompatible types</code> in a join</td>
+<td style="text-align: left;">The key is text in one table and a number in the other. Make both text.</td>
+</tr>
+</tbody>
+</table></section><section id="part-1-a-worked-example" class="level2"><h2 class="anchored" data-anchor-id="part-1-a-worked-example">Part 1: a worked example</h2>
+<p>The example builds an analysis file from two course files, the way you will build yours. The question behind it: among traffic stops in Minneapolis in 2017, how is a vehicle search related to the median household income of the neighborhood where the stop happened? Part 1 does not answer the question. It builds the file an analysis would start from, and it checks every step.</p>
+<p>You have used both files before. <code>mpls-stops.csv</code> is the stop file from the missing-data homework, with one row for each stop. <code>mpls-neighborhoods.csv</code> is the neighborhood file from the counts homework, with one row for each neighborhood. The course built both from the carData package. The <a href="../homework/grouped-data.html">grouped data homework</a> joined the two files in one line and fit a model for this question. Part 1 builds the same file and checks every step, the join included. For this example, treat them as the files you were handed.</p>
+<p>In class, run the code as you read. Each block of code has a copy button. If time is short, give it to steps 4, 5, 7, and 8.</p>
+<section id="setup" class="level3"><h3 class="anchored" data-anchor-id="setup">Setup</h3>
+<p>Open RStudio, start a new R script, and run:</p>
+<div class="cell">
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org">tidyverse</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/njtierney/naniar">naniar</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">stops_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/mpls-stops.csv"</span><span class="op">)</span></span>
+<span><span class="va">hoods_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="st">"https://smourtgos.github.io/crju816/data/mpls-neighborhoods.csv"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Both packages were installed for earlier sessions. The course files load from the course website. Your project data are a file on your laptop, and the line is <code>read_csv("your-file.csv")</code>, with the file in your project folder.</p>
+<p>The names end in <code>_raw</code> on purpose. Nothing below changes <code>stops_raw</code> or <code>hoods_raw</code>. Every step makes a new object, so the data as received are always there to check against.</p>
+</section><section id="read-the-files-and-count-the-rows" class="level3"><h3 class="anchored" data-anchor-id="read-the-files-and-count-the-rows">1. Read the files and count the rows</h3>
+<div class="cell">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/dim.html">dim</a></span><span class="op">(</span><span class="va">stops_raw</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 51920    14</code></pre>
+</div>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/dim.html">dim</a></span><span class="op">(</span><span class="va">hoods_raw</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 84 10</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the stop file has 51,920 rows and 14 columns. One row is one stop. The neighborhood file has 84 rows and 10 columns. One row is one neighborhood.</p>
+<p>Compare the count with the documentation. <code><a href="https://rdrr.io/pkg/carData/man/MplsStops.html">?carData::MplsStops</a></code> describes a data frame with 51,857 observations. The file has 51,920, which is 63 more. The documentation does not account for the difference. That goes in a comment in the script, with both numbers.</p>
+<p>Check that one row is what you think it is. If one row is one stop, no stop identifier appears twice:</p>
+<div class="cell">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">stops_raw</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">idNum</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">n</span> <span class="op">&gt;</span> <span class="fl">1</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 0 × 2
+# ℹ 2 variables: idNum &lt;chr&gt;, n &lt;int&gt;</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> no rows come back, so no identifier is repeated. One row is one stop.</p>
+</section><section id="check-the-column-types" class="level3"><h3 class="anchored" data-anchor-id="check-the-column-types">2. Check the column types</h3>
+<p><code><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv()</a></code> guesses the type of each column from the values in it, and it prints the guesses when it reads the file. <code><a href="https://pillar.r-lib.org/reference/glimpse.html">glimpse()</a></code> shows them again, with the first values of each column.</p>
+<div class="cell">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html">glimpse</a></span><span class="op">(</span><span class="va">stops_raw</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Rows: 51,920
+Columns: 14
+$ idNum          &lt;chr&gt; "17-000003", "17-000007", "17-000073", "17-000092", "17…
+$ date           &lt;dttm&gt; 2017-01-01 00:00:42, 2017-01-01 00:03:07, 2017-01-01 0…
+$ problem        &lt;chr&gt; "suspicious", "suspicious", "traffic", "suspicious", "t…
+$ MDC            &lt;chr&gt; "MDC", "MDC", "MDC", "MDC", "MDC", "MDC", "MDC", "MDC",…
+$ citationIssued &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA,…
+$ personSearch   &lt;chr&gt; "NO", "NO", "NO", "NO", "NO", "NO", "NO", "NO", "NO", "…
+$ vehicleSearch  &lt;chr&gt; "NO", "NO", "NO", "NO", "NO", "NO", "NO", "NO", "NO", "…
+$ preRace        &lt;chr&gt; "Unknown", "Unknown", "Unknown", "Unknown", "Unknown", …
+$ race           &lt;chr&gt; "Unknown", "Unknown", "White", "East African", "White",…
+$ gender         &lt;chr&gt; "Unknown", "Male", "Female", "Male", "Female", "Male", …
+$ lat            &lt;dbl&gt; 44.96662, 44.98045, 44.94835, 44.94836, 44.97908, 44.98…
+$ long           &lt;dbl&gt; -93.24646, -93.27134, -93.27538, -93.28135, -93.26208, …
+$ policePrecinct &lt;dbl&gt; 1, 1, 5, 5, 1, 1, 1, 2, 2, 4, 5, 1, 2, 1, 1, 1, 4, 1, 2…
+$ neighborhood   &lt;chr&gt; "Cedar Riverside", "Downtown West", "Whittier", "Whitti…</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html">glimpse</a></span><span class="op">(</span><span class="va">hoods_raw</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Rows: 84
+Columns: 10
+$ neighborhood     &lt;chr&gt; "Armatage", "Audubon Park", "Bancroft", "Beltrami", "…
+$ population       &lt;dbl&gt; 4864, 5073, 3542, 1243, 1573, 3178, 2791, 5737, 2984,…
+$ stops            &lt;dbl&gt; 77, 554, 134, 211, 377, 96, 125, 559, 153, 825, 832, …
+$ stops_traffic    &lt;dbl&gt; 12, 348, 21, 158, 281, 19, 47, 325, 99, 262, 304, 150…
+$ stops_suspicious &lt;dbl&gt; 65, 206, 113, 53, 96, 77, 78, 234, 54, 563, 528, 206,…
+$ median_income    &lt;dbl&gt; 99818, 69056, 57456, 50208, 50900, 50964, 101250, 506…
+$ pct_black        &lt;dbl&gt; 1.8, 3.8, 14.0, 12.2, 21.7, 24.8, 5.5, 1.1, 2.0, 46.4…
+$ pct_white        &lt;dbl&gt; 82.7, 76.9, 62.3, 61.1, 61.5, 30.5, 83.0, 89.9, 88.1,…
+$ pct_foreign_born &lt;dbl&gt; 8.5, 11.9, 13.2, 15.1, 17.0, 26.1, 5.3, 5.0, 8.6, 40.…
+$ pct_college      &lt;dbl&gt; 62.2, 44.0, 44.3, 39.4, 32.8, 25.4, 74.6, 60.3, 75.8,…</code></pre>
+</div>
+</div>
+<p>Go down the list and ask of each column: is this type what the variable is?</p>
+<ul>
+<li>
+<strong><code>policePrecinct</code> is <code>&lt;dbl&gt;</code>, a number.</strong> The 5 precinct numbers are labels. R will average them, and a model will fit one slope to them. Neither result means anything. Step 3 makes the column text.</li>
+<li>
+<strong><code>vehicleSearch</code> is <code>&lt;chr&gt;</code>, text that says YES or NO.</strong> That is what the file holds. Step 3 converts it to 1 and 0, the form the missing-data lab used for a yes or no variable.</li>
+<li>
+<strong><code>date</code> is <code>&lt;dttm&gt;</code>, a date and time.</strong> That is right. The file carries no time zone, so R labels the times UTC. In the R package the file came from, the same column is labeled America/Chicago, the time zone Minneapolis is in, and the clock times are the same. The hour of the day computed from this column is the local hour.</li>
+<li>
+<strong>The names are a mix.</strong> <code>idNum</code>, <code>MDC</code>, and <code>policePrecinct</code> follow three styles, and <code>date</code> does not say what it is the date of. Step 3 renames the columns the example uses.</li>
+<li>
+<strong>The neighborhood file needs nothing.</strong> It has one text column, the name, and nine numbers.</li>
+</ul>
+<p><code><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv()</a></code> also keeps a record of every value it could not read as the type it chose for the column:</p>
+<div class="cell">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://readr.tidyverse.org/reference/problems.html">problems</a></span><span class="op">(</span><span class="va">stops_raw</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 0 × 5
+# ℹ 5 variables: row &lt;int&gt;, col &lt;int&gt;, expected &lt;chr&gt;, actual &lt;chr&gt;, file &lt;chr&gt;</code></pre>
+</div>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://readr.tidyverse.org/reference/problems.html">problems</a></span><span class="op">(</span><span class="va">hoods_raw</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 0 × 5
+# ℹ 5 variables: row &lt;int&gt;, col &lt;int&gt;, expected &lt;chr&gt;, actual &lt;chr&gt;, file &lt;chr&gt;</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> both tables are empty. Every value was read as the type of its column. The course made both files from data that were already in R, so that is expected. In a file you were handed, this table often has rows, and each row names a line of the file to look at.</p>
+</section><section id="fix-names-and-types-in-code" class="level3"><h3 class="anchored" data-anchor-id="fix-names-and-types-in-code">3. Fix names and types in code</h3>
+<p>One pipeline makes every change, and the result gets a new name.</p>
+<div class="cell">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">stops</span> <span class="op">&lt;-</span> <span class="va">stops_raw</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html">rename</a></span><span class="op">(</span></span>
+<span>    stop_id <span class="op">=</span> <span class="va">idNum</span>,</span>
+<span>    stop_time <span class="op">=</span> <span class="va">date</span>,</span>
+<span>    record_type <span class="op">=</span> <span class="va">MDC</span>,</span>
+<span>    vehicle_search <span class="op">=</span> <span class="va">vehicleSearch</span>,</span>
+<span>    precinct <span class="op">=</span> <span class="va">policePrecinct</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate</a></span><span class="op">(</span></span>
+<span>    <span class="co"># a precinct number is a label, not a quantity</span></span>
+<span>    precinct <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html">as.character</a></span><span class="op">(</span><span class="va">precinct</span><span class="op">)</span>,</span>
+<span>    <span class="co"># the outcome as 1 and 0</span></span>
+<span>    vehicle_search <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else</a></span><span class="op">(</span><span class="va">vehicle_search</span> <span class="op">==</span> <span class="st">"YES"</span>, <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>    <span class="co"># "Unknown" is a missing value that is not written as NA</span></span>
+<span>    race <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/na_if.html">na_if</a></span><span class="op">(</span><span class="va">race</span>, <span class="st">"Unknown"</span><span class="op">)</span>,</span>
+<span>    gender <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/na_if.html">na_if</a></span><span class="op">(</span><span class="va">gender</span>, <span class="st">"Unknown"</span><span class="op">)</span>,</span>
+<span>    <span class="co"># the hour of the day, 0 to 23</span></span>
+<span>    hour <span class="op">=</span> <span class="fu"><a href="https://lubridate.tidyverse.org/reference/hour.html">hour</a></span><span class="op">(</span><span class="va">stop_time</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><code><a href="https://dplyr.tidyverse.org/reference/rename.html">rename()</a></code> takes the new name first: <code>new = old</code>. <code><a href="https://dplyr.tidyverse.org/reference/na_if.html">na_if()</a></code> turns one value into <code>NA</code>.</p>
+<p>A recode is a place where a script goes wrong without an error. Check each one against the column as received:</p>
+<div class="cell">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html">tibble</a></span><span class="op">(</span>raw <span class="op">=</span> <span class="va">stops_raw</span><span class="op">$</span><span class="va">vehicleSearch</span>, new <span class="op">=</span> <span class="va">stops</span><span class="op">$</span><span class="va">vehicle_search</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">raw</span>, <span class="va">new</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 3
+  raw     new     n
+  &lt;chr&gt; &lt;dbl&gt; &lt;int&gt;
+1 NO        0 40579
+2 YES       1  3120
+3 &lt;NA&gt;     NA  8221</code></pre>
+</div>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html">tibble</a></span><span class="op">(</span>raw <span class="op">=</span> <span class="va">stops_raw</span><span class="op">$</span><span class="va">race</span>, new <span class="op">=</span> <span class="va">stops</span><span class="op">$</span><span class="va">race</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">raw</span>, <span class="va">new</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 3
+  raw             new                 n
+  &lt;chr&gt;           &lt;chr&gt;           &lt;int&gt;
+1 Asian           Asian             647
+2 Black           Black           15220
+3 East African    East African     2188
+4 Latino          Latino           1858
+5 Native American Native American  1516
+6 Other           Other            1348
+7 Unknown         &lt;NA&gt;             9219
+8 White           White           11703
+9 &lt;NA&gt;            &lt;NA&gt;             8221</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> every YES became 1 and every NO became 0. The 8,221 stops with no value still have none. For race, the 9,219 stops recorded as <code>Unknown</code> are now <code>NA</code>, next to the 8,221 that were already <code>NA</code> in the file. Those are two different things, and in <code>stops</code> they look the same. The column as received still tells them apart, which is one reason <code>stops_raw</code> stays untouched.</p>
+<p>Setting <code>Unknown</code> to missing is a decision about what <code>Unknown</code> means. In the missing-data homework you looked at how the stops recorded as <code>Unknown</code> differ from the rest. The comment in the script says what was done, and the codebook in step 10 says it again.</p>
+<p>You can also set a type when you read the file. Then the fix is in the first lines of the script:</p>
+<div class="cell">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">stops_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span></span>
+<span>  <span class="st">"mpls-stops.csv"</span>,</span>
+<span>  col_types <span class="op">=</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/cols.html">cols</a></span><span class="op">(</span>policePrecinct <span class="op">=</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/parse_atomic.html">col_character</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>R4DS section 7.3, Controlling column types, covers this.</p>
+</section><section id="keep-the-rows-the-question-is-about" class="level3"><h3 class="anchored" data-anchor-id="keep-the-rows-the-question-is-about">4. Keep the rows the question is about</h3>
+<p>The question is about traffic stops. Count the rows before and after the filter.</p>
+<div class="cell">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">traffic</span> <span class="op">&lt;-</span> <span class="va">stops</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">problem</span> <span class="op">==</span> <span class="st">"traffic"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>all_stops <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">stops</span><span class="op">)</span>, traffic_stops <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">traffic</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    all_stops traffic_stops 
+        51920         26098 </code></pre>
+</div>
+</div>
+<p>Now look at the outcome in the rows that are left:</p>
+<div class="cell">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">traffic</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">record_type</span>, outcome_missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">vehicle_search</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 3
+  record_type outcome_missing     n
+  &lt;chr&gt;       &lt;lgl&gt;           &lt;int&gt;
+1 MDC         FALSE           23214
+2 other       TRUE             2884</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> 26,098 of the 51,920 stops are traffic stops. The outcome is missing for 2,884 of them, and every one of those is a record of type <code>other</code>. The documentation says a record of type <code>MDC</code> was entered on an in-vehicle computer, a record of type <code>other</code> was submitted by an officer who was not in a vehicle, and several variables were recorded only in a vehicle. It does not name those variables. The table shows that the vehicle search is one of them: it is missing on every <code>other</code> record and on no <code>MDC</code> record. You found the same pattern for race in the missing-data homework. The inference is that these stops have no value because of how they were recorded.</p>
+<p>A regression drops every row that has no outcome. Make that a line of the script, with a count:</p>
+<div class="cell">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">traffic_mdc</span> <span class="op">&lt;-</span> <span class="va">traffic</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">record_type</span> <span class="op">==</span> <span class="st">"MDC"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">traffic_mdc</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 23214</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> 23,214 traffic stops are left, 89 percent of the traffic stops in the file. From here on the file describes traffic stops recorded on an in-vehicle computer, and every table and sentence in a write-up has to say so. The file cannot show whether vehicle searches were as common in the other 2,884.</p>
+</section><section id="check-the-key-before-the-join" class="level3"><h3 class="anchored" data-anchor-id="check-the-key-before-the-join">5. Check the key before the join</h3>
+<p>The two tables are joined by <code>neighborhood</code>. That column is the <strong>key</strong>. Each stop should get the values of one neighborhood, so each name can appear only once in the neighborhood table. Check that before you join, and check that no key is missing.</p>
+<div class="cell">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">hoods</span> <span class="op">&lt;-</span> <span class="va">hoods_raw</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span><span class="va">neighborhood</span>, <span class="va">population</span>, <span class="va">median_income</span>, <span class="va">pct_black</span>, <span class="va">pct_white</span>, <span class="va">pct_foreign_born</span>, <span class="va">pct_college</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">hoods</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">neighborhood</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">n</span> <span class="op">&gt;</span> <span class="fl">1</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 0 × 2
+# ℹ 2 variables: neighborhood &lt;chr&gt;, n &lt;int&gt;</code></pre>
+</div>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">hoods</span><span class="op">$</span><span class="va">neighborhood</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> no name appears twice and none is missing. The key is unique, and the join in step 6 can go ahead. The <code><a href="https://dplyr.tidyverse.org/reference/select.html">select()</a></code> leaves out the three columns of stop counts, which were counted from the stop file itself.</p>
+<p>Here is a key from the same data that fails the check. Suppose you want the precinct of each neighborhood as a column of the neighborhood table. The stop file has both columns, so the direct way is to take every pair that occurs in it:</p>
+<div class="cell">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">precinct_lookup</span> <span class="op">&lt;-</span> <span class="va">stops</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html">distinct</a></span><span class="op">(</span><span class="va">neighborhood</span>, <span class="va">precinct</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">precinct_lookup</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">neighborhood</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">n</span> <span class="op">&gt;</span> <span class="fl">1</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 2
+  neighborhood                n
+  &lt;chr&gt;                   &lt;int&gt;
+1 Loring Park                 2
+2 Lowry Hill                  2
+3 North Loop                  2
+4 St. Anthony West            2
+5 University of Minnesota     2</code></pre>
+</div>
+</div>
+<p>Five neighborhoods appear twice. Join the lookup table anyway and count the rows:</p>
+<div class="cell">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">hoods_with_precinct</span> <span class="op">&lt;-</span> <span class="va">hoods</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="va">precinct_lookup</span>, by <span class="op">=</span> <span class="st">"neighborhood"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>before <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">hoods</span><span class="op">)</span>, after <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">hoods_with_precinct</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>before  after 
+    84     89 </code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> the neighborhood table went in with 84 rows and came out with 89. Each of the 5 neighborhoods is now in the table twice, and any count or sum over the table counts it twice. R gave no error and no warning. The only sign is the number of rows.</p>
+<p>Look at why before deciding what to do:</p>
+<div class="cell">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">stops</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">neighborhood</span>, <span class="va">precinct</span>, name <span class="op">=</span> <span class="st">"stops"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">neighborhood</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">1</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 10 × 3
+# Groups:   neighborhood [5]
+   neighborhood            precinct stops
+   &lt;chr&gt;                   &lt;chr&gt;    &lt;int&gt;
+ 1 Loring Park             1          711
+ 2 Loring Park             5           30
+ 3 Lowry Hill              4            4
+ 4 Lowry Hill              5          239
+ 5 North Loop              1          793
+ 6 North Loop              4            6
+ 7 St. Anthony West        2          462
+ 8 St. Anthony West        4           13
+ 9 University of Minnesota 1            8
+10 University of Minnesota 2          210</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> in each of the five, most stops carry one precinct and a few carry another, from 4 to 30 stops. The documentation does not say whether a precinct line crosses these neighborhoods or whether those records carry the wrong precinct. A table with one precinct for each neighborhood would need a rule, such as the precinct with the most stops, and the rule would be a decision that goes in the script and in the codebook. The analysis file in this example does not need the lookup table, because every stop already has its own precinct.</p>
+</section><section id="join-and-count-the-rows-before-and-after" class="level3"><h3 class="anchored" data-anchor-id="join-and-count-the-rows-before-and-after">6. Join, and count the rows before and after</h3>
+<div class="cell">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">joined</span> <span class="op">&lt;-</span> <span class="va">traffic_mdc</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="va">hoods</span>, by <span class="op">=</span> <span class="st">"neighborhood"</span>, relationship <span class="op">=</span> <span class="st">"many-to-one"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>before <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">traffic_mdc</span><span class="op">)</span>, after <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">joined</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>before  after 
+ 23214  23214 </code></pre>
+</div>
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">joined</span><span class="op">)</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">traffic_mdc</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>Reading it:</strong> 23,214 rows before and 23,214 after. Three parts of this chunk matter for the row count:</p>
+<ul>
+<li>
+<code><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join()</a></code> keeps every row of the table on the left, whether or not it finds a match. <code><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">inner_join()</a></code> drops the rows with no match and does not say how many.</li>
+<li>
+<code>relationship = "many-to-one"</code> says that many stops may share one neighborhood and that no stop may match two. With it, the join of step 5 that added rows stops with an error.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/stopifnot.html">stopifnot()</a></code> stops the script with an error when the condition inside it is false. A check written this way runs every time the script runs.</li>
+</ul></section><section id="list-what-did-not-match" class="level3"><h3 class="anchored" data-anchor-id="list-what-did-not-match">7. List what did not match</h3>
+<p>A left join keeps the rows that found no match and fills the new columns with <code>NA</code>. <code><a href="https://dplyr.tidyverse.org/reference/filter-joins.html">anti_join()</a></code> returns those rows: the rows of the first table with no match in the second.</p>
+<div class="cell">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">no_match</span> <span class="op">&lt;-</span> <span class="va">traffic_mdc</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter-joins.html">anti_join</a></span><span class="op">(</span><span class="va">hoods</span>, by <span class="op">=</span> <span class="st">"neighborhood"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">no_match</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html">count</a></span><span class="op">(</span><span class="va">neighborhood</span>, <span class="va">precinct</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 3
+  neighborhood             precinct     n
+  &lt;chr&gt;                    &lt;chr&gt;    &lt;int&gt;
+1 Camden Industrial        4           21
+2 Humboldt Industrial Area 4            6
+3 Near - North             4         1182</code></pre>
+</div>
+</div>
+<p>Run it in the other direction too. It lists the neighborhoods that have no stop in the file:</p>
+<div class="cell">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">hoods</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter-joins.html">anti_join</a></span><span class="op">(</span><span class="va">traffic_mdc</span>, by <span class="op">=</span> <span class="st">"neighborhood"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 0 × 7
+# ℹ 7 variables: neighborhood &lt;chr&gt;, population &lt;dbl&gt;, median_income &lt;dbl&gt;,
+#   pct_black &lt;dbl&gt;, pct_white &lt;dbl&gt;, pct_foreign_born &lt;dbl&gt;, pct_college &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> 1,209 traffic stops, in 3 neighborhoods, have no row in the neighborhood file. All of them are in precinct 4. In the other direction nothing comes back: every neighborhood in the neighborhood file has stops.</p>
+<p>The first thing to rule out is spelling. A name written two ways in the two files looks exactly like this. Search the neighborhood file for anything close:</p>
+<div class="cell">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://stringr.tidyverse.org/reference/str_subset.html">str_subset</a></span><span class="op">(</span><span class="va">hoods</span><span class="op">$</span><span class="va">neighborhood</span>, <span class="st">"Near|North|Camden|Humboldt"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "North Loop"      "Northeast Park"  "Northrop"        "Webber - Camden"</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> none of the 4 names that come back is one of the three. <code>Webber - Camden</code> is a different neighborhood, and it is in both files. The three are absent from the neighborhood file, not misspelled in it.</p>
+<p>The documentation of the stop file says that demographics are available for 84 of the city’s 87 neighborhoods and that the remaining 3 “presumably have no housing”. That is the documentation’s guess. It gives no source for it, and the stop file cannot check it. What the stop file does show is that <code>Near - North</code> had more of these traffic stops than all but one of the 87 neighborhoods. The same documentation also says the neighborhood column has 84 names, and the file has 87.</p>
+<p>The decision in this example: keep the 1,209 stops in the file, with the neighborhood measures missing. Any model that uses a neighborhood measure will drop them. A write-up has to say that such a model describes 84 of the 87 neighborhoods and leaves out <code>Near - North</code>. Before the final analysis, the first thing to find out is whether figures for that neighborhood exist at the source.</p>
+</section><section id="audit-what-is-missing" class="level3"><h3 class="anchored" data-anchor-id="audit-what-is-missing">8. Audit what is missing</h3>
+<p>Keep the variables the analysis will use, in a sensible order, and count the missing values in each. <code><a href="https://naniar.njtierney.com/reference/miss_var_summary.html">miss_var_summary()</a></code> and <code><a href="https://naniar.njtierney.com/reference/miss_case_table.html">miss_case_table()</a></code> are the naniar functions from the missing-data lab.</p>
+<div class="cell">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">analysis</span> <span class="op">&lt;-</span> <span class="va">joined</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html">select</a></span><span class="op">(</span></span>
+<span>    <span class="va">stop_id</span>, <span class="va">stop_time</span>, <span class="va">hour</span>, <span class="va">vehicle_search</span>, <span class="va">race</span>, <span class="va">gender</span>, <span class="va">precinct</span>, <span class="va">neighborhood</span>,</span>
+<span>    <span class="va">population</span>, <span class="va">median_income</span>, <span class="va">pct_black</span>, <span class="va">pct_white</span>, <span class="va">pct_foreign_born</span>, <span class="va">pct_college</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://naniar.njtierney.com/reference/miss_var_summary.html">miss_var_summary</a></span><span class="op">(</span><span class="va">analysis</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 14 × 3
+   variable         n_miss pct_miss
+   &lt;chr&gt;             &lt;int&gt;    &lt;num&gt;
+ 1 population         1209     5.21
+ 2 median_income      1209     5.21
+ 3 pct_black          1209     5.21
+ 4 pct_white          1209     5.21
+ 5 pct_foreign_born   1209     5.21
+ 6 pct_college        1209     5.21
+ 7 race                756     3.26
+ 8 gender              450     1.94
+ 9 stop_id               0     0   
+10 stop_time             0     0   
+11 hour                  0     0   
+12 vehicle_search        0     0   
+13 precinct              0     0   
+14 neighborhood          0     0   </code></pre>
+</div>
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://naniar.njtierney.com/reference/miss_case_table.html">miss_case_table</a></span><span class="op">(</span><span class="va">analysis</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 3
+  n_miss_in_case n_cases pct_cases
+           &lt;int&gt;   &lt;int&gt;     &lt;dbl&gt;
+1              0   21262    91.6  
+2              1     416     1.79 
+3              2     327     1.41 
+4              6    1128     4.86 
+5              7      26     0.112
+6              8      55     0.237</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> values are missing for three reasons.</p>
+<ul>
+<li>
+<strong>No row in the neighborhood file.</strong> The six neighborhood measures are missing for the same 1,209 stops, the ones from step 7.</li>
+<li>
+<strong>Race recorded as <code>Unknown</code>.</strong> 756 stops, set to missing in step 3.</li>
+<li>
+<strong>Gender recorded as <code>Unknown</code>, or blank.</strong> 450 stops: 435 recorded as <code>Unknown</code> and 15 that were blank in the file as received. The documentation does not say why those 15 are blank.</li>
+</ul>
+<p><code><a href="https://naniar.njtierney.com/reference/miss_case_table.html">miss_case_table()</a></code> counts the stops by how many values each is missing. 21,262 of the 23,214 stops are complete on every variable, which is 91.6 percent. A model that used every variable would drop the other 1,952.</p>
+<p>Next, where the missing values are. <code><a href="https://naniar.njtierney.com/reference/gg_miss_fct.html">gg_miss_fct()</a></code> shows the percent missing on every variable within each level of one variable, here the precinct:</p>
+<div class="cell">
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://naniar.njtierney.com/reference/gg_miss_fct.html">gg_miss_fct</a></span><span class="op">(</span><span class="va">analysis</span>, fct <span class="op">=</span> <span class="va">precinct</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure"><p><img src="workshop_files/figure-html/missing-by-precinct-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Then compare the stops that are missing a value with the stops that are not, on the outcome:</p>
+<div class="cell">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">analysis</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span><span class="va">precinct</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span></span>
+<span>    stops <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>    no_neighborhood_row <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">median_income</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    race_missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">race</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    vehicle_search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">vehicle_search</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 5 × 5
+  precinct stops no_neighborhood_row race_missing vehicle_search
+  &lt;chr&gt;    &lt;int&gt;               &lt;dbl&gt;        &lt;dbl&gt;          &lt;dbl&gt;
+1 1         1923               0           0.0229         0.0811
+2 2         5615               0           0.0224         0.0561
+3 3         2468               0           0.0215         0.0936
+4 4         6163               0.196       0.0469         0.148 
+5 5         7045               0           0.0346         0.0480</code></pre>
+</div>
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">analysis</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span>no_neighborhood_row <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">median_income</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>stops <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, vehicle_search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">vehicle_search</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 3
+  no_neighborhood_row stops vehicle_search
+  &lt;lgl&gt;               &lt;int&gt;          &lt;dbl&gt;
+1 FALSE               22005         0.0817
+2 TRUE                 1209         0.127 </code></pre>
+</div>
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">analysis</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html">group_by</a></span><span class="op">(</span>race_missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">race</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html">summarize</a></span><span class="op">(</span>stops <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/context.html">n</a></span><span class="op">(</span><span class="op">)</span>, vehicle_search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">vehicle_search</span><span class="op">)</span>, gender_missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">gender</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 4
+  race_missing stops vehicle_search gender_missing
+  &lt;lgl&gt;        &lt;int&gt;          &lt;dbl&gt;          &lt;dbl&gt;
+1 FALSE        22458         0.0855        0.00303
+2 TRUE           756         0.0397        0.505  </code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong></p>
+<ul>
+<li><p><strong>The figure.</strong> Each column is a precinct and each row is a variable. A lighter color means that a larger share of the precinct’s stops have no value. The six neighborhood measures are missing in precinct 4, for about a fifth of its stops, and in no other precinct. Race and gender are missing for less than 5 percent of the stops in every precinct, and more often in precinct 4 than in any other.</p></li>
+<li><p><strong>The stops with no neighborhood row are not a random part of the file.</strong> All of them are in precinct 4, where they are 19.6 percent of the traffic stops. No other precinct loses a stop. A vehicle was searched in 12.7 percent of them, against 8.2 percent of the stops that matched. Those two groups differ in precinct as well as in neighborhood. Precinct 4 has the highest share of vehicle searches of the five precincts, 14.8 percent, and within precinct 4 the stops that matched have a share of 15.3 percent. Dropping the stops with no neighborhood row moves the share for the whole file from 8.4 to 8.2 percent. What it changes more is which places the file describes.</p></li>
+<li><p><strong>The stops with no race recorded differ on the outcome.</strong> A vehicle was searched in 4.0 percent of them, against 8.6 percent of the rest, and 50.5 percent of them have no gender recorded either. The file cannot say why an officer recorded <code>Unknown</code>.</p></li>
+</ul>
+<p>Steps 4 and 12 of the <a href="../labs/missing-data.html">missing-data lab</a> show the next check: a logistic regression of “the value is missing” on the outcome and the predictors, which asks whether missingness is related to the outcome among cases with the same predictors. That check belongs in the analysis. The audit here establishes how many values are missing, where they are, and what a missing value means in each column.</p>
+</section><section id="count-the-rows-at-each-step-then-save-the-file" class="level3"><h3 class="anchored" data-anchor-id="count-the-rows-at-each-step-then-save-the-file">9. Count the rows at each step, then save the file</h3>
+<p>Put the row counts from every step in one table:</p>
+<div class="cell">
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">row_counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html">tribble</a></span><span class="op">(</span></span>
+<span>  <span class="op">~</span><span class="va">step</span>,                                   <span class="op">~</span><span class="va">rows</span>,</span>
+<span>  <span class="st">"Stops in the file as received"</span>,         <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">stops_raw</span><span class="op">)</span>,</span>
+<span>  <span class="st">"Traffic stops"</span>,                         <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">traffic</span><span class="op">)</span>,</span>
+<span>  <span class="st">"Recorded on an in-vehicle computer"</span>,    <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">traffic_mdc</span><span class="op">)</span>,</span>
+<span>  <span class="st">"In the analysis file"</span>,                  <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">analysis</span><span class="op">)</span>,</span>
+<span>  <span class="st">"With a row in the neighborhood file"</span>,   <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">analysis</span><span class="op">$</span><span class="va">median_income</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="st">"Complete on every variable"</span>,            <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html">complete.cases</a></span><span class="op">(</span><span class="va">analysis</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">row_counts</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 2
+  step                                 rows
+  &lt;chr&gt;                               &lt;int&gt;
+1 Stops in the file as received       51920
+2 Traffic stops                       26098
+3 Recorded on an in-vehicle computer  23214
+4 In the analysis file                23214
+5 With a row in the neighborhood file 22005
+6 Complete on every variable          21262</code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> this table is the start of the Data part of a methods section, which has to give the number of rows in the file, the number in the model, and what happened to the rest. For this file it would read:</p>
+<blockquote class="blockquote">
+<p>The stop file holds 51,920 stops, of which 26,098 were traffic stops. Whether a vehicle was searched was recorded only for the 23,214 traffic stops entered on an in-vehicle computer, and the analysis is limited to those. Neighborhood measures were not available for three neighborhoods, which account for 1,209 of these stops (5.2 percent), all in one precinct. Race was recorded as unknown for 756 stops, and gender was unknown or blank for 450. That leaves 21,262 stops (91.6 percent) with a value on every variable.</p>
+</blockquote>
+<p>Now save the file. This page writes to a temporary folder, because a course page should not write into the course’s data folder:</p>
+<div class="cell">
+<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">out_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html">tempdir</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://readr.tidyverse.org/reference/write_delim.html">write_csv</a></span><span class="op">(</span><span class="va">analysis</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">out_dir</span>, <span class="st">"stops-analysis.csv"</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>In your project the line is shorter, and the file is written to your project folder:</p>
+<div class="cell">
+<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://readr.tidyverse.org/reference/write_delim.html">write_csv</a></span><span class="op">(</span><span class="va">analysis</span>, <span class="st">"analysis-file.csv"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Read the saved file back and compare the column types with the ones you built:</p>
+<div class="cell">
+<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">back</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html">file.path</a></span><span class="op">(</span><span class="va">out_dir</span>, <span class="st">"stops-analysis.csv"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html">tibble</a></span><span class="op">(</span></span>
+<span>  variable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html">names</a></span><span class="op">(</span><span class="va">analysis</span><span class="op">)</span>,</span>
+<span>  built <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html">map_chr</a></span><span class="op">(</span><span class="va">analysis</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/class.html">class</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>  read_back <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html">map_chr</a></span><span class="op">(</span><span class="va">back</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/class.html">class</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html">filter</a></span><span class="op">(</span><span class="va">built</span> <span class="op">!=</span> <span class="va">read_back</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 3
+  variable built     read_back
+  &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;    
+1 hour     integer   numeric  
+2 precinct character numeric  </code></pre>
+</div>
+</div>
+<p><strong>Reading it:</strong> a CSV file holds text. It does not record types, so <code><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv()</a></code> guesses again, and <code>precinct</code> is a number again. <code>hour</code> is stored as a different kind of number, and none of its values changed. There are two ways to handle this.</p>
+<ul>
+<li>
+<strong>Keep one script.</strong> Your final project is one script, so the model runs on <code>analysis</code> as it was built, further down the same script. The saved file is a copy for a reader. It is not something your own code reads.</li>
+<li>
+<strong>Save an <code>.rds</code> file as well.</strong> <code>write_rds(analysis, "analysis-file.rds")</code> saves the object with its types, and <code><a href="https://readr.tidyverse.org/reference/read_rds.html">read_rds()</a></code> returns it unchanged. The format is specific to R.</li>
+</ul></section><section id="build-the-codebook-with-code" class="level3"><h3 class="anchored" data-anchor-id="build-the-codebook-with-code">10. Build the codebook with code</h3>
+<p>A codebook has one row for each variable in the analysis file. Part of it only you can write: what the variable is, its units, and where it came from. Type that part into the script with <code><a href="https://tibble.tidyverse.org/reference/tribble.html">tribble()</a></code>, which takes a table one row at a time.</p>
+<div class="cell">
+<div class="sourceCode" id="cb64"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">codebook</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tribble.html">tribble</a></span><span class="op">(</span></span>
+<span>  <span class="op">~</span><span class="va">variable</span>,          <span class="op">~</span><span class="va">description</span>,                                                                                         <span class="op">~</span><span class="va">units</span>,       <span class="op">~</span><span class="va">source</span>,</span>
+<span>  <span class="st">"stop_id"</span>,          <span class="st">"Identifier of the stop. No two stops share one."</span>,                                                    <span class="st">"none"</span>,       <span class="st">"stop file, idNum"</span>,</span>
+<span>  <span class="st">"stop_time"</span>,        <span class="st">"Date and time of the stop, Minneapolis clock time. The file has no time zone and R labels it UTC."</span>,  <span class="st">"date, time"</span>, <span class="st">"stop file, date"</span>,</span>
+<span>  <span class="st">"hour"</span>,             <span class="st">"Hour of the day of the stop."</span>,                                                                       <span class="st">"hour"</span>,       <span class="st">"made from stop_time"</span>,</span>
+<span>  <span class="st">"vehicle_search"</span>,   <span class="st">"Was a vehicle searched? 1 is yes, 0 is no."</span>,                                                         <span class="st">"1 or 0"</span>,     <span class="st">"stop file, vehicleSearch"</span>,</span>
+<span>  <span class="st">"race"</span>,             <span class="st">"The officer's determination of the person's race after the stop. Unknown was set to missing."</span>,       <span class="st">"categories"</span>, <span class="st">"stop file, race"</span>,</span>
+<span>  <span class="st">"gender"</span>,           <span class="st">"Gender of the person stopped. Unknown was set to missing."</span>,                                          <span class="st">"categories"</span>, <span class="st">"stop file, gender"</span>,</span>
+<span>  <span class="st">"precinct"</span>,         <span class="st">"Police precinct number, kept as text because it is a label."</span>,                                        <span class="st">"categories"</span>, <span class="st">"stop file, policePrecinct"</span>,</span>
+<span>  <span class="st">"neighborhood"</span>,     <span class="st">"Neighborhood where the stop happened. The key for the join."</span>,                                        <span class="st">"names"</span>,      <span class="st">"stop file, neighborhood"</span>,</span>
+<span>  <span class="st">"population"</span>,       <span class="st">"Total population of the neighborhood. Missing where the neighborhood file has no row."</span>,              <span class="st">"people"</span>,     <span class="st">"neighborhood file"</span>,</span>
+<span>  <span class="st">"median_income"</span>,    <span class="st">"Estimated median household income of the neighborhood. Missing for the same stops."</span>,                 <span class="st">"dollars"</span>,    <span class="st">"neighborhood file"</span>,</span>
+<span>  <span class="st">"pct_black"</span>,        <span class="st">"Residents of the neighborhood estimated to be Black. Missing for the same stops."</span>,                   <span class="st">"percent"</span>,    <span class="st">"neighborhood file"</span>,</span>
+<span>  <span class="st">"pct_white"</span>,        <span class="st">"Residents of the neighborhood estimated to be White. Missing for the same stops."</span>,                   <span class="st">"percent"</span>,    <span class="st">"neighborhood file"</span>,</span>
+<span>  <span class="st">"pct_foreign_born"</span>, <span class="st">"Residents of the neighborhood estimated to be foreign born. Missing for the same stops."</span>,            <span class="st">"percent"</span>,    <span class="st">"neighborhood file"</span>,</span>
+<span>  <span class="st">"pct_college"</span>,      <span class="st">"Residents of the neighborhood estimated to have a college degree. Missing for the same stops."</span>,      <span class="st">"percent"</span>,    <span class="st">"neighborhood file"</span></span>
+<span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The rest can be computed, and a computed column cannot go out of date: the type of each variable, the values it takes, and how many are missing. <code>describe_values()</code> is a short function written for this page. It gives the range of a number or a date, lists the categories when there are few, and counts them when there are many.</p>
+<div class="cell">
+<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="va">describe_values</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html">is.numeric</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">min</a></span><span class="op">(</span><span class="va">x</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="st">"to"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">max</a></span><span class="op">(</span><span class="va">x</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span> <span class="kw">else</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://lubridate.tidyverse.org/reference/date_utils.html">is.Date</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">||</span> <span class="fu"><a href="https://lubridate.tidyverse.org/reference/posix_utils.html">is.POSIXct</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="fu"><a href="https://lubridate.tidyverse.org/reference/as_date.html">as_date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">min</a></span><span class="op">(</span><span class="va">x</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>, <span class="st">"to"</span>, <span class="fu"><a href="https://lubridate.tidyverse.org/reference/as_date.html">as_date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html">max</a></span><span class="op">(</span><span class="va">x</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span> <span class="kw">else</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/n_distinct.html">n_distinct</a></span><span class="op">(</span><span class="va">x</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&lt;=</span> <span class="fl">8</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html">unique</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">", "</span><span class="op">)</span></span>
+<span>  <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/n_distinct.html">n_distinct</a></span><span class="op">(</span><span class="va">x</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="st">"different values"</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">computed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html">tibble</a></span><span class="op">(</span></span>
+<span>  variable <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html">names</a></span><span class="op">(</span><span class="va">analysis</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html">map_chr</a></span><span class="op">(</span><span class="va">analysis</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/class.html">class</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span>,</span>
+<span>  values <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html">map_chr</a></span><span class="op">(</span><span class="va">analysis</span>, <span class="va">describe_values</span><span class="op">)</span>,</span>
+<span>  n_missing <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html">map_int</a></span><span class="op">(</span><span class="va">analysis</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">codebook</span> <span class="op">&lt;-</span> <span class="va">codebook</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join</a></span><span class="op">(</span><span class="va">computed</span>, by <span class="op">=</span> <span class="st">"variable"</span>, relationship <span class="op">=</span> <span class="st">"one-to-one"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html">stopifnot</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html">setequal</a></span><span class="op">(</span><span class="va">codebook</span><span class="op">$</span><span class="va">variable</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html">names</a></span><span class="op">(</span><span class="va">analysis</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">anyNA</a></span><span class="op">(</span><span class="va">codebook</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html">kable</a></span><span class="op">(</span><span class="va">codebook</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 7%">
+<col style="width: 41%">
+<col style="width: 4%">
+<col style="width: 10%">
+<col style="width: 4%">
+<col style="width: 27%">
+<col style="width: 4%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">variable</th>
+<th style="text-align: left;">description</th>
+<th style="text-align: left;">units</th>
+<th style="text-align: left;">source</th>
+<th style="text-align: left;">type</th>
+<th style="text-align: left;">values</th>
+<th style="text-align: right;">n_missing</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">stop_id</td>
+<td style="text-align: left;">Identifier of the stop. No two stops share one.</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: left;">stop file, idNum</td>
+<td style="text-align: left;">character</td>
+<td style="text-align: left;">23214 different values</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">stop_time</td>
+<td style="text-align: left;">Date and time of the stop, Minneapolis clock time. The file has no time zone and R labels it UTC.</td>
+<td style="text-align: left;">date, time</td>
+<td style="text-align: left;">stop file, date</td>
+<td style="text-align: left;">POSIXct</td>
+<td style="text-align: left;">2017-01-01 to 2017-12-31</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">hour</td>
+<td style="text-align: left;">Hour of the day of the stop.</td>
+<td style="text-align: left;">hour</td>
+<td style="text-align: left;">made from stop_time</td>
+<td style="text-align: left;">integer</td>
+<td style="text-align: left;">0 to 23</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">vehicle_search</td>
+<td style="text-align: left;">Was a vehicle searched? 1 is yes, 0 is no.</td>
+<td style="text-align: left;">1 or 0</td>
+<td style="text-align: left;">stop file, vehicleSearch</td>
+<td style="text-align: left;">numeric</td>
+<td style="text-align: left;">0 to 1</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">race</td>
+<td style="text-align: left;">The officer’s determination of the person’s race after the stop. Unknown was set to missing.</td>
+<td style="text-align: left;">categories</td>
+<td style="text-align: left;">stop file, race</td>
+<td style="text-align: left;">character</td>
+<td style="text-align: left;">Asian, Black, East African, Latino, Native American, Other, White</td>
+<td style="text-align: right;">756</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">gender</td>
+<td style="text-align: left;">Gender of the person stopped. Unknown was set to missing.</td>
+<td style="text-align: left;">categories</td>
+<td style="text-align: left;">stop file, gender</td>
+<td style="text-align: left;">character</td>
+<td style="text-align: left;">Female, Male</td>
+<td style="text-align: right;">450</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">precinct</td>
+<td style="text-align: left;">Police precinct number, kept as text because it is a label.</td>
+<td style="text-align: left;">categories</td>
+<td style="text-align: left;">stop file, policePrecinct</td>
+<td style="text-align: left;">character</td>
+<td style="text-align: left;">1, 2, 3, 4, 5</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">neighborhood</td>
+<td style="text-align: left;">Neighborhood where the stop happened. The key for the join.</td>
+<td style="text-align: left;">names</td>
+<td style="text-align: left;">stop file, neighborhood</td>
+<td style="text-align: left;">character</td>
+<td style="text-align: left;">87 different values</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">population</td>
+<td style="text-align: left;">Total population of the neighborhood. Missing where the neighborhood file has no row.</td>
+<td style="text-align: left;">people</td>
+<td style="text-align: left;">neighborhood file</td>
+<td style="text-align: left;">numeric</td>
+<td style="text-align: left;">240 to 16022</td>
+<td style="text-align: right;">1209</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">median_income</td>
+<td style="text-align: left;">Estimated median household income of the neighborhood. Missing for the same stops.</td>
+<td style="text-align: left;">dollars</td>
+<td style="text-align: left;">neighborhood file</td>
+<td style="text-align: left;">numeric</td>
+<td style="text-align: left;">17469 to 118750</td>
+<td style="text-align: right;">1209</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">pct_black</td>
+<td style="text-align: left;">Residents of the neighborhood estimated to be Black. Missing for the same stops.</td>
+<td style="text-align: left;">percent</td>
+<td style="text-align: left;">neighborhood file</td>
+<td style="text-align: left;">numeric</td>
+<td style="text-align: left;">0.4 to 65.6</td>
+<td style="text-align: right;">1209</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">pct_white</td>
+<td style="text-align: left;">Residents of the neighborhood estimated to be White. Missing for the same stops.</td>
+<td style="text-align: left;">percent</td>
+<td style="text-align: left;">neighborhood file</td>
+<td style="text-align: left;">numeric</td>
+<td style="text-align: left;">8.7 to 90.2</td>
+<td style="text-align: right;">1209</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">pct_foreign_born</td>
+<td style="text-align: left;">Residents of the neighborhood estimated to be foreign born. Missing for the same stops.</td>
+<td style="text-align: left;">percent</td>
+<td style="text-align: left;">neighborhood file</td>
+<td style="text-align: left;">numeric</td>
+<td style="text-align: left;">2.9 to 40.8</td>
+<td style="text-align: right;">1209</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">pct_college</td>
+<td style="text-align: left;">Residents of the neighborhood estimated to have a college degree. Missing for the same stops.</td>
+<td style="text-align: left;">percent</td>
+<td style="text-align: left;">neighborhood file</td>
+<td style="text-align: left;">numeric</td>
+<td style="text-align: left;">12.2 to 83.7</td>
+<td style="text-align: right;">1209</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><strong>Reading it:</strong> the codebook has 14 rows, one for each column of the analysis file. The <code><a href="https://rdrr.io/r/base/stopifnot.html">stopifnot()</a></code> stops the script if the analysis file has a variable the codebook does not describe, if the codebook describes a variable that is not in the file, or if any cell is empty. <code><a href="https://rdrr.io/pkg/knitr/man/kable.html">knitr::kable()</a></code> prints the table on this page. In your own work, read the table with <code>View(codebook)</code> in the Console, and save it from the script:</p>
+<div class="cell">
+<div class="sourceCode" id="cb66"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://readr.tidyverse.org/reference/write_delim.html">write_csv</a></span><span class="op">(</span><span class="va">codebook</span>, <span class="st">"codebook.csv"</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Read the <code>values</code> column of your own codebook slowly. A range that runs to 999, a category spelled two ways, or a date in the wrong century shows up there.</p>
+</section></section><section id="part-2-your-own-project" class="level2"><h2 class="anchored" data-anchor-id="part-2-your-own-project">Part 2: your own project</h2>
+<p>Do the tasks in order, in your own script. Each task names the step of Part 1 that has the code. Write every answer as a comment under the code that produced it, and use numbers from your own output. A check that passes still goes in the script, with a comment that says it passed.</p>
+<section id="set-up-the-folder-and-the-script" class="level3"><h3 class="anchored" data-anchor-id="set-up-the-folder-and-the-script">Set up the folder and the script</h3>
+<p><strong>Time:</strong> about 10 minutes.</p>
+<ul>
+<li>
+<strong>Make one folder for the project.</strong> Put your data file or files in it, exactly as you received them. Keep a second copy of the originals somewhere else.</li>
+<li>
+<strong>Make it an RStudio project.</strong> In RStudio, open the File menu and choose New Project, then Existing Directory. Choose your folder and click Create Project. RStudio puts a file that ends in <code>.Rproj</code> in the folder. From now on, start work by opening that file. R then works in your project folder, and <code>read_csv("your-file.csv")</code> finds the file with no path in front of it.</li>
+<li>
+<strong>Check where R is working.</strong> Run <code><a href="https://rdrr.io/r/base/getwd.html">getwd()</a></code> and <code><a href="https://rdrr.io/r/base/list.files.html">list.files()</a></code> in the Console. The first names your project folder. The second lists your data file.</li>
+<li>
+<strong>Start a new script</strong> named <code>checkpoint-3.R</code> and save it in the same folder. Begin it with the lines below. Copy the lines that read and clean your data from your Checkpoint 2 script into the sections where they belong. Tonight you add the checks.</li>
+</ul>
+<div class="cell">
+<div class="sourceCode" id="cb67"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># checkpoint-3.R</span></span>
+<span><span class="co"># Your name. CRJU 816 final project, Checkpoint 3.</span></span>
+<span><span class="co"># What this script does: builds the analysis file for (your question in one line).</span></span>
+<span><span class="co"># Data: (what the file is, who collected it, where you got it, and the date you got it).</span></span>
+<span><span class="co"># Files this script reads, all in the same folder as the script: (file names).</span></span>
+<span><span class="co"># Files this script writes: analysis-file.csv and codebook.csv.</span></span>
+<span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyverse.tidyverse.org">tidyverse</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/njtierney/naniar">naniar</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># ---- 1. Import and count ----</span></span>
+<span></span>
+<span><span class="co"># ---- 2. Column types ----</span></span>
+<span></span>
+<span><span class="co"># ---- 3. Names and types ----</span></span>
+<span></span>
+<span><span class="co"># ---- 4. Rows ----</span></span>
+<span></span>
+<span><span class="co"># ---- 5. Keys and joins ----</span></span>
+<span></span>
+<span><span class="co"># ---- 6. Missing values ----</span></span>
+<span></span>
+<span><span class="co"># ---- 7. Analysis file and codebook ----</span></span>
+<span></span>
+<span><span class="co"># ---- Review of a classmate's script ----</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>If your script reads its data from a web address, download the file once, keep it in the folder, and read that copy. The file behind an address can change. If you already keep your data in a subfolder, that is fine. The path is then <code>"your-subfolder/your-file.csv"</code>, and whoever runs your script needs the same subfolder.</p>
+</section><section id="task-1-import-and-count" class="level3"><h3 class="anchored" data-anchor-id="task-1-import-and-count">Task 1: import and count</h3>
+<p><strong>Time:</strong> about 20 minutes for Tasks 1 and 2 together. Part 1, step 1.</p>
+<p>Read each file as you received it into an object whose name ends in <code>_raw</code>. The function depends on the kind of file:</p>
+<table class="caption-top table">
+<thead><tr class="header">
+<th style="text-align: left;">File</th>
+<th style="text-align: left;">Function</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>.csv</code></td>
+<td style="text-align: left;"><code><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv()</a></code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">
+<code>.xlsx</code> or <code>.xls</code>
+</td>
+<td style="text-align: left;">
+<code><a href="https://readxl.tidyverse.org/reference/read_excel.html">read_excel()</a></code> from the readxl package</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">
+<code>.dta</code> (Stata), <code>.sav</code> (SPSS), <code>.sas7bdat</code> (SAS)</td>
+<td style="text-align: left;">
+<code>read_dta()</code>, <code>read_sav()</code>, <code>read_sas()</code> from the haven package</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>.rds</code></td>
+<td style="text-align: left;"><code><a href="https://readr.tidyverse.org/reference/read_rds.html">read_rds()</a></code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">
+<code>.geojson</code> or a shapefile</td>
+<td style="text-align: left;">
+<code>st_read()</code> from the sf package, as in the <a href="../labs/mapping.html">mapping lab</a>
+</td>
+</tr>
+</tbody>
+</table>
+<p>readxl and haven were installed with the tidyverse. <code><a href="https://tidyverse.tidyverse.org">library(tidyverse)</a></code> does not load them, so add <code><a href="https://readxl.tidyverse.org">library(readxl)</a></code> or <code><a href="https://haven.tidyverse.org">library(haven)</a></code> to the top of your script. For an Excel file, look at the sheet names first, then say which sheet to read, how many rows above the column names to skip, and which values mean missing:</p>
+<div class="cell">
+<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://readxl.tidyverse.org">readxl</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://readxl.tidyverse.org/reference/excel_sheets.html">excel_sheets</a></span><span class="op">(</span><span class="st">"your-file.xlsx"</span><span class="op">)</span></span>
+<span><span class="va">survey_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://readxl.tidyverse.org/reference/read_excel.html">read_excel</a></span><span class="op">(</span><span class="st">"your-file.xlsx"</span>, sheet <span class="op">=</span> <span class="st">"Sheet1"</span>, skip <span class="op">=</span> <span class="fl">2</span>, na <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">""</span>, <span class="st">"N/A"</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>R4DS sections 20.2.3 to 20.2.6 cover reading Excel spreadsheets, reading worksheets, reading part of a sheet, and data types.</p>
+<p>Then print <code><a href="https://rdrr.io/r/base/dim.html">dim()</a></code> of each object, and run the check from step 1 that one row is what you think it is.</p>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>where each file came from and the date you got it</li>
+<li>the number of rows and columns in each file</li>
+<li>what one row is, and the output that shows no unit appears twice. If a unit does appear twice, say what the repeated rows are.</li>
+<li>whether your row count agrees with the documentation or the source. If you have no documentation, say so.</li>
+</ul></section><section id="task-2-column-types" class="level3"><h3 class="anchored" data-anchor-id="task-2-column-types">Task 2: column types</h3>
+<p>Part 1, step 2.</p>
+<p>Run <code><a href="https://pillar.r-lib.org/reference/glimpse.html">glimpse()</a></code> on each raw object, and <code><a href="https://readr.tidyverse.org/reference/problems.html">problems()</a></code> on each one you read with <code><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv()</a></code>. Go down the columns you will use. Things to look for:</p>
+<ul>
+<li>a number read as <code>&lt;chr&gt;</code>. A dollar sign, a percent sign, or a code such as <code>N/A</code> anywhere in the column makes the whole column text.</li>
+<li>a date read as <code>&lt;chr&gt;</code>. <code><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv()</a></code> does this with a date written as 3/14/2025.</li>
+<li>an identifier or a category read as <code>&lt;dbl&gt;</code>, such as a precinct, a tract, or a case number</li>
+<li>a code for a missing value sitting in a number column, such as -99 or 999. R reads it as a real number.</li>
+</ul>
+<p><strong>In comments:</strong> for each variable you will use, the type R gave it and the type it should have. List the ones that differ. If <code><a href="https://readr.tidyverse.org/reference/problems.html">problems()</a></code> returned rows, say how many and what they are.</p>
+</section><section id="task-3-names-and-types" class="level3"><h3 class="anchored" data-anchor-id="task-3-names-and-types">Task 3: names and types</h3>
+<p><strong>Time:</strong> about 20 minutes for Tasks 3 and 4 together. Part 1, step 3.</p>
+<p>Make every fix in one pipeline that starts from the raw object and ends in a new object. Rename the columns you will use so that each name says what the variable is, in lowercase with underscores. Convert each column that had the wrong type. Turn every code that means missing into <code>NA</code>. Then check each recode against the raw column with <code><a href="https://dplyr.tidyverse.org/reference/count.html">count()</a></code>, as in step 3.</p>
+<p>The functions for the common conversions, each used inside <code><a href="https://dplyr.tidyverse.org/reference/mutate.html">mutate()</a></code>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">The column holds</th>
+<th style="text-align: left;">You want</th>
+<th style="text-align: left;">Function</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">text such as <code>$1,200</code> or <code>12%</code>
+</td>
+<td style="text-align: left;">a number</td>
+<td style="text-align: left;"><code><a href="https://readr.tidyverse.org/reference/parse_number.html">parse_number()</a></code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">text such as <code>3/14/2025</code>
+</td>
+<td style="text-align: left;">a date</td>
+<td style="text-align: left;">
+<code><a href="https://lubridate.tidyverse.org/reference/ymd.html">mdy()</a></code>. For the other orders, <code><a href="https://lubridate.tidyverse.org/reference/ymd.html">dmy()</a></code> and <code><a href="https://lubridate.tidyverse.org/reference/ymd.html">ymd()</a></code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">a number that is a label</td>
+<td style="text-align: left;">text</td>
+<td style="text-align: left;"><code><a href="https://rdrr.io/r/base/character.html">as.character()</a></code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">a code that means missing, such as -99</td>
+<td style="text-align: left;"><code>NA</code></td>
+<td style="text-align: left;"><code><a href="https://dplyr.tidyverse.org/reference/na_if.html">na_if()</a></code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">text such as <code>Y</code> and <code>N</code>
+</td>
+<td style="text-align: left;">1 and 0</td>
+<td style="text-align: left;"><code><a href="https://dplyr.tidyverse.org/reference/if_else.html">if_else()</a></code></td>
+</tr>
+</tbody>
+</table>
+<p>A column name with a space in it goes inside backticks: <code>rename(case_id = `Case No`)</code>.</p>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>each change, and why you made it</li>
+<li>for each code that you set to <code>NA</code>, what the code was and how many rows it changed</li>
+<li>the output of one recode check, and what it shows</li>
+</ul></section><section id="task-4-rows" class="level3"><h3 class="anchored" data-anchor-id="task-4-rows">Task 4: rows</h3>
+<p>Part 1, step 4.</p>
+<p>Keep the rows your question is about. Print the number of rows before and after every <code><a href="https://dplyr.tidyverse.org/reference/filter.html">filter()</a></code>. Then count the missing values of your outcome in the rows that are left, and find out what the rows with no outcome have in common.</p>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>each filter, the number of rows it removed, and the reason</li>
+<li>how many rows have no outcome, and what a missing outcome means in your data: not asked, not recorded, or asked and not answered</li>
+<li>one sentence that says which cases your file now describes</li>
+</ul></section><section id="task-5-keys-and-joins" class="level3"><h3 class="anchored" data-anchor-id="task-5-keys-and-joins">Task 5: keys and joins</h3>
+<p><strong>Time:</strong> about 15 minutes. Part 1, steps 5 to 7.</p>
+<p>If your project joins two tables: name the key, check that it is unique in the table where it has to be, and check that it is never missing. Put the table whose key is unique on the right. Join with <code><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html">left_join()</a></code> and <code>relationship = "many-to-one"</code>, or <code>"one-to-one"</code> if each row should match one row. Print the number of rows before and after, and put a <code><a href="https://rdrr.io/r/base/stopifnot.html">stopifnot()</a></code> on the row count. Run <code><a href="https://dplyr.tidyverse.org/reference/filter-joins.html">anti_join()</a></code> in both directions and count what comes back. If rows did not match, look for a spelling difference before you decide anything.</p>
+<p>If your project has one file, there is no join. You already checked in Task 1 that no unit appears twice. Write one comment that says the project has one file, and use the time on Task 6.</p>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>the key, and the output that shows whether it is unique</li>
+<li>the number of rows before and after the join</li>
+<li>how many rows did not match in each direction, and what the unmatched rows have in common</li>
+<li>what you decided to do with them, and what that means for which cases your results describe</li>
+</ul></section><section id="task-6-missing-values" class="level3"><h3 class="anchored" data-anchor-id="task-6-missing-values">Task 6: missing values</h3>
+<p><strong>Time:</strong> about 20 minutes. Part 1, step 8.</p>
+<p>Keep the variables your analysis will use with <code><a href="https://dplyr.tidyverse.org/reference/select.html">select()</a></code>, and call the result <code>analysis</code>. Run <code><a href="https://naniar.njtierney.com/reference/miss_var_summary.html">miss_var_summary()</a></code> and <code><a href="https://naniar.njtierney.com/reference/miss_case_table.html">miss_case_table()</a></code> on it. For each variable with missing values, find out what a missing value means. Use the documentation, and use <code><a href="https://dplyr.tidyverse.org/reference/count.html">count()</a></code> against the raw column or against another variable, as steps 4 and 8 do. Then compare the rows that are missing a value with the rows that are not, on your outcome.</p>
+<p>In Checkpoint 1 you ran <code><a href="https://naniar.njtierney.com/reference/miss_var_summary.html">miss_var_summary()</a></code> and reported the number of complete rows. This task asks for the reasons.</p>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>each variable with missing values, how many, and what a missing value means there</li>
+<li>the number of rows in the file and the number that are complete on every variable</li>
+<li>for the variable with the most missing values: how the rows that are missing it differ on the outcome from the rows that are not, with both numbers</li>
+<li>what you plan to do about the missing values in your analysis, complete cases or multiple imputation, and one thing that plan assumes</li>
+</ul></section><section id="task-7-the-analysis-file-and-the-codebook" class="level3"><h3 class="anchored" data-anchor-id="task-7-the-analysis-file-and-the-codebook">Task 7: the analysis file and the codebook</h3>
+<p><strong>Time:</strong> about 20 minutes. Part 1, steps 9 and 10.</p>
+<p>Build the table of row counts from step 9, with one line for every step of your script that changed the number of rows. Save the analysis file with <code><a href="https://readr.tidyverse.org/reference/write_delim.html">write_csv()</a></code>. Build the codebook as in step 10: type the description, the units, and the source of each variable, compute the type, the values, and the number missing, and save it as <code>codebook.csv</code>. Copy <code>describe_values()</code> from step 10 into your script, and run <code>View(codebook)</code> in the Console to read the result. End the script with these two lines, so that whoever runs it sees the same numbers you do:</p>
+<div class="cell">
+<div class="sourceCode" id="cb69"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="va">row_counts</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/dim.html">dim</a></span><span class="op">(</span><span class="va">analysis</span><span class="op">)</span><span class="op">)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>In comments:</strong></p>
+<ul>
+<li>the row counts, as a sentence or two that could open the Data part of your methods section</li>
+<li>the number of rows and columns of your analysis file. Your partner will compare this with what they get.</li>
+<li>anything in the <code>values</code> column of your codebook that you did not expect</li>
+</ul></section><section id="task-8-run-it-from-the-top" class="level3"><h3 class="anchored" data-anchor-id="task-8-run-it-from-the-top">Task 8: run it from the top</h3>
+<p><strong>Time:</strong> about 10 minutes.</p>
+<p>A script that ran line by line during the evening may still fail from the top, because you ran lines out of order or made an object in the Console that the script never makes. Test it the way your partner will.</p>
+<ul>
+<li><strong>Save the script.</strong></li>
+<li>
+<strong>Restart R.</strong> Session menu, Restart R. The shortcut is Ctrl+Shift+F10 on Windows and Shift+Command+0 on a Mac.</li>
+<li>
+<strong>Look at the Environment pane.</strong> If it still lists objects, clear it with the broom button.</li>
+<li>
+<strong>Source the script with echo.</strong> The shortcut is Ctrl+Shift+Enter on Windows and Shift+Command+Return on a Mac. This runs the whole file in order and stops at the first error.</li>
+</ul>
+<p>Do not test a script by selecting all of its lines and running them. Run that way, R goes on after an error, and the error scrolls out of sight.</p>
+<p>If it stops, fix the first error and start again from the restart. When it runs to the end, check that <code>analysis-file.csv</code> and <code>codebook.csv</code> are in the folder.</p>
+</section></section><section id="partner-review" class="level2"><h2 class="anchored" data-anchor-id="partner-review">Partner review</h2>
+<p><strong>Time:</strong> 25 minutes, starting at about 7:00.</p>
+<p>Give your partner your whole project folder: the script, the data files, and the <code>.Rproj</code> file. Email it as a zip file, or pass it on a USB drive. Then each of you does this with the other’s folder, on your own laptop:</p>
+<ul>
+<li>
+<strong>Open the project.</strong> Put the folder on your laptop and open the <code>.Rproj</code> file in it. That starts a new R session in that folder. Check that the Environment pane is empty, and clear it if it is not.</li>
+<li>
+<strong>Source the script with echo,</strong> as in Task 8. Do not fix anything, and do not run it line by line.</li>
+<li>
+<strong>Read the codebook,</strong> every row. Run <code>View(codebook)</code> in the Console after the script has run, or open the <code>codebook.csv</code> it wrote.</li>
+<li>
+<strong>Write the review</strong> as comments at the end of your own <code>checkpoint-3.R</code>, under the last header:</li>
+</ul>
+<div class="cell">
+<div class="sourceCode" id="cb70"><pre class="downlit sourceCode r code-with-copy"><code class="sourceCode R"><span><span class="co"># ---- Review of a classmate's script ----</span></span>
+<span><span class="co"># Script written by:</span></span>
+<span><span class="co"># 1. Did it run from top to bottom on my laptop? (yes or no)</span></span>
+<span><span class="co"># 2. If it did not: the line where it stopped, and the first error message, copied.</span></span>
+<span><span class="co"># 3. Rows and columns of the analysis file on my laptop:</span></span>
+<span><span class="co">#    Rows and columns the author reported in Task 7:</span></span>
+<span><span class="co">#    Are they the same?</span></span>
+<span><span class="co"># 4. One thing in the codebook that I could not follow, and what I would need to be told.</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<ul>
+<li>
+<strong>Show your partner the review.</strong> They use it to fix the script before they submit.</li>
+</ul>
+<p>If the script stops because your laptop does not have a package it loads, install the package and source the script again. Say so in the review, because I will need the same package.</p>
+<p>If your partner’s data cannot be handed over, because the file is too large or because it may not leave their laptop, do the review on their laptop. They restart R, clear the Environment pane, and source the script while you watch. Write the review from what you see, and say in it that the script was run on the author’s laptop.</p>
+<p>When you get your own review back, fix what your partner found. If there is time, have them run the script again.</p>
+</section><section id="what-to-submit" class="level2"><h2 class="anchored" data-anchor-id="what-to-submit">What to submit</h2>
+<p>Submit Checkpoint 3 through Canvas by Sunday, April 11, 11:59 pm. You have until then to fix what your partner found. Submit two files:</p>
+<ul>
+<li>
+<strong><code>checkpoint-3.R</code>:</strong> the script that builds your analysis file from the data as you received it, with your answers to Tasks 1 to 7 as comments and your review of a classmate’s script at the end</li>
+<li>
+<strong><code>codebook.csv</code>:</strong> the codebook your script wrote</li>
+</ul>
+<p>Like the other checkpoints, this one is graded on completion: the script runs, and every question has a written answer that uses numbers from your own output. See <a href="../project.html#checkpoints">Checkpoints</a> on the Final Project page.</p>
+<p>We do not meet again until the presentations on April 26. The written project is due before that, through Canvas by Sunday, April 25, 11:59 pm. The script you wrote tonight is the first section of your final script. The model, the table, and the figure go below it, in the same file.</p>
+</section><section id="optional-practice-from-r4ds" class="level2"><h2 class="anchored" data-anchor-id="optional-practice-from-r4ds">Optional practice from R4DS</h2>
+<p>From <a href="https://r4ds.hadley.nz/"><em>R for Data Science</em></a> Ch. 7 (Data import) and Ch. 20 (Spreadsheets), the reading for this session. These four exercises are <strong>optional and not graded</strong>. They practice what goes wrong first with a file you are handed: text that is not laid out the way <code><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv()</a></code> expects, column names that R does not accept as written, and a spreadsheet whose columns come in as the wrong type or with blanks to fill.</p>
+<p>The full text of each exercise is in the book. The numbers below are the section and the exercise within it.</p>
+<ul>
+<li>
+<strong>7.2.4</strong>, exercise <strong>5</strong>: five short pieces of CSV text, each passed to <code><a href="https://readr.tidyverse.org/reference/read_delim.html">read_csv()</a></code>. For each one, say what is wrong with it and what happens when you run the code.</li>
+<li>
+<strong>7.2.4</strong>, exercise <strong>6</strong>: a tibble named <code>annoying</code> whose columns are named <code>1</code> and <code>2</code>. In four parts, a to d: extract the variable <code>1</code>, plot <code>1</code> against <code>2</code>, make a column <code>3</code> that is <code>2</code> divided by <code>1</code>, and rename the columns <code>one</code>, <code>two</code>, and <code>three</code>.</li>
+<li>
+<strong>20.2.9</strong>, exercise <strong>1</strong>: put a small survey table in an Excel file named <code>survey.xlsx</code>, then read it into R with <code>survey_id</code> as character and <code>n_pets</code> as numeric. The exercise offers a file to download. Type the table into a spreadsheet yourself instead, which the exercise allows.</li>
+<li>
+<strong>20.2.9</strong>, exercise <strong>2</strong>: put a roster table in <code>roster.xlsx</code>, then read it into a data frame named <code>roster</code> in which <code>group</code> and <code>subgroup</code> are filled in on every row. Type this table yourself too.</li>
+</ul>
+
+
+</section></main><!-- /main --><script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer"><div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>CRJU 816 · Spring 2027 · Scott M. Mourtgos · University of South Carolina</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+</body></html>
