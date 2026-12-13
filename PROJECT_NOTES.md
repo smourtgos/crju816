@@ -57,6 +57,7 @@ Scott works on this course from two Macs with different user names, and everythi
 - This repository moves through GitHub only. Its folder keeps the `.nosync` name so that iCloud leaves it alone.
 - `../crju816-private/` and the two files in the folder above move through iCloud.
 - Run `git pull` before any work. Commit and push before the session ends.
+- GitHub refuses a forced push to `main` and refuses a merge commit on `main`. The rule was added on December 13, 2026 and both refusals were tested that day. Each clone sets `git config pull.ff only`, so a pull that would need a merge stops and says so. If that happens, use `git pull --rebase`. The rule does not cover `gh-pages`, so `./publish.sh` works as before.
 - No absolute path that names a user folder goes into any file.
 - The two Macs do not have the same package versions. The record is in the private notes. Read it before running any page's code again on either Mac.
 
